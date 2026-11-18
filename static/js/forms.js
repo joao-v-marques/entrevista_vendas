@@ -3,6 +3,7 @@ import { formatDateToBR } from "./utils/dateUtils.js";
 import { escapeHtml, formatCPF } from "./utils/detailsView.js";
 import { openViewFormModal } from "./formsModals/viewFormModal.js";
 import { openEditFormModal } from "./formsModals/editFormModal.js";
+import { openFinalizeFormModal } from "./formsModals/finalizeFormModal.js";
 import { getStatusPillClass } from "./utils/statusPill.js";
 
 // guarda a lista completa carregada do backend; os filtros atuam sobre ela sem novo request
@@ -343,34 +344,6 @@ async function downloadFormDocuments(applicationFormId, button) {
     }
 }
 
-// finaliza o cadastro do formulário (muda o status de 5. Aguardando Cadastro no Backoffice para 6. Finalizado)
-async function finalizeRegistration(applicationFormId, button) {
-    // evita múltiplos cliques enquanto a requisição é processada
-    if (button.dataset.loading === "true") return;
-    button.dataset.loading = "true";
-    button.disabled = true;
-
-    try {
-        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${applicationFormId}/finalize`, {
-            method: "POST",
-        });
-
-        if (!response.ok) {
-            const errorJSON = await response.json().catch(() => null);
-            throw new Error(errorJSON?.message || "Erro ao finalizar o cadastro");
-        }
-
-        notyf.success("Cadastro finalizado com sucesso");
-        // recarrega a tabela: o formulário continua na lista, agora como Finalizado
-        await populateFormsTable();
-    } catch (error) {
-        notyf.error(error.message || "Houve um erro ao finalizar o cadastro");
-        // só reabilita em caso de erro; no sucesso a linha é recriada pelo populateFormsTable
-        button.dataset.loading = "false";
-        button.disabled = false;
-    }
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
     const user = await getLoggedUser();
     canFinalize = ROLES_FINALIZE.includes(user?.role_name);
@@ -461,7 +434,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const finalizeButton = event.target.closest(".btn-finalize");
         if (finalizeButton) {
-            finalizeRegistration(finalizeButton.dataset.id, finalizeButton);
+            // a finalização é irreversível: passa antes pelo modal de conferência, que recebe a
+            // ficha da linha (já com os dados do beneficiário) para abrir sem esperar o servidor
+            const form = allForms.find(item => String(item.id) === finalizeButton.dataset.id);
+            if (form) openFinalizeFormModal(form, { onFinalized: populateFormsTable });
             return;
         }
 
