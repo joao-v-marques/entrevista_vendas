@@ -32,6 +32,7 @@ import {
 const overlay = document.getElementById("viewFormModalOverlay");
 const idLabel = document.getElementById("viewFormModalId");
 const subtitleLabel = document.getElementById("viewFormModalSubtitle");
+const finalizedByLabel = document.getElementById("viewFormModalFinalizedBy");
 const modalBody = document.getElementById("viewFormModalBody");
 const tabList = document.getElementById("viewFormTabs");
 const closeButton = document.getElementById("viewFormModalClose");
@@ -150,6 +151,8 @@ const SUMMARY_FORM_FIELDS = [
     { label: "Status", key: "form_status_name" },
     { label: "Consultor", key: "consultant_name" },
     { label: "Ficha criada em", key: "created_at", format: "datetime" },
+    { label: "Finalizado por", key: "finalized_by_name", optional: true },
+    { label: "Finalizado em", key: "finalized_at", format: "datetime", optional: true },
     { label: "Tipo de inclusão", key: "inclusion_type" },
     { label: "Data da inclusão", key: "inclusion_date", format: "date" },
 ];
@@ -685,6 +688,17 @@ function buildEvents(details) {
         });
     }
 
+    // fichas finalizadas antes da auditoria existir não têm finalized_at e ficam sem o evento
+    if (form.finalized_at) {
+        events.push({
+            at: form.finalized_at,
+            kind: "approved",
+            icon: "approved",
+            title: "Cadastro finalizado no Backoffice",
+            meta: `Finalizado por: ${formatValue(form.finalized_by_name)}`,
+        });
+    }
+
     // eventos sem data válida vão para o fim, mantendo a ordem em que foram montados
     const timeOf = event => {
         const time = new Date(event.at).getTime();
@@ -866,6 +880,20 @@ modalBody.addEventListener("click", (event) => {
    Carregamento e abertura
    ============================================================ */
 
+// selo no título com quem finalizou; some nas fichas não finalizadas e nas finalizadas antes da auditoria
+function renderFinalizedBy(form) {
+    const name = form?.finalized_by_name;
+
+    finalizedByLabel.hidden = !name;
+    finalizedByLabel.textContent = name ? `Finalizado por ${name}` : "";
+
+    if (name && form.finalized_at) {
+        finalizedByLabel.title = `Finalizado em ${formatValue(form.finalized_at, "datetime")}`;
+    } else {
+        finalizedByLabel.removeAttribute("title");
+    }
+}
+
 function renderAllTabs(details, user) {
     const { form, responsibles, qualify_interview: qualify } = details;
 
@@ -874,6 +902,7 @@ function renderAllTabs(details, user) {
     const canOpenFiles = ["administrator", "director", "sales_employee", "backoffice_employee"].includes(user?.role_name);
 
     subtitleLabel.textContent = form.beneficiary_name || "";
+    renderFinalizedBy(form);
 
     panels.summary.innerHTML = renderSummaryTab(details);
     panels.beneficiary.innerHTML = renderBeneficiaryTab(form, {
@@ -922,6 +951,7 @@ export async function openViewFormModal(applicationFormId) {
 
     idLabel.textContent = applicationFormId;
     subtitleLabel.textContent = "";
+    renderFinalizedBy(null);
 
     resetTabCounts();
     setActiveTab("summary");

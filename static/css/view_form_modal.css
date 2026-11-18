@@ -5,6 +5,19 @@
    Aqui ficam só os ajustes deste modal, todos presos a #viewFormModalOverlay.
    ============================================= */
 
+/* ---------- Título: selo de quem finalizou, ao lado do "Formulário #id" ---------- */
+
+#viewFormModalOverlay .vf-finalized-by {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+  font-family: inherit;
+}
+
+/* o inline-flex do .pill vence o [hidden] do user agent */
+#viewFormModalOverlay .vf-finalized-by[hidden] {
+  display: none;
+}
+
 /* ---------- Abas: são oito, então um pouco mais justas para caberem sem rolagem ---------- */
 
 #viewFormModalOverlay .mgmt-tab {
