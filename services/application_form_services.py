@@ -152,12 +152,10 @@ class ApplicationFormService:
         cnpj = form_data.get("cnpj") or None
         caepf = form_data.get("caepf") or None
 
-        # Novo Contrato exige exatamente um documento do contratante: CNPJ ou CAEPF
+        # Novo Contrato aceita no máximo um documento do contratante: CNPJ ou CAEPF (o CNPJ é opcional)
         if form_data.get("inclusion_type") == "Novo Contrato":
             if cnpj and caepf:
                 raise ValidationError("Informe apenas o CNPJ ou o CAEPF, não os dois")
-            if not cnpj and not caepf:
-                raise ValidationError("Informe o CNPJ ou o CAEPF para Novo Contrato")
         else:
             cnpj = caepf = None
 
