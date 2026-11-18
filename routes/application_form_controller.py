@@ -2,6 +2,7 @@ import json
 
 from flask import Blueprint, request, jsonify
 from services.application_form_services import ApplicationFormService
+from services.inclusion_responsibles_services import InclusionResponsiblesService
 from utils.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from middlewares.jwt_middleware import token_required
 from middlewares.permissions import role_required
@@ -113,6 +114,32 @@ def get_full_details(application_form_id):
         details = ApplicationFormService.get_full_details(application_form_id)
 
         return jsonify(details), 200
+    except ForbiddenError as e:
+        return jsonify({
+            "message": str(e)
+        }), 403
+    except NotFoundError as e:
+        return jsonify({
+            "message": str(e)
+        }), 404
+    except Exception as e:
+        return jsonify({
+            "message": str(e)
+        }), 500
+
+
+# GET só dos responsáveis pela inclusão de um formulário (usado pelo modal de finalizar cadastro,
+# que já tem os dados da ficha vindos da listagem e não precisa do /details inteiro)
+@bp_application_form.route("/application-forms/<int:application_form_id>/responsibles", methods=['GET'])
+@token_required
+@role_required("administrator", "director", "sales_employee", "backoffice_employee")
+def get_responsibles(application_form_id):
+    try:
+        ApplicationFormService.check_access(application_form_id, request.user)
+
+        responsibles = InclusionResponsiblesService.get_by_application_form_id(application_form_id)
+
+        return jsonify([responsible.to_dict() for responsible in responsibles]), 200
     except ForbiddenError as e:
         return jsonify({
             "message": str(e)

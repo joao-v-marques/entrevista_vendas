@@ -20,6 +20,15 @@ class InclusionResponsiblesService:
         except Exception as e:
             raise Exception(str(e))
 
+    # GET dos responsáveis pela inclusão de um formulário específico
+    def get_by_application_form_id(application_form_id):
+        try:
+            inclusion_responsibles = InclusionResponsiblesModel.get_by_application_form_id(application_form_id)
+
+            return inclusion_responsibles
+        except Exception as e:
+            raise Exception(str(e))
+
     # POST de um responsável pela inclusão no sistema
     def create(data):
         try:
