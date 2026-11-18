@@ -295,9 +295,14 @@ def finalize_registration(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
 
-        ApplicationFormService.finalize_registration(application_form_id)
+        # quem finalizou vem do token, não do corpo: é o registro de auditoria da etapa
+        ApplicationFormService.finalize_registration(application_form_id, request.user.get("id"))
 
         return jsonify({"message": "Cadastro finalizado com sucesso"}), 200
+    except ValidationError as e:
+        return jsonify({
+            "message": str(e)
+        }), 400
     except ForbiddenError as e:
         return jsonify({
             "message": str(e)

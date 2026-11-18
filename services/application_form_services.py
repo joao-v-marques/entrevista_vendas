@@ -391,20 +391,39 @@ class ApplicationFormService:
             raise Exception(str(e))
 
     # Finaliza o cadastro de um formulário que está aguardando cadastro no Backoffice. Muda de status 5 para status 6
-    def finalize_registration(application_form_id):
+    # e grava quem finalizou e quando. A ficha fica travada na transação para que duas finalizações
+    # simultâneas não passem as duas pela checagem de status (a segunda sobrescreveria a auditoria).
+    def finalize_registration(application_form_id, finalized_by):
+        conn = None
+        cursor = None
         try:
-            application_form = ApplicationFormModel.get_by_id(application_form_id)
+            finalized_by = to_id(finalized_by, "usuário que finalizou")
+
+            conn, cursor = get_db_connection()
+
+            application_form = ApplicationFormModel.lock_for_update(cursor, application_form_id)
 
             if not application_form:
                 raise NotFoundError("Formulário não encontrado")
 
-            if application_form.form_status_id != 5:
+            if application_form["form_status_id"] != 5:
                 raise ConflictError("Só é possível finalizar o cadastro de formulários aguardando cadastro no Backoffice")
 
-            ApplicationFormModel.update_status(6, application_form_id)
+            ApplicationFormModel.finalize_with_cursor(cursor, application_form_id, finalized_by)
+
+            conn.commit()
 
             return True
         except AppError:
+            if conn:
+                conn.rollback()
             raise
         except Exception as e:
+            if conn:
+                conn.rollback()
             raise Exception(str(e))
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
