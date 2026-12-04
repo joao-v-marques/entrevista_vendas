@@ -165,9 +165,11 @@ def create_form_complete():
         form_data = json.loads(request.form.get("form") or "{}")
         responsibles_data = json.loads(request.form.get("responsibles") or "[]")
         files = request.files.getlist("anexed_docs")
+        proof_of_residence_file = request.files.get("proof_of_residence")
+        proof_of_residence_validity = request.form.get("proof_of_residence_validity")
 
         application_form, responsibles, documents = ApplicationFormService.create_complete(
-            form_data, responsibles_data, files
+            form_data, responsibles_data, files, proof_of_residence_file, proof_of_residence_validity
         )
 
         return jsonify({

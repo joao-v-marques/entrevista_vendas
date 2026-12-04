@@ -7,7 +7,11 @@ from models.qualify_interview import QualifyInterviewModel
 from models.application_form_management import ApplicationFormManagementModel
 from models.application_form_documents import ApplicationFormDocumentModel
 from models.application_form_reanalysis_request import ApplicationFormReanalysisRequestModel, ApplicationFormReanalysisRequest
-from services.application_form_documents_services import ApplicationFormDocumentService
+from services.application_form_documents_services import (
+    ApplicationFormDocumentService,
+    MAX_TOTAL_SIZE_BYTES,
+    PROOF_OF_RESIDENCE_DOCUMENT_TYPE,
+)
 from utils.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError
 from utils.validations import to_id, to_bool, to_number
 
@@ -210,19 +214,34 @@ class ApplicationFormService:
     # anexados numa única transação (tudo ou nada). Os arquivos são gravados em disco e,
     # se qualquer insert falhar, é feito rollback do banco E os arquivos salvos são removidos,
     # evitando o cadastro de um registro sem os demais obrigatórios.
-    def create_complete(form_data, responsibles_data, files):
+    def create_complete(form_data, responsibles_data, files, proof_of_residence_file=None, proof_of_residence_validity=None):
         conn = None
         cursor = None
         saved_paths = []
         try:
             responsibles_data = responsibles_data or []
-            files = files or []
 
             if not responsibles_data:
                 raise ValidationError("É necessário informar ao menos um responsável pela inclusão")
 
+            # documentos gerais: ao menos um, só extensões permitidas
+            files = ApplicationFormDocumentService.validate_files(files or [])
             if not files:
                 raise ValidationError("É necessário anexar ao menos um documento")
+
+            # comprovante de residência: obrigatório, um único arquivo, validade de no mínimo 3 meses
+            proof_of_residence_files = ApplicationFormDocumentService.validate_files(
+                [proof_of_residence_file], max_files=1
+            )
+            if not proof_of_residence_files:
+                raise ValidationError("É necessário anexar o comprovante de residência")
+
+            ApplicationFormDocumentService.validate_proof_of_residence_validity(proof_of_residence_validity)
+
+            # limite total de 20 MB somando documentos gerais e comprovante
+            ApplicationFormDocumentService.validate_files(
+                files + proof_of_residence_files, max_total_size_bytes=MAX_TOTAL_SIZE_BYTES
+            )
 
             # validação para garantir que o status que chegar do formulário vai ser 1
             form_status_id = form_data.get("form_status_id")
@@ -249,10 +268,13 @@ class ApplicationFormService:
                 responsible.application_form_id = new_application_form.id
                 InclusionResponsiblesModel.insert(cursor, responsible)
 
-            # 3. documentos: grava os arquivos em disco e insere os registros na mesma transação
+            # 3. documentos: grava os arquivos em disco e insere os registros na mesma transação.
+            # Gerais e comprovante vão juntos (mesma pasta); o comprovante é o último da lista.
             new_documents, saved_paths = ApplicationFormDocumentService.save_files(
-                new_application_form.id, new_application_form.beneficiary_name, files
+                new_application_form.id, new_application_form.beneficiary_name, files + proof_of_residence_files
             )
+            new_documents[-1].document_type = PROOF_OF_RESIDENCE_DOCUMENT_TYPE
+
             for document in new_documents:
                 ApplicationFormDocumentModel.insert(cursor, document)
 
