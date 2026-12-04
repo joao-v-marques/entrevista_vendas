@@ -1,3 +1,4 @@
+from datetime import datetime
 from database.connect_db import get_db_connection
 from models.application_form_models import ApplicationFormModel, ApplicationForm
 from models.inclusion_responsibles import InclusionResponsiblesModel, InclusionResponsibles
@@ -269,11 +270,23 @@ class ApplicationFormService:
                 InclusionResponsiblesModel.insert(cursor, responsible)
 
             # 3. documentos: grava os arquivos em disco e insere os registros na mesma transação.
-            # Gerais e comprovante vão juntos (mesma pasta); o comprovante é o último da lista.
-            new_documents, saved_paths = ApplicationFormDocumentService.save_files(
-                new_application_form.id, new_application_form.beneficiary_name, files + proof_of_residence_files
+            # Gerais e comprovante são salvos em chamadas separadas, cada uma com o seu tipo, mas com
+            # o mesmo uploaded_at (mesma pasta). Os caminhos entram em saved_paths logo após cada
+            # chamada, para que uma falha na segunda também desfaça os arquivos da primeira.
+            uploaded_at = datetime.now()
+
+            new_documents, general_paths = ApplicationFormDocumentService.save_files(
+                new_application_form.id, new_application_form.beneficiary_name, files, uploaded_at=uploaded_at
             )
-            new_documents[-1].document_type = PROOF_OF_RESIDENCE_DOCUMENT_TYPE
+            saved_paths.extend(general_paths)
+
+            proof_documents, proof_paths = ApplicationFormDocumentService.save_files(
+                new_application_form.id, new_application_form.beneficiary_name, proof_of_residence_files,
+                document_type=PROOF_OF_RESIDENCE_DOCUMENT_TYPE, uploaded_at=uploaded_at,
+            )
+            saved_paths.extend(proof_paths)
+
+            new_documents += proof_documents
 
             for document in new_documents:
                 ApplicationFormDocumentModel.insert(cursor, document)
