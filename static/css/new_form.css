@@ -325,6 +325,15 @@ body {
   display: none;
 }
 
+/* Validade do comprovante: mês e ano lado a lado dentro de uma única coluna do .form-grid.
+   O mês leva mais espaço porque o nome ("Fevereiro") é mais longo que o ano. Continua lado
+   a lado no mobile: os dois cabem em 360px e a leitura "mês / ano" não se perde. */
+.month-year-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.5rem;
+}
+
 .radio-group {
   display: grid;
   gap: 0.75rem;

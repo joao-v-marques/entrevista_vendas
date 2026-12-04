@@ -691,8 +691,45 @@
                         <div class="form-section-title">Documentos anexos</div>
                         <div class="form-grid">
                             <div class="form-group full-width">
-                                <label for="documentos_anexos" class="form-label">Anexar documentos (RG, Comprovante de Residência, etc.)</label>
+                                <label for="documentos_anexos" class="form-label">Anexar documentos gerais (RG, CNH, etc.)</label>
                                 <input id="documentos_anexos" class="input" name="anexed_docs" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" required>
+                            </div>
+
+                            <!-- Comprovante de residência: obrigatório, arquivo único -->
+                            <div class="form-group">
+                                <label for="comprovante_residencia" class="form-label">Comprovante de residência</label>
+                                <input id="comprovante_residencia" class="input" name="proof_of_residence" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+                            </div>
+
+                            <!-- Validade do comprovante: mês e ano em selects, que funcionam igual em qualquer navegador
+                                 (o input type="month" vira campo de texto no Firefox e no Safari). O JS preenche os anos,
+                                 junta os dois no hidden "AAAA-MM" enviado ao backend e valida o mínimo de 3 meses.
+                                 Os selects não têm name, para não entrarem no JSON da ficha. -->
+                            <div class="form-group">
+                                <label for="comprovante_residencia_validade_mes" id="comprovante_residencia_validade_label" class="form-label">Validade do comprovante</label>
+                                <div class="month-year-picker" role="group" aria-labelledby="comprovante_residencia_validade_label">
+                                    <select id="comprovante_residencia_validade_mes" class="select" aria-label="Mês de validade do comprovante" aria-describedby="comprovante_residencia_validade_hint comprovante_residencia_validade_erro" required>
+                                        <option value="">Mês</option>
+                                        <option value="01">Janeiro</option>
+                                        <option value="02">Fevereiro</option>
+                                        <option value="03">Março</option>
+                                        <option value="04">Abril</option>
+                                        <option value="05">Maio</option>
+                                        <option value="06">Junho</option>
+                                        <option value="07">Julho</option>
+                                        <option value="08">Agosto</option>
+                                        <option value="09">Setembro</option>
+                                        <option value="10">Outubro</option>
+                                        <option value="11">Novembro</option>
+                                        <option value="12">Dezembro</option>
+                                    </select>
+                                    <select id="comprovante_residencia_validade_ano" class="select" aria-label="Ano de validade do comprovante" aria-describedby="comprovante_residencia_validade_hint comprovante_residencia_validade_erro" required>
+                                        <option value="">Ano</option>
+                                    </select>
+                                </div>
+                                <input id="comprovante_residencia_validade" name="proof_of_residence_validity" type="hidden">
+                                <span id="comprovante_residencia_validade_hint" class="form-hint">Validade mínima de 3 meses a partir do mês atual.</span>
+                                <span id="comprovante_residencia_validade_erro" class="form-error" aria-live="polite"></span>
                             </div>
                         </div>
                     </div>
