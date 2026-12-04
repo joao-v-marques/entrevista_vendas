@@ -68,11 +68,10 @@ async function postForm(url, formData, timeoutMs = SUBMIT_TIMEOUT_MS) {
     }
 }
 
-// ! ========== Comprovante de residência: validade de no mínimo 3 meses a partir do mês atual ==========
+// ! ========== Comprovante de residência: mês de referência dos últimos 3 meses, nunca futuro ==========
 // mesma regra do backend (validate_proof_of_residence_validity em application_form_documents_services.py)
-const PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS = 3;
-// quantos anos à frente do atual o select de ano oferece (atual + 2)
-const PROOF_OF_RESIDENCE_YEARS_AHEAD = 2;
+// janela inclusiva do mês atual: em dez/2026 aceita 10/2026, 11/2026 e 12/2026
+const PROOF_OF_RESIDENCE_MAX_AGE_MONTHS = 3;
 
 // mês e ano são selects (funcionam em qualquer navegador); o hidden guarda o "AAAA-MM" enviado ao backend
 const proofOfResidenceValidityInput = document.getElementById("comprovante_residencia_validade");
@@ -81,53 +80,61 @@ const proofOfResidenceYearSelect = document.getElementById("comprovante_residenc
 const proofOfResidenceValidityHint = document.getElementById("comprovante_residencia_validade_hint");
 const proofOfResidenceValidityErrorText = document.getElementById("comprovante_residencia_validade_erro");
 
-// primeiro mês de validade aceito: mês atual + 3 (ex.: em nov/2026 aceita a partir de fev/2027)
-function getMinProofOfResidenceValidity() {
-    const minValidity = new Date();
-    minValidity.setDate(1);
-    minValidity.setMonth(minValidity.getMonth() + PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS);
-    return minValidity;
+// mês como índice único (ano * 12 + mês 0-11), para comparar meses de anos diferentes
+function getCurrentMonthIndex() {
+    const today = new Date();
+    return today.getFullYear() * 12 + today.getMonth();
 }
 
 // "MM/AAAA", o mesmo formato das mensagens do backend
-function getMinProofOfResidenceValidityLabel() {
-    const minValidity = getMinProofOfResidenceValidity();
-    return `${String(minValidity.getMonth() + 1).padStart(2, "0")}/${minValidity.getFullYear()}`;
+function formatMonthIndex(index) {
+    return `${String(index % 12 + 1).padStart(2, "0")}/${Math.floor(index / 12)}`;
 }
 
-// valor "AAAA-MM"; válido se faltam 3 meses ou mais para o fim da validade
-function isProofOfResidenceValidityValid(value) {
+// primeiro mês de referência aceito: mês atual - 2
+function getMinProofOfResidenceLabel() {
+    return formatMonthIndex(getCurrentMonthIndex() - (PROOF_OF_RESIDENCE_MAX_AGE_MONTHS - 1));
+}
+
+// valor "AAAA-MM"; devolve a mensagem de erro (mesmas do backend) ou "" quando o mês é aceito
+function getProofOfResidenceValidityError(value) {
     const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value || "");
-    if (!match) return false;
+    if (!match) return "Informe o mês/ano de referência do comprovante de residência.";
 
-    const today = new Date();
-    const monthsLeft = (Number(match[1]) * 12 + Number(match[2])) - (today.getFullYear() * 12 + today.getMonth() + 1);
-    return monthsLeft >= PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS;
+    const currentIndex = getCurrentMonthIndex();
+    const monthsAgo = currentIndex - (Number(match[1]) * 12 + Number(match[2]) - 1);
+
+    if (monthsAgo < 0) {
+        return `O mês de referência do comprovante de residência não pode ser um mês futuro (máximo ${formatMonthIndex(currentIndex)}).`;
+    }
+
+    if (monthsAgo >= PROOF_OF_RESIDENCE_MAX_AGE_MONTHS) {
+        return `O comprovante de residência precisa ser dos últimos ${PROOF_OF_RESIDENCE_MAX_AGE_MONTHS} meses (mês de referência a partir de ${getMinProofOfResidenceLabel()}).`;
+    }
+
+    return "";
 }
 
-function proofOfResidenceValidityError() {
-    return `O comprovante de residência precisa ter validade de no mínimo ${PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS} meses (validade a partir de ${getMinProofOfResidenceValidityLabel()}).`;
-}
-
-// anos: do atual até atual + 2, montados aqui para virarem sozinhos na troca de ano
+// anos: o anterior e o atual (em jan/fev a janela de 3 meses alcança o ano anterior),
+// montados aqui para virarem sozinhos na troca de ano
 function fillProofOfResidenceYears() {
     const currentYear = new Date().getFullYear();
 
-    for (let year = currentYear; year <= currentYear + PROOF_OF_RESIDENCE_YEARS_AHEAD; year++) {
+    for (let year = currentYear - 1; year <= currentYear; year++) {
         proofOfResidenceYearSelect.add(new Option(String(year), String(year)));
     }
 }
 
-// no ano atual, os meses que já passaram ficam travados. Os próximos 3 meses continuam
-// selecionáveis de propósito: quem tem um comprovante vencendo logo vê o aviso explicando
-// o motivo, em vez de simplesmente não achar o mês na lista.
+// no ano atual, os meses futuros ficam travados (não existe comprovante de um mês que ainda não chegou).
+// Os meses antigos continuam selecionáveis de propósito: quem tem um comprovante antigo demais
+// vê o aviso explicando a regra dos 3 meses, em vez de simplesmente não achar o mês na lista.
 function updateProofOfResidenceMonthAvailability() {
     const today = new Date();
     const isCurrentYear = Number(proofOfResidenceYearSelect.value) === today.getFullYear();
 
     Array.from(proofOfResidenceMonthSelect.options).forEach((option) => {
         if (!option.value) return;
-        option.disabled = isCurrentYear && Number(option.value) < today.getMonth() + 1;
+        option.disabled = isCurrentYear && Number(option.value) > today.getMonth() + 1;
     });
 
     // o mês escolhido antes pode ter acabado de ficar travado ao trocar o ano
@@ -137,7 +144,7 @@ function updateProofOfResidenceMonthAvailability() {
 }
 
 // liga/desliga o estado de erro nos dois selects; a dica sai de cena enquanto o erro aparece,
-// porque a mensagem de erro já traz a mesma data mínima
+// porque a mensagem de erro já traz o limite que foi violado
 function setProofOfResidenceValidityError(message) {
     const hasError = Boolean(message);
 
@@ -151,7 +158,7 @@ function setProofOfResidenceValidityError(message) {
     proofOfResidenceValidityHint.hidden = hasError;
 }
 
-// junta mês e ano no hidden e avisa no próprio campo quando a validade é curta demais
+// junta mês e ano no hidden e avisa no próprio campo quando o mês é futuro ou antigo demais
 function syncProofOfResidenceValidity() {
     updateProofOfResidenceMonthAvailability();
 
@@ -159,12 +166,12 @@ function syncProofOfResidenceValidity() {
     const year = proofOfResidenceYearSelect.value;
     proofOfResidenceValidityInput.value = month && year ? `${year}-${month}` : "";
 
-    const isInvalid = proofOfResidenceValidityInput.value && !isProofOfResidenceValidityValid(proofOfResidenceValidityInput.value);
-    setProofOfResidenceValidityError(isInvalid ? proofOfResidenceValidityError() : "");
+    const error = proofOfResidenceValidityInput.value ? getProofOfResidenceValidityError(proofOfResidenceValidityInput.value) : "";
+    setProofOfResidenceValidityError(error);
 }
 
 fillProofOfResidenceYears();
-proofOfResidenceValidityHint.textContent = `Validade a partir de ${getMinProofOfResidenceValidityLabel()} (mínimo de ${PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS} meses).`;
+proofOfResidenceValidityHint.textContent = `Mês de referência de ${getMinProofOfResidenceLabel()} a ${formatMonthIndex(getCurrentMonthIndex())} (últimos ${PROOF_OF_RESIDENCE_MAX_AGE_MONTHS} meses).`;
 proofOfResidenceMonthSelect.addEventListener("change", syncProofOfResidenceValidity);
 proofOfResidenceYearSelect.addEventListener("change", syncProofOfResidenceValidity);
 
@@ -417,7 +424,7 @@ form.addEventListener("submit", async (event) => {
         return;
     }
 
-    // comprovante de residência é obrigatório e precisa ter validade de no mínimo 3 meses
+    // comprovante de residência é obrigatório e o mês de referência precisa ser dos últimos 3 meses
     if (!proofOfResidence) {
         notyf.error("Anexe o comprovante de residência para cadastrar a ficha.");
         setSubmitting(false);
@@ -425,15 +432,16 @@ form.addEventListener("submit", async (event) => {
     }
 
     if (!proofOfResidenceValidity) {
-        notyf.error("Informe o mês/ano de validade do comprovante de residência.");
+        notyf.error("Informe o mês/ano de referência do comprovante de residência.");
         setSubmitting(false);
         return;
     }
 
-    if (!isProofOfResidenceValidityValid(proofOfResidenceValidity)) {
+    const proofOfResidenceValidityError = getProofOfResidenceValidityError(proofOfResidenceValidity);
+    if (proofOfResidenceValidityError) {
         // o toast diz o que houve; o campo marcado e focado mostra onde corrigir
-        notyf.error(proofOfResidenceValidityError());
-        setProofOfResidenceValidityError(proofOfResidenceValidityError());
+        notyf.error(proofOfResidenceValidityError);
+        setProofOfResidenceValidityError(proofOfResidenceValidityError);
         proofOfResidenceMonthSelect.focus();
         setSubmitting(false);
         return;
