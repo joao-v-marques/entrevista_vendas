@@ -85,6 +85,12 @@
   flex-shrink: 0;
 }
 
+/* o inline-flex acima vence o [hidden] do user agent — sem esta regra as abas escondidas
+   por perfil (ex.: financeiro no modal de /fichas) continuam visíveis */
+.mgmt-tab[hidden] {
+  display: none;
+}
+
 .mgmt-tab-count {
   min-width: 20px;
   padding: 1px 7px;

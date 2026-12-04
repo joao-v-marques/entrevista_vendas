@@ -40,18 +40,20 @@ export function createModalTabs(tabList, modalBody) {
     });
 
     // setas ←/→ (e Home/End) navegam entre as abas, como pede o padrão ARIA de tablist
+    // abas escondidas (por perfil) ficam fora da navegação
     tabList.addEventListener("keydown", (event) => {
-        const currentIndex = tabButtons.findIndex(button => button.dataset.tab === getActiveTab());
+        const visibleButtons = tabButtons.filter(button => !button.hidden);
+        const currentIndex = visibleButtons.findIndex(button => button.dataset.tab === getActiveTab());
         let nextIndex = null;
 
-        if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabButtons.length;
-        if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabButtons.length) % tabButtons.length;
+        if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % visibleButtons.length;
+        if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + visibleButtons.length) % visibleButtons.length;
         if (event.key === "Home") nextIndex = 0;
-        if (event.key === "End") nextIndex = tabButtons.length - 1;
+        if (event.key === "End") nextIndex = visibleButtons.length - 1;
         if (nextIndex === null) return;
 
         event.preventDefault();
-        setActiveTab(tabButtons[nextIndex].dataset.tab, { focus: true });
+        setActiveTab(visibleButtons[nextIndex].dataset.tab, { focus: true });
     });
 
     return { setActiveTab, getActiveTab, setTabCount };
