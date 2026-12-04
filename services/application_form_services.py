@@ -230,7 +230,7 @@ class ApplicationFormService:
             if not files:
                 raise ValidationError("É necessário anexar ao menos um documento")
 
-            # comprovante de residência: obrigatório, um único arquivo, validade de no mínimo 3 meses
+            # comprovante de residência: obrigatório, um único arquivo, mês de referência dos últimos 3 meses
             proof_of_residence_files = ApplicationFormDocumentService.validate_files(
                 [proof_of_residence_file], max_files=1
             )

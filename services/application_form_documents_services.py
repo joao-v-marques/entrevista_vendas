@@ -21,8 +21,9 @@ ALLOWED_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
 # também no backend para quem chamar a API diretamente
 MAX_TOTAL_SIZE_BYTES = 20 * 1024 * 1024
 
-# comprovante de residência: validade de no mínimo 3 meses a partir do mês atual (mesma regra do front)
-PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS = 3
+# comprovante de residência: mês de referência dentro dos últimos 3 meses, contando o atual,
+# e nunca um mês futuro (mesma regra do front)
+PROOF_OF_RESIDENCE_MAX_AGE_MONTHS = 3
 PROOF_OF_RESIDENCE_DOCUMENT_TYPE = "comprovante_residencia"
 
 class ApplicationFormDocumentService:
@@ -158,24 +159,35 @@ class ApplicationFormDocumentService:
 
         return valid_files
 
-    # Valida o mês/ano de validade do comprovante de residência ("AAAA-MM", vindo do input month):
-    # precisa faltar no mínimo 3 meses para o fim da validade (em nov/2026, aceita a partir de 02/2027).
+    # Valida o mês/ano de referência do comprovante de residência ("AAAA-MM"):
+    # - mês futuro é recusado, pois não existe comprovante de um mês que ainda não chegou;
+    # - aceita o mês atual e os 2 anteriores (em dez/2026, aceita 10/2026, 11/2026 e 12/2026);
+    # - mais antigo que isso é recusado.
     @staticmethod
     def validate_proof_of_residence_validity(value):
         match = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", (value or "").strip())
 
         if not match:
-            raise ValidationError("Informe o mês/ano de validade do comprovante de residência")
+            raise ValidationError("Informe o mês/ano de referência do comprovante de residência")
 
         today = datetime.now()
-        months_left = (int(match.group(1)) * 12 + int(match.group(2))) - (today.year * 12 + today.month)
+        current_index = today.year * 12 + today.month - 1
+        months_ago = current_index - (int(match.group(1)) * 12 + int(match.group(2)) - 1)
 
-        if months_left < PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS:
-            min_index = today.year * 12 + today.month - 1 + PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS
-            min_label = f"{min_index % 12 + 1:02d}/{min_index // 12}"
+        def month_label(index):
+            return f"{index % 12 + 1:02d}/{index // 12}"
+
+        if months_ago < 0:
             raise ValidationError(
-                f"O comprovante de residência precisa ter validade de no mínimo {PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS} meses "
-                f"(validade a partir de {min_label})."
+                "O mês de referência do comprovante de residência não pode ser um mês futuro "
+                f"(máximo {month_label(current_index)})."
+            )
+
+        if months_ago >= PROOF_OF_RESIDENCE_MAX_AGE_MONTHS:
+            min_index = current_index - (PROOF_OF_RESIDENCE_MAX_AGE_MONTHS - 1)
+            raise ValidationError(
+                f"O comprovante de residência precisa ser dos últimos {PROOF_OF_RESIDENCE_MAX_AGE_MONTHS} meses "
+                f"(mês de referência a partir de {month_label(min_index)})."
             )
 
     # Salva os arquivos em disco e devolve (documentos, caminhos_salvos), SEM gravar no banco.
