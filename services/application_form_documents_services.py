@@ -191,17 +191,19 @@ class ApplicationFormDocumentService:
         documents = []
         saved_paths = []
         for file in files:
-            safe_filename = secure_filename(file.filename)
+            safe_filename = ApplicationFormDocumentService._build_safe_filename(file.filename)
 
             file.stream.seek(0, os.SEEK_END)
             size_bytes = file.stream.tell()
             file.stream.seek(0)
 
-            absolute_path = os.path.join(folder_path, safe_filename)
-            file.save(absolute_path)
+            # nome repetido na pasta ganha _1, _2... no disco; o original_filename (exibido na tela) não muda
+            final_filename = ApplicationFormDocumentService._save_with_unique_name(file, folder_path, safe_filename)
+
+            absolute_path = os.path.join(folder_path, final_filename)
             saved_paths.append(absolute_path)
 
-            stored_path = os.path.join("upload_docs", folder_name, safe_filename)
+            stored_path = os.path.join("upload_docs", folder_name, final_filename)
 
             documents.append(ApplicationFormDocument(
                 original_filename=file.filename,
@@ -213,6 +215,48 @@ class ApplicationFormDocumentService:
             ))
 
         return documents, saved_paths
+
+    # Nome seguro para gravar em disco. O secure_filename descarta caracteres não ASCII e pode
+    # devolver um nome vazio ou sem extensão (ex.: "日本.pdf" -> "pdf"); nesses casos usa
+    # "documento" + a extensão original, já validada em validate_files.
+    @staticmethod
+    def _build_safe_filename(original_filename):
+        safe_filename = secure_filename(original_filename or "")
+        original_extension = os.path.splitext(original_filename or "")[1].lower()
+
+        if not safe_filename or os.path.splitext(safe_filename)[1].lower() != original_extension:
+            return f"documento{original_extension}"
+
+        return safe_filename
+
+    # Grava o arquivo com um nome que ainda não existe na pasta: nome.ext, nome_1.ext, nome_2.ext...
+    # O open em modo "xb" (criação exclusiva) reserva o nome de forma atômica, então também cobre
+    # arquivos já existentes na pasta e envios simultâneos para a mesma pasta. Retorna o nome final.
+    @staticmethod
+    def _save_with_unique_name(file, folder_path, safe_filename):
+        base, extension = os.path.splitext(safe_filename)
+        counter = 0
+
+        while True:
+            final_filename = safe_filename if counter == 0 else f"{base}_{counter}{extension}"
+            absolute_path = os.path.join(folder_path, final_filename)
+
+            try:
+                destination = open(absolute_path, "xb")
+            except FileExistsError:
+                counter += 1
+                continue
+
+            try:
+                with destination:
+                    file.save(destination)
+            except Exception:
+                # remove o arquivo parcial: ele ainda não está em saved_paths para ser desfeito depois
+                if os.path.isfile(absolute_path):
+                    os.remove(absolute_path)
+                raise
+
+            return final_filename
 
     # Remove do disco arquivos já salvos. Usado para desfazer o upload quando a
     # transação do banco falha (mantém disco e banco consistentes).
