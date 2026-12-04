@@ -121,12 +121,14 @@ function renderDocumentItem(document, canOpenFiles) {
     const meta = [size, uploadedAt].filter(Boolean).join(" · ");
     const isMedicalReport = document.document_type === "laudo_medico";
     const isSignedInterview = document.document_type === "entrevista_assinada";
+    const isProofOfResidence = document.document_type === "comprovante_residencia";
 
     const inner = `
         ${ICON_DOCUMENT}
         <span class="document-item-name">${escapeHtml(document.original_filename || "documento")}</span>
         ${isMedicalReport ? `<span class="pill pill--gray">Laudo médico</span>` : ""}
         ${isSignedInterview ? `<span class="pill pill--gray">Entrevista assinada</span>` : ""}
+        ${isProofOfResidence ? `<span class="pill pill--gray">Comprovante de residência</span>` : ""}
         ${meta ? `<span class="document-item-size">${escapeHtml(meta)}</span>` : ""}
     `;
 
