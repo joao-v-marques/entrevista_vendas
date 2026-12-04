@@ -180,9 +180,15 @@ class ApplicationFormDocumentService:
 
     # Salva os arquivos em disco e devolve (documentos, caminhos_salvos), SEM gravar no banco.
     # Os caminhos salvos permitem desfazer os arquivos caso a transação do banco falhe.
+    # - document_type: tipo de todos os documentos desta chamada, definido já na criação
+    #   (nunca ajustado depois pela posição na lista). O padrão "adesao" é o mesmo do banco.
+    # - uploaded_at: permite que duas chamadas do mesmo envio (ex.: documentos gerais e comprovante)
+    #   usem a mesma pasta e o mesmo horário; sem ele, cada chamada usa o horário atual.
+    # Se um arquivo falhar no meio, os já gravados por esta chamada são removidos antes de relançar
+    # o erro, pois o chamador não chega a receber os caminhos para desfazer.
     @staticmethod
-    def save_files(application_form_id, beneficiary_name, files):
-        uploaded_at = datetime.now()
+    def save_files(application_form_id, beneficiary_name, files, document_type="adesao", uploaded_at=None):
+        uploaded_at = uploaded_at or datetime.now()
 
         folder_name = ApplicationFormDocumentService._build_folder_name(beneficiary_name, application_form_id, uploaded_at)
         folder_path = os.path.join(UPLOAD_ROOT, folder_name)
@@ -190,29 +196,34 @@ class ApplicationFormDocumentService:
 
         documents = []
         saved_paths = []
-        for file in files:
-            safe_filename = ApplicationFormDocumentService._build_safe_filename(file.filename)
+        try:
+            for file in files:
+                safe_filename = ApplicationFormDocumentService._build_safe_filename(file.filename)
 
-            file.stream.seek(0, os.SEEK_END)
-            size_bytes = file.stream.tell()
-            file.stream.seek(0)
+                file.stream.seek(0, os.SEEK_END)
+                size_bytes = file.stream.tell()
+                file.stream.seek(0)
 
-            # nome repetido na pasta ganha _1, _2... no disco; o original_filename (exibido na tela) não muda
-            final_filename = ApplicationFormDocumentService._save_with_unique_name(file, folder_path, safe_filename)
+                # nome repetido na pasta ganha _1, _2... no disco; o original_filename (exibido na tela) não muda
+                final_filename = ApplicationFormDocumentService._save_with_unique_name(file, folder_path, safe_filename)
 
-            absolute_path = os.path.join(folder_path, final_filename)
-            saved_paths.append(absolute_path)
+                absolute_path = os.path.join(folder_path, final_filename)
+                saved_paths.append(absolute_path)
 
-            stored_path = os.path.join("upload_docs", folder_name, final_filename)
+                stored_path = os.path.join("upload_docs", folder_name, final_filename)
 
-            documents.append(ApplicationFormDocument(
-                original_filename=file.filename,
-                content_type=file.mimetype,
-                stored_path=stored_path,
-                size_bytes=size_bytes,
-                uploaded_at=uploaded_at,
-                application_form_id=application_form_id,
-            ))
+                documents.append(ApplicationFormDocument(
+                    original_filename=file.filename,
+                    content_type=file.mimetype,
+                    stored_path=stored_path,
+                    size_bytes=size_bytes,
+                    uploaded_at=uploaded_at,
+                    application_form_id=application_form_id,
+                    document_type=document_type,
+                ))
+        except Exception:
+            ApplicationFormDocumentService.delete_files(saved_paths)
+            raise
 
         return documents, saved_paths
 
