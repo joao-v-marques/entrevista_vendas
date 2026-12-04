@@ -146,11 +146,8 @@ class InterviewDocumentService:
                 raise ValidationError("O arquivo enviado não é um PDF válido")
 
             documents, saved_paths = ApplicationFormDocumentService.save_files(
-                application_form_id, application_form.beneficiary_name, valid_files
+                application_form_id, application_form.beneficiary_name, valid_files, document_type="entrevista_assinada"
             )
-
-            for document in documents:
-                document.document_type = "entrevista_assinada"
 
             created_documents = ApplicationFormDocumentModel.create(documents)
 
