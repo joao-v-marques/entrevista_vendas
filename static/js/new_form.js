@@ -68,9 +68,112 @@ async function postForm(url, formData, timeoutMs = SUBMIT_TIMEOUT_MS) {
     }
 }
 
+// ! ========== Comprovante de residência: validade de no mínimo 3 meses a partir do mês atual ==========
+// mesma regra do backend (validate_proof_of_residence_validity em application_form_documents_services.py)
+const PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS = 3;
+// quantos anos à frente do atual o select de ano oferece (atual + 2)
+const PROOF_OF_RESIDENCE_YEARS_AHEAD = 2;
+
+// mês e ano são selects (funcionam em qualquer navegador); o hidden guarda o "AAAA-MM" enviado ao backend
+const proofOfResidenceValidityInput = document.getElementById("comprovante_residencia_validade");
+const proofOfResidenceMonthSelect = document.getElementById("comprovante_residencia_validade_mes");
+const proofOfResidenceYearSelect = document.getElementById("comprovante_residencia_validade_ano");
+const proofOfResidenceValidityHint = document.getElementById("comprovante_residencia_validade_hint");
+const proofOfResidenceValidityErrorText = document.getElementById("comprovante_residencia_validade_erro");
+
+// primeiro mês de validade aceito: mês atual + 3 (ex.: em nov/2026 aceita a partir de fev/2027)
+function getMinProofOfResidenceValidity() {
+    const minValidity = new Date();
+    minValidity.setDate(1);
+    minValidity.setMonth(minValidity.getMonth() + PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS);
+    return minValidity;
+}
+
+// "MM/AAAA", o mesmo formato das mensagens do backend
+function getMinProofOfResidenceValidityLabel() {
+    const minValidity = getMinProofOfResidenceValidity();
+    return `${String(minValidity.getMonth() + 1).padStart(2, "0")}/${minValidity.getFullYear()}`;
+}
+
+// valor "AAAA-MM"; válido se faltam 3 meses ou mais para o fim da validade
+function isProofOfResidenceValidityValid(value) {
+    const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value || "");
+    if (!match) return false;
+
+    const today = new Date();
+    const monthsLeft = (Number(match[1]) * 12 + Number(match[2])) - (today.getFullYear() * 12 + today.getMonth() + 1);
+    return monthsLeft >= PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS;
+}
+
+function proofOfResidenceValidityError() {
+    return `O comprovante de residência precisa ter validade de no mínimo ${PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS} meses (validade a partir de ${getMinProofOfResidenceValidityLabel()}).`;
+}
+
+// anos: do atual até atual + 2, montados aqui para virarem sozinhos na troca de ano
+function fillProofOfResidenceYears() {
+    const currentYear = new Date().getFullYear();
+
+    for (let year = currentYear; year <= currentYear + PROOF_OF_RESIDENCE_YEARS_AHEAD; year++) {
+        proofOfResidenceYearSelect.add(new Option(String(year), String(year)));
+    }
+}
+
+// no ano atual, os meses que já passaram ficam travados. Os próximos 3 meses continuam
+// selecionáveis de propósito: quem tem um comprovante vencendo logo vê o aviso explicando
+// o motivo, em vez de simplesmente não achar o mês na lista.
+function updateProofOfResidenceMonthAvailability() {
+    const today = new Date();
+    const isCurrentYear = Number(proofOfResidenceYearSelect.value) === today.getFullYear();
+
+    Array.from(proofOfResidenceMonthSelect.options).forEach((option) => {
+        if (!option.value) return;
+        option.disabled = isCurrentYear && Number(option.value) < today.getMonth() + 1;
+    });
+
+    // o mês escolhido antes pode ter acabado de ficar travado ao trocar o ano
+    if (proofOfResidenceMonthSelect.selectedOptions[0]?.disabled) {
+        proofOfResidenceMonthSelect.value = "";
+    }
+}
+
+// liga/desliga o estado de erro nos dois selects; a dica sai de cena enquanto o erro aparece,
+// porque a mensagem de erro já traz a mesma data mínima
+function setProofOfResidenceValidityError(message) {
+    const hasError = Boolean(message);
+
+    [proofOfResidenceMonthSelect, proofOfResidenceYearSelect].forEach((select) => {
+        select.classList.toggle("error", hasError);
+        select.setAttribute("aria-invalid", String(hasError));
+    });
+
+    proofOfResidenceValidityErrorText.textContent = message || "";
+    proofOfResidenceValidityErrorText.classList.toggle("visible", hasError);
+    proofOfResidenceValidityHint.hidden = hasError;
+}
+
+// junta mês e ano no hidden e avisa no próprio campo quando a validade é curta demais
+function syncProofOfResidenceValidity() {
+    updateProofOfResidenceMonthAvailability();
+
+    const month = proofOfResidenceMonthSelect.value;
+    const year = proofOfResidenceYearSelect.value;
+    proofOfResidenceValidityInput.value = month && year ? `${year}-${month}` : "";
+
+    const isInvalid = proofOfResidenceValidityInput.value && !isProofOfResidenceValidityValid(proofOfResidenceValidityInput.value);
+    setProofOfResidenceValidityError(isInvalid ? proofOfResidenceValidityError() : "");
+}
+
+fillProofOfResidenceYears();
+proofOfResidenceValidityHint.textContent = `Validade a partir de ${getMinProofOfResidenceValidityLabel()} (mínimo de ${PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS} meses).`;
+proofOfResidenceMonthSelect.addEventListener("change", syncProofOfResidenceValidity);
+proofOfResidenceYearSelect.addEventListener("change", syncProofOfResidenceValidity);
+
 // ! ========== Reset completo do formulário após o cadastro, evitando duplicidade ==========
 function resetNewForm() {
     form.reset();
+
+    // o form.reset() não limpa o hidden da validade (valor setado via JS vira o padrão dele)
+    syncProofOfResidenceValidity();
 
     // remove os cards extras de responsáveis e deixa só um em branco
     responsaveisInclusaoContainer.innerHTML = "";
@@ -256,6 +359,9 @@ form.addEventListener("submit", async (event) => {
     // indica visualmente que o envio começou e evita cliques/envios duplicados
     setSubmitting(true);
 
+    // garante que o hidden da validade reflete os selects de mês/ano antes de ler o form
+    syncProofOfResidenceValidity();
+
     // pega os dados do formulario
     const formData = new FormData(form);
 
@@ -279,6 +385,13 @@ form.addEventListener("submit", async (event) => {
     // arquivos não podem ser serializados em JSON, então são extraídos separadamente
     const anexedDocs = formData.getAll("anexed_docs").filter((file) => file.size > 0);
     formData.delete("anexed_docs");
+
+    // comprovante de residência e seu mês/ano de validade vão em campos próprios, fora do JSON da ficha
+    const proofOfResidenceEntry = formData.get("proof_of_residence");
+    const proofOfResidence = proofOfResidenceEntry && proofOfResidenceEntry.size > 0 ? proofOfResidenceEntry : null;
+    const proofOfResidenceValidity = formData.get("proof_of_residence_validity") || "";
+    formData.delete("proof_of_residence");
+    formData.delete("proof_of_residence_validity");
 
     // o restante vira o payload do formulário principal
     const applicationFormData = Object.fromEntries(formData.entries());
@@ -304,9 +417,31 @@ form.addEventListener("submit", async (event) => {
         return;
     }
 
+    // comprovante de residência é obrigatório e precisa ter validade de no mínimo 3 meses
+    if (!proofOfResidence) {
+        notyf.error("Anexe o comprovante de residência para cadastrar a ficha.");
+        setSubmitting(false);
+        return;
+    }
+
+    if (!proofOfResidenceValidity) {
+        notyf.error("Informe o mês/ano de validade do comprovante de residência.");
+        setSubmitting(false);
+        return;
+    }
+
+    if (!isProofOfResidenceValidityValid(proofOfResidenceValidity)) {
+        // o toast diz o que houve; o campo marcado e focado mostra onde corrigir
+        notyf.error(proofOfResidenceValidityError());
+        setProofOfResidenceValidityError(proofOfResidenceValidityError());
+        proofOfResidenceMonthSelect.focus();
+        setSubmitting(false);
+        return;
+    }
+
     // barra uploads acima do limite já no navegador, evitando subir arquivos à toa
     // só para o servidor recusar com 413 (o limite aqui casa com o MAX_CONTENT_LENGTH do backend)
-    const totalDocsBytes = anexedDocs.reduce((total, file) => total + file.size, 0);
+    const totalDocsBytes = anexedDocs.reduce((total, file) => total + file.size, proofOfResidence.size);
     if (totalDocsBytes > MAX_UPLOAD_BYTES) {
         const totalMb = (totalDocsBytes / (1024 * 1024)).toFixed(1);
         notyf.error(`Os documentos somam ${totalMb} MB e excedem o limite de 20 MB. Reduza os arquivos e tente novamente.`);
@@ -322,6 +457,8 @@ form.addEventListener("submit", async (event) => {
         payload.append("form", JSON.stringify(applicationFormData));
         payload.append("responsibles", JSON.stringify(responsaveisInclusao));
         anexedDocs.forEach((file) => payload.append("anexed_docs", file));
+        payload.append("proof_of_residence", proofOfResidence);
+        payload.append("proof_of_residence_validity", proofOfResidenceValidity);
 
         await postForm("/entrevista-adesao/application-forms/complete", payload);
 
