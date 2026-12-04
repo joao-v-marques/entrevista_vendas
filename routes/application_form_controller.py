@@ -113,6 +113,23 @@ def get_full_details(application_form_id):
 
         details = ApplicationFormService.get_full_details(application_form_id)
 
+        # o financeiro só enxerga a própria etapa: entrevista, gerência e os anexos delas ficam de fora
+        role_name = request.user.get("role_name", "").lower()
+        if role_name == "finance_employee":
+            details["interview"] = None
+            details["qualify_interview"] = None
+            details["management"] = None
+            details["reanalysis_requests"] = [
+                reanalysis_request
+                for reanalysis_request in details["reanalysis_requests"]
+                if reanalysis_request["stage"] == "financial"
+            ]
+            details["documents"] = [
+                document
+                for document in details["documents"]
+                if document["document_type"] not in ("laudo_medico", "entrevista_assinada")
+            ]
+
         return jsonify(details), 200
     except ForbiddenError as e:
         return jsonify({
