@@ -61,6 +61,19 @@ let openRequestId = 0;
 // O financeiro também acessa /fichas, mas só baixa o .zip (download liberado para ele)
 const userPromise = getLoggedUser();
 
+// o financeiro não vê entrevista, gerência nem a linha do tempo (o /details já vem sem esses dados);
+// as abas somem assim que o usuário logado é conhecido, antes de qualquer abertura do modal
+function hideFinanceRestrictedTabs(user) {
+    if (user?.role_name !== "finance_employee") return;
+
+    ["interview", "management", "history"].forEach(tabName => {
+        document.getElementById(`vf-tab-${tabName}`).hidden = true;
+        document.getElementById(`vf-panel-${tabName}`).hidden = true;
+    });
+}
+
+userPromise.then(hideFinanceRestrictedTabs);
+
 // etapa que reprovou a ficha e gerou a reanálise
 const REANALYSIS_STAGE_LABELS = {
     financial: "Financeiro",
@@ -759,7 +772,8 @@ function renderHistoryTab(details) {
    Aba: Documentos
    ============================================================ */
 
-function renderDocumentsTab(details, canOpenFiles) {
+// o financeiro vê só os documentos da adesão: entrevista assinada e laudos são das etapas seguintes
+function renderDocumentsTab(details, canOpenFiles, isFinance) {
     const documents = details.documents || [];
     const formDocuments = documents.filter(document => !["laudo_medico", "entrevista_assinada"].includes(document.document_type));
     const medicalReports = getMedicalReports(details);
@@ -788,14 +802,16 @@ function renderDocumentsTab(details, canOpenFiles) {
             <p class="mgmt-document-group-title">Documentos da adesão</p>
             ${renderDocumentList(formDocuments, "Nenhum documento da adesão anexado.", canOpenFiles)}
         </div>
-        <div class="mgmt-document-group">
-            <p class="mgmt-document-group-title">Entrevista assinada</p>
-            ${renderDocumentList(signedInterviewDocuments, "Nenhum documento assinado anexado.", canOpenFiles)}
-        </div>
-        <div class="mgmt-document-group">
-            <p class="mgmt-document-group-title">Laudos médicos (reanálises)</p>
-            ${renderDocumentList(medicalReports, "Nenhum laudo médico anexado.", canOpenFiles)}
-        </div>
+        ${isFinance ? "" : `
+            <div class="mgmt-document-group">
+                <p class="mgmt-document-group-title">Entrevista assinada</p>
+                ${renderDocumentList(signedInterviewDocuments, "Nenhum documento assinado anexado.", canOpenFiles)}
+            </div>
+            <div class="mgmt-document-group">
+                <p class="mgmt-document-group-title">Laudos médicos (reanálises)</p>
+                ${renderDocumentList(medicalReports, "Nenhum laudo médico anexado.", canOpenFiles)}
+            </div>
+        `}
     `;
 
     return renderSection("Documentos Anexados", inner);
@@ -902,6 +918,7 @@ function renderAllTabs(details, user) {
     // espelha o @role_required de /application-form-documents/<id>/file e
     // /application-form-interviews/<id>/document
     const canOpenFiles = ["administrator", "director", "sales_employee", "backoffice_employee"].includes(user?.role_name);
+    const isFinance = user?.role_name === "finance_employee";
 
     subtitleLabel.textContent = form.beneficiary_name || "";
     renderFinalizedBy(form);
@@ -913,15 +930,20 @@ function renderAllTabs(details, user) {
     });
     panels.plan.innerHTML = renderPlanTab(form);
     panels.financial.innerHTML = renderFinancialTab(details, canOpenFiles);
+    panels.documents.innerHTML = renderDocumentsTab(details, canOpenFiles, isFinance);
+
+    setTabCount("financial", getReanalyses(details, "financial").length);
+    setTabCount("documents", (details.documents || []).length);
+
+    // abas escondidas para o financeiro (ver hideFinanceRestrictedTabs)
+    if (isFinance) return;
+
     panels.interview.innerHTML = renderInterviewTab(details, canOpenFiles);
     panels.management.innerHTML = renderManagementTab(details, canOpenFiles);
     panels.history.innerHTML = renderHistoryTab(details);
-    panels.documents.innerHTML = renderDocumentsTab(details, canOpenFiles);
 
-    setTabCount("financial", getReanalyses(details, "financial").length);
     setTabCount("interview", getDeclaredConditions(qualify).length, true);
     setTabCount("management", getReanalyses(details, "management").length);
-    setTabCount("documents", (details.documents || []).length);
 }
 
 function renderLoading() {
