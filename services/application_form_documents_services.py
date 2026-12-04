@@ -21,6 +21,10 @@ ALLOWED_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
 # também no backend para quem chamar a API diretamente
 MAX_TOTAL_SIZE_BYTES = 20 * 1024 * 1024
 
+# comprovante de residência: validade de no mínimo 3 meses a partir do mês atual (mesma regra do front)
+PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS = 3
+PROOF_OF_RESIDENCE_DOCUMENT_TYPE = "comprovante_residencia"
+
 class ApplicationFormDocumentService:
     # GET de todos os documentos cadastrados no sistema
     def get_all():
@@ -153,6 +157,26 @@ class ApplicationFormDocumentService:
                 )
 
         return valid_files
+
+    # Valida o mês/ano de validade do comprovante de residência ("AAAA-MM", vindo do input month):
+    # precisa faltar no mínimo 3 meses para o fim da validade (em nov/2026, aceita a partir de 02/2027).
+    @staticmethod
+    def validate_proof_of_residence_validity(value):
+        match = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", (value or "").strip())
+
+        if not match:
+            raise ValidationError("Informe o mês/ano de validade do comprovante de residência")
+
+        today = datetime.now()
+        months_left = (int(match.group(1)) * 12 + int(match.group(2))) - (today.year * 12 + today.month)
+
+        if months_left < PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS:
+            min_index = today.year * 12 + today.month - 1 + PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS
+            min_label = f"{min_index % 12 + 1:02d}/{min_index // 12}"
+            raise ValidationError(
+                f"O comprovante de residência precisa ter validade de no mínimo {PROOF_OF_RESIDENCE_MIN_VALIDITY_MONTHS} meses "
+                f"(validade a partir de {min_label})."
+            )
 
     # Salva os arquivos em disco e devolve (documentos, caminhos_salvos), SEM gravar no banco.
     # Os caminhos salvos permitem desfazer os arquivos caso a transação do banco falhe.
