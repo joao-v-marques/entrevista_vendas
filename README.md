@@ -200,7 +200,7 @@ api_entrevista_vendas/
 | `form_status` | Os 12 status possíveis de uma ficha |
 | `application_forms` | Tabela central — dados do plano, do beneficiário, portabilidade e desconto |
 | `inclusion_responsibles` | Responsáveis pela inclusão (N por ficha) |
-| `application_form_documents` | Documentos anexados, com tipo (`adesao`, `laudo_medico`) e caminho em disco |
+| `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`) e caminho em disco |
 | `application_form_approvals` | Parecer do financeiro |
 | `application_form_interviews` | Agendamento e análise da entrevista |
 | `application_form_management` | Parecer da gerência |
