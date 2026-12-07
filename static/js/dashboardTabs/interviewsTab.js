@@ -12,7 +12,7 @@ import {
 } from "./aggregations.js";
 import {
     PARECER_UNIMED_SHORT_LABELS, PARECER_UNIMED_REFUSED,
-    ESCOLHA_MEDICO_ORIENTADOR_LABELS, classifyImc, getDeclaredConditions,
+    ESCOLHA_MEDICO_ORIENTADOR_LABELS, classifyImc, computeImc, getDeclaredConditions,
 } from "../utils/qualifyInterview.js";
 import { QUALIFY_INTERVIEW_GROUPS } from "../analyzeInterviewModals/qualifyInterviewQuestions.js";
 import { makeChart, barOptions, doughnutOptions, colorAt, BAR_STYLE, PALETTE, GREEN, SURFACE } from "./chartFactory.js";
@@ -206,11 +206,8 @@ function renderParecer(panel, qualify) {
 
 function renderImc(panel, qualify) {
     const counts = countBy(qualify, (item) => {
-        const peso = Number(item.peso_kg);
-        const altura = Number(item.altura_cm);
-        if (!peso || !altura) return null;
-
-        return classifyImc(peso / ((altura / 100) ** 2));
+        const imc = computeImc(item.peso_kg, item.altura_cm);
+        return imc === null ? null : classifyImc(imc);
     });
 
     const values = IMC_ORDER.map((label) => counts.get(label) || 0);

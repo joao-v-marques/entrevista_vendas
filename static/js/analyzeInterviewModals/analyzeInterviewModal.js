@@ -6,7 +6,7 @@ import { QUALIFY_INTERVIEW_GROUPS, QUALIFY_INTERVIEW_TOTAL_ITEMS } from "./quali
 import { setSubmitLoading } from "../utils/submitLoading.js";
 import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
-import { classifyImc, QUALIFY_QUESTIONS } from "../utils/qualifyInterview.js";
+import { classifyImc, computeImc, QUALIFY_QUESTIONS } from "../utils/qualifyInterview.js";
 
 const overlay = document.getElementById("analyzeInterviewModalOverlay");
 const formIdLabel = document.getElementById("analyzeInterviewModalFormId");
@@ -220,19 +220,16 @@ function buildImcRow() {
 }
 
 // IMC a partir das medidas digitadas no modal; null enquanto peso ou altura estiverem vazios
-function computeImc() {
-    const pesoKg = Number(qualifyGroupsContainer.querySelector('input[name="peso_kg"]')?.value);
-    const alturaCm = Number(qualifyGroupsContainer.querySelector('input[name="altura_cm"]')?.value);
-
-    if (!pesoKg || !alturaCm) return null;
-
-    const alturaM = alturaCm / 100;
-    return pesoKg / (alturaM * alturaM);
+function getTypedImc() {
+    return computeImc(
+        qualifyGroupsContainer.querySelector('input[name="peso_kg"]')?.value,
+        qualifyGroupsContainer.querySelector('input[name="altura_cm"]')?.value
+    );
 }
 
 // "Obesidade Grau I/II/III" quando o IMC indicar obesidade, senão null
 function getObesityLabel() {
-    const imc = computeImc();
+    const imc = getTypedImc();
     if (imc === null) return null;
 
     const label = classifyImc(imc);
@@ -243,7 +240,7 @@ function updateImcDisplay() {
     const imcLabel = document.getElementById("qualifyImcValue");
     if (!imcLabel) return;
 
-    const imc = computeImc();
+    const imc = getTypedImc();
     imcLabel.textContent = imc === null
         ? "—"
         : `${imc.toFixed(1).replace(".", ",")} — ${classifyImc(imc)}`;

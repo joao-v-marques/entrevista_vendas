@@ -57,13 +57,20 @@ export function classifyImc(imc) {
     return "Obesidade Grau III";
 }
 
-export function formatImc(pesoKg, alturaCm) {
+// null enquanto faltar peso ou altura. A altura fica em centímetros até a divisão: convertida para
+// metros antes, um IMC exatamente 30 virava 29,99... e saía como sobrepeso (ex.: 76,8 kg e 160 cm).
+// Mesma conta de _calcula_imc em services/interview_document_service.py
+export function computeImc(pesoKg, alturaCm) {
     const peso = Number(pesoKg);
     const altura = Number(alturaCm);
-    if (!peso || !altura) return "—";
+    if (!peso || !altura) return null;
 
-    const alturaM = altura / 100;
-    const imc = peso / (alturaM * alturaM);
+    return peso * 10000 / (altura * altura);
+}
+
+export function formatImc(pesoKg, alturaCm) {
+    const imc = computeImc(pesoKg, alturaCm);
+    if (imc === null) return "—";
 
     return `${imc.toFixed(1).replace(".", ",")} — ${classifyImc(imc)}`;
 }

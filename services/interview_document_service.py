@@ -86,18 +86,26 @@ def _classifica_imc(imc):
     return "Obesidade Grau III"
 
 
-def _imc(peso_kg, altura_cm):
+# None quando faltar peso ou altura. A altura fica em centímetros até a divisão: convertida para
+# metros antes, um IMC exatamente 30 virava 29,99... e saía como sobrepeso (ex: 76,8 kg e 160 cm)
+def _calcula_imc(peso_kg, altura_cm):
     try:
         peso = float(peso_kg)
         altura = float(altura_cm)
     except (TypeError, ValueError):
-        return VAZIO
+        return None
 
     if peso <= 0 or altura <= 0:
-        return VAZIO
+        return None
 
-    altura_m = altura / 100
-    imc = peso / (altura_m * altura_m)
+    return peso * 10000 / (altura * altura)
+
+
+def _imc(peso_kg, altura_cm):
+    imc = _calcula_imc(peso_kg, altura_cm)
+
+    if imc is None:
+        return VAZIO
 
     return "%s — %s" % (("%.1f" % imc).replace(".", ","), _classifica_imc(imc))
 
