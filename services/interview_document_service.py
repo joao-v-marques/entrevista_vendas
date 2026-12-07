@@ -101,6 +101,17 @@ def _calcula_imc(peso_kg, altura_cm):
     return peso * 10000 / (altura * altura)
 
 
+# "Obesidade Grau I/II/III" quando o IMC indicar obesidade, senão None
+def classifica_obesidade(peso_kg, altura_cm):
+    imc = _calcula_imc(peso_kg, altura_cm)
+
+    if imc is None:
+        return None
+
+    classificacao = _classifica_imc(imc)
+    return classificacao if classificacao.startswith("Obesidade") else None
+
+
 def _imc(peso_kg, altura_cm):
     imc = _calcula_imc(peso_kg, altura_cm)
 

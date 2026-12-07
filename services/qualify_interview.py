@@ -1,5 +1,5 @@
 from models.qualify_interview import QualifyInterviewModel, QualifyInterview
-from services.interview_document_service import InterviewDocumentService
+from services.interview_document_service import InterviewDocumentService, classifica_obesidade
 from utils.exceptions import AppError, ValidationError
 from utils.qualify_interview_questions import QUALIFY_INTERVIEW_QUESTIONS
 from utils.validations import to_id, to_bool, to_number
@@ -14,6 +14,10 @@ PARECERES_UNIMED = (
     'recusou_pericia_exames'
 )
 
+# Pareceres que só valem com preexistência. O recusou_pericia_exames fica de fora: a perícia pode ser
+# solicitada com ou sem preexistência
+PARECERES_COM_PREEXISTENCIA = ('com_preexistencias_aceitou_cpt', 'com_preexistencias_recusou_cpt')
+
 # Faixas espelhadas das constraints chk_peso_kg e chk_altura_cm. Também utilizada para tratamento de erro
 PESO_KG_MAXIMO = 999.99
 ALTURA_CM_MINIMA = 30
@@ -27,6 +31,31 @@ class QualifyInterviewService:
             return qualify_interviews
         except Exception as e:
             raise Exception(str(e))
+
+    # Há preexistência com qualquer pergunta marcada "Sim", obesidade de qualquer grau pelo IMC ou
+    # qualquer texto na declaração da CPT. É calculada aqui, sem depender de indicador vindo do front
+    def has_preexistence(qualify_interview):
+        return (
+            any(getattr(qualify_interview, item["key"]) for item in QUALIFY_INTERVIEW_QUESTIONS)
+            or classifica_obesidade(qualify_interview.peso_kg, qualify_interview.altura_cm) is not None
+            or bool(qualify_interview.observation)
+        )
+
+    # O parecer decide se a ficha passa pela gerência, então precisa ser coerente com a entrevista
+    def validate_parecer(qualify_interview):
+        has_preexistence = QualifyInterviewService.has_preexistence(qualify_interview)
+
+        if qualify_interview.parecer_unimed == 'sem_preexistencias' and has_preexistence:
+            raise ValidationError(
+                'O parecer "SEM Preexistências" não pode ser usado: há doença declarada, '
+                'obesidade pelo IMC ou texto na declaração da CPT'
+            )
+
+        if qualify_interview.parecer_unimed in PARECERES_COM_PREEXISTENCIA and not has_preexistence:
+            raise ValidationError(
+                'Os pareceres "COM Preexistências" exigem doença declarada, '
+                'obesidade pelo IMC ou texto na declaração da CPT'
+            )
 
     # Valida o payload e monta o objeto QualifyInterview SEM tocar no banco.
     # A validação fica fora da transação de propósito: payload inválido é recusado antes de qualquer
@@ -297,6 +326,8 @@ class QualifyInterviewService:
                 application_form_interview_id=None,
                 inserted_by=inserted_by
             )
+
+            QualifyInterviewService.validate_parecer(qualify_interview)
 
             return qualify_interview
         except AppError:
