@@ -120,6 +120,11 @@ button.is-loading {
   --teal-500: #14b8a6;
   --teal-700: #004e4c;
 
+  /* Índigo — em auditoria */
+  --indigo-100: #d3dafa;
+  --indigo-500: #5457e5;
+  --indigo-700: #2b3490;
+
   /* Neutros — cinza quente neutro (substitui o bege pastel Pantone 7527c).
      Os degraus 50, 200 e 700 são os valores do padrão; o 900 vem do rgba da
      sombra; os demais são interpolados no mesmo matiz. O 500 é a exceção:
@@ -237,6 +242,9 @@ button.is-loading {
   --teal-50:  #0c2624;
   --teal-100: #0f3532;
   --teal-700: #82dccd;
+
+  --indigo-100: #232a55;
+  --indigo-700: #b3bdfa;
 
   --color-bg-surface:   #1f1f1c;
   --color-border-light: #2e2d29;
@@ -414,6 +422,12 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--teal-700);
 }
 .pill--teal::before { background: var(--teal-500); }
+
+.pill--indigo {
+  background: var(--indigo-100);
+  color: var(--indigo-700);
+}
+.pill--indigo::before { background: var(--indigo-500); }
 
 /* ---------- Inputs compartilhados ---------- */
 .input,

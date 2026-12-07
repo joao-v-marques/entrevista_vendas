@@ -9,6 +9,7 @@ export const STATUS_PILL_CLASSES = {
     "Aguardando Aprovação da Entrevista": "pill--purple",
     "Aguardando Aprovação da Gerência": "pill--amber",
     "Aguardando Cadastro no Backoffice": "pill--teal",
+    "Aguardando Auditoria do Cadastro": "pill--indigo",
     "Finalizado": "pill--green",
     "Reprovado Pelo Financeiro": "pill--red",
     "Negociação Encerrada Financeiro": "pill--gray",
