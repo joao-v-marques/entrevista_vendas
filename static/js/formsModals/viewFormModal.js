@@ -98,6 +98,7 @@ const EVENT_ICONS = {
     rejected: `<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
     calendar: `<rect x="2" y="2.8" width="12" height="11" rx="1.3" stroke="currentColor" stroke-width="1.6"/><path d="M2 6.2h12" stroke="currentColor" stroke-width="1.6"/>`,
     refresh: `<path d="M13.2 6.5A5.3 5.3 0 0 0 3.4 5M2.8 9.5a5.3 5.3 0 0 0 9.8 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.2 2.3v2.9h2.9M12.8 13.7v-2.9H9.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    skipped: `<path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
     current: `<circle cx="8" cy="8" r="3" fill="currentColor"/>`,
 };
 
@@ -107,6 +108,14 @@ const EVENT_ICONS = {
 
 function getReanalyses(details, stage) {
     return (details.reanalysis_requests || []).filter(request => request.stage === stage);
+}
+
+// sem preexistências, a ficha vai da entrevista direto para o backoffice e nunca tem registro da
+// gerência. Só vale do status 5 em diante: antes disso a falta do registro é etapa pendente
+const WAIVED_MANAGEMENT_MESSAGE = "Sem preexistências na entrevista: a ficha seguiu direto para o backoffice.";
+
+function isManagementWaived({ form, management }) {
+    return !management && [5, 13, 6].includes(form.form_status_id);
 }
 
 function getMedicalReports(details) {
@@ -479,6 +488,19 @@ function renderDecisionCard({ record, approved, fields, observationLabel, observ
     ].join("");
 }
 
+function renderWaivedManagement() {
+    const hero = renderDetailHero({
+        visual: renderHeroIcon("shield"),
+        eyebrow: "Aprovação da Gerência",
+        title: "Etapa dispensada",
+        tags: `<span class="pill pill--blue">Dispensada</span>`,
+    });
+
+    const card = renderCard({ title: "Análise", icon: "clipboard", body: renderCardEmpty(WAIVED_MANAGEMENT_MESSAGE), full: true });
+
+    return `${hero}<div class="fin-cards">${card}</div>`;
+}
+
 function renderFinancialTab(details, canOpenFiles) {
     const { approval } = details;
     const approved = approval?.financial_approved ?? null;
@@ -513,6 +535,8 @@ function renderFinancialTab(details, canOpenFiles) {
 }
 
 function renderManagementTab(details, canOpenFiles) {
+    if (isManagementWaived(details)) return renderWaivedManagement();
+
     const { management } = details;
     const approved = management?.management_approved ?? null;
 
@@ -691,6 +715,17 @@ function buildEvents(details) {
             title: `Entrevista ${interview.interview_approved ? "aprovada" : "reprovada"}`,
             meta: `Entrevistador: ${formatValue(interview.interviewer_name)}`,
             text: interview.interview_observation,
+        });
+    }
+
+    // mesma data da análise: a ordenação é estável, então fica logo depois dela
+    if (isManagementWaived(details) && interview?.interview_reviewed_at) {
+        events.push({
+            at: interview.interview_reviewed_at,
+            kind: "info",
+            icon: "skipped",
+            title: "Aprovação da gerência dispensada",
+            meta: WAIVED_MANAGEMENT_MESSAGE,
         });
     }
 
