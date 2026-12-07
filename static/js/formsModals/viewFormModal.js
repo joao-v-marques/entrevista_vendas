@@ -166,8 +166,10 @@ const SUMMARY_FORM_FIELDS = [
     { label: "Status", key: "form_status_name" },
     { label: "Consultor", key: "consultant_name" },
     { label: "Ficha criada em", key: "created_at", format: "datetime" },
-    { label: "Finalizado por", key: "finalized_by_name", optional: true },
-    { label: "Finalizado em", key: "finalized_at", format: "datetime", optional: true },
+    { label: "Cadastrado no Backoffice por", key: "finalized_by_name", optional: true },
+    { label: "Cadastrado no Backoffice em", key: "finalized_at", format: "datetime", optional: true },
+    { label: "Auditado por", key: "audited_by_name", optional: true },
+    { label: "Auditado em", key: "audited_at", format: "datetime", optional: true },
     { label: "Tipo de inclusão", key: "inclusion_type" },
     { label: "Data da inclusão", key: "inclusion_date", format: "date" },
 ];
@@ -703,14 +705,24 @@ function buildEvents(details) {
         });
     }
 
-    // fichas finalizadas antes da auditoria existir não têm finalized_at e ficam sem o evento
+    // fichas antigas, de antes de cada registro existir, não têm a data e ficam sem o evento
     if (form.finalized_at) {
         events.push({
             at: form.finalized_at,
             kind: "approved",
             icon: "approved",
-            title: "Cadastro finalizado no Backoffice",
-            meta: `Finalizado por: ${formatValue(form.finalized_by_name)}`,
+            title: "Cadastro concluído no Backoffice",
+            meta: `Cadastrado por: ${formatValue(form.finalized_by_name)}`,
+        });
+    }
+
+    if (form.audited_at) {
+        events.push({
+            at: form.audited_at,
+            kind: "approved",
+            icon: "approved",
+            title: "Auditoria do cadastro confirmada",
+            meta: `Auditado por: ${formatValue(form.audited_by_name)}`,
         });
     }
 
@@ -898,15 +910,19 @@ modalBody.addEventListener("click", (event) => {
    Carregamento e abertura
    ============================================================ */
 
-// selo no título com quem finalizou; some nas fichas não finalizadas e nas finalizadas antes da auditoria
+// selo no título com quem fez a última etapa: a auditoria ou, antes dela, o cadastro no Backoffice.
+// Some nas fichas que ainda não foram cadastradas e nas antigas, sem o registro de quem cadastrou
 function renderFinalizedBy(form) {
-    const name = form?.finalized_by_name;
+    const isAudited = Boolean(form?.audited_by_name);
+    const name = isAudited ? form.audited_by_name : form?.finalized_by_name;
+    const at = isAudited ? form.audited_at : form?.finalized_at;
+    const action = isAudited ? "Auditado" : "Cadastrado";
 
     finalizedByLabel.hidden = !name;
-    finalizedByLabel.textContent = name ? `Finalizado por ${name}` : "";
+    finalizedByLabel.textContent = name ? `${action} por ${name}` : "";
 
-    if (name && form.finalized_at) {
-        finalizedByLabel.title = `Finalizado em ${formatValue(form.finalized_at, "datetime")}`;
+    if (name && at) {
+        finalizedByLabel.title = `${action} em ${formatValue(at, "datetime")}`;
     } else {
         finalizedByLabel.removeAttribute("title");
     }
@@ -917,7 +933,7 @@ function renderAllTabs(details, user) {
 
     // espelha o @role_required de /application-form-documents/<id>/file e
     // /application-form-interviews/<id>/document
-    const canOpenFiles = ["administrator", "director", "sales_employee", "backoffice_employee"].includes(user?.role_name);
+    const canOpenFiles = ["administrator", "director", "sales_employee", "backoffice_employee", "audit_employee"].includes(user?.role_name);
     const isFinance = user?.role_name === "finance_employee";
 
     subtitleLabel.textContent = form.beneficiary_name || "";
