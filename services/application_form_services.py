@@ -28,7 +28,7 @@ class ApplicationFormService:
 
     # Garante que o usuário logado pode acessar uma ficha específica: diretoria e administradores
     # acessam todas, vendas só as que lançou, o financeiro só as que analisou por último e o
-    # backoffice as aguardando cadastro (5) e as finalizadas (6)
+    # backoffice e a auditoria as aguardando cadastro (5), aguardando auditoria (13) e finalizadas (6)
     def check_access(application_form_id, user):
         try:
             role_name = (user.get("role_name") or "").lower()
@@ -44,7 +44,7 @@ class ApplicationFormService:
             if role_name == "sales_employee" and application_form.consultant_id == user.get("id"):
                 return True
 
-            if role_name == "backoffice_employee" and application_form.form_status_id in (5, 6):
+            if role_name in ("backoffice_employee", "audit_employee") and application_form.form_status_id in (5, 13, 6):
                 return True
 
             if role_name == "finance_employee":
@@ -425,9 +425,9 @@ class ApplicationFormService:
         except Exception as e:
             raise Exception(str(e))
 
-    # Finaliza o cadastro de um formulário que está aguardando cadastro no Backoffice. Muda de status 5 para status 6
-    # e grava quem finalizou e quando. A ficha fica travada na transação para que duas finalizações
-    # simultâneas não passem as duas pela checagem de status (a segunda sobrescreveria a auditoria).
+    # Conclui o cadastro de um formulário que está aguardando cadastro no Backoffice. Muda de status 5 para status 13
+    # (aguardando auditoria do cadastro) e grava quem concluiu e quando. A ficha fica travada na transação para que
+    # duas conclusões simultâneas não passem as duas pela checagem de status (a segunda sobrescreveria o registro).
     def finalize_registration(application_form_id, finalized_by):
         conn = None
         cursor = None
@@ -445,6 +445,43 @@ class ApplicationFormService:
                 raise ConflictError("Só é possível finalizar o cadastro de formulários aguardando cadastro no Backoffice")
 
             ApplicationFormModel.finalize_with_cursor(cursor, application_form_id, finalized_by)
+
+            conn.commit()
+
+            return True
+        except AppError:
+            if conn:
+                conn.rollback()
+            raise
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            raise Exception(str(e))
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
+
+    # Confirma a auditoria do cadastro e finaliza o formulário. Muda de status 13 para status 6 e grava quem
+    # auditou e quando. É o único caminho até o status 6: todo cadastro precisa passar pela auditoria.
+    def confirm_audit(application_form_id, audited_by):
+        conn = None
+        cursor = None
+        try:
+            audited_by = to_id(audited_by, "usuário que auditou")
+
+            conn, cursor = get_db_connection()
+
+            application_form = ApplicationFormModel.lock_for_update(cursor, application_form_id)
+
+            if not application_form:
+                raise NotFoundError("Formulário não encontrado")
+
+            if application_form["form_status_id"] != 13:
+                raise ConflictError("Só é possível confirmar a auditoria de formulários aguardando auditoria do cadastro")
+
+            ApplicationFormModel.confirm_audit_with_cursor(cursor, application_form_id, audited_by)
 
             conn.commit()
 

@@ -1,7 +1,7 @@
 from database.connect_db import get_db_connection
 
 class ApplicationForm:
-    def __init__(self, beneficiary_type, inclusion_type, inclusion_date, contract_type, plan_type, model_proposal, expiration_month, is_pa_digital, is_aeromedic, is_discount, beneficiary_name, beneficiary_birth_date, beneficiary_phone, beneficiary_email, beneficiary_marital_state, billing_email, is_portability, especial_observations, form_status_id, form_status_name, created_at=None, portability_accepted=None, portability_accepted_date=None, portability_observation=None, grace_option=None, beneficiary_cpf=None, secondary_beneficiary_primary_name=None, secondary_beneficiary_kinship=None,  discount_percentage=None, discount_observation=None, consultant_id=None, consultant_name=None, consultant_cpf=None, id=None, cnpj=None, caepf=None, previous_plan=None, previous_plan_cancellation_date=None, interview_date=None, schedule_observation=None, interviewer_name=None, finalized_by=None, finalized_by_name=None, finalized_at=None):
+    def __init__(self, beneficiary_type, inclusion_type, inclusion_date, contract_type, plan_type, model_proposal, expiration_month, is_pa_digital, is_aeromedic, is_discount, beneficiary_name, beneficiary_birth_date, beneficiary_phone, beneficiary_email, beneficiary_marital_state, billing_email, is_portability, especial_observations, form_status_id, form_status_name, created_at=None, portability_accepted=None, portability_accepted_date=None, portability_observation=None, grace_option=None, beneficiary_cpf=None, secondary_beneficiary_primary_name=None, secondary_beneficiary_kinship=None,  discount_percentage=None, discount_observation=None, consultant_id=None, consultant_name=None, consultant_cpf=None, id=None, cnpj=None, caepf=None, previous_plan=None, previous_plan_cancellation_date=None, interview_date=None, schedule_observation=None, interviewer_name=None, finalized_by=None, finalized_by_name=None, finalized_at=None, audited_by=None, audited_by_name=None, audited_at=None):
         self.beneficiary_type = beneficiary_type
         self.inclusion_type = inclusion_type
         self.inclusion_date = inclusion_date
@@ -46,6 +46,9 @@ class ApplicationForm:
         self.finalized_by = finalized_by
         self.finalized_by_name = finalized_by_name
         self.finalized_at = finalized_at
+        self.audited_by = audited_by
+        self.audited_by_name = audited_by_name
+        self.audited_at = audited_at
 
     def to_dict(self):
         return {
@@ -93,6 +96,9 @@ class ApplicationForm:
             "finalized_by": self.finalized_by,
             "finalized_by_name": self.finalized_by_name,
             "finalized_at": self.finalized_at,
+            "audited_by": self.audited_by,
+            "audited_by_name": self.audited_by_name,
+            "audited_at": self.audited_at,
         }
     
 class ApplicationFormModel:
@@ -364,16 +370,31 @@ class ApplicationFormModel:
 
         return True
 
-    # UPDATE que finaliza o cadastro (status 6) e grava a auditoria de quem finalizou, usando um
-    # cursor externo, sem commit/close. A data vem do now() do banco, nunca do cliente.
+    # UPDATE que conclui o cadastro no Backoffice (status 13, aguardando auditoria) e grava quem
+    # concluiu, usando um cursor externo, sem commit/close. A data vem do now() do banco, nunca do cliente.
     @staticmethod
     def finalize_with_cursor(cursor, application_form_id, finalized_by):
         sql_query = """
             UPDATE application_forms
-            SET form_status_id = 6, finalized_by = %s, finalized_at = now()
+            SET form_status_id = 13, finalized_by = %s, finalized_at = now()
             WHERE id = %s
         """
         values = (finalized_by, application_form_id)
+
+        cursor.execute(sql_query, values)
+
+        return True
+
+    # UPDATE que confirma a auditoria do cadastro (status 6, finalizado) e grava quem auditou, usando um
+    # cursor externo, sem commit/close. A data vem do now() do banco, nunca do cliente.
+    @staticmethod
+    def confirm_audit_with_cursor(cursor, application_form_id, audited_by):
+        sql_query = """
+            UPDATE application_forms
+            SET form_status_id = 6, audited_by = %s, audited_at = now()
+            WHERE id = %s
+        """
+        values = (audited_by, application_form_id)
 
         cursor.execute(sql_query, values)
 
@@ -521,11 +542,15 @@ class ApplicationFormModel:
                     fs.name AS form_status_name,
                     af.finalized_by,
                     fu.name AS finalized_by_name,
-                    af.finalized_at
+                    af.finalized_at,
+                    af.audited_by,
+                    au.name AS audited_by_name,
+                    af.audited_at
                 FROM application_forms af
                 INNER JOIN users u ON u.id = af.consultant_id
                 INNER JOIN form_status fs ON fs.id = af.form_status_id
                 LEFT JOIN users fu ON fu.id = af.finalized_by
+                LEFT JOIN users au ON au.id = af.audited_by
                 WHERE af.id = %s
             """
             values = (application_form_id,)

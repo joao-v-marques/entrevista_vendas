@@ -11,23 +11,27 @@ bp_application_form = Blueprint("bp_application_form", __name__)
 
 @bp_application_form.route("/application-forms", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee")
+@role_required("administrator", "director", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee", "audit_employee")
 def get_all():
     try:
         user_id = request.user.get("id")
         role_name = request.user.get("role_name", "").lower()
 
         # diretoria e administradores veem tudo, vendas só o que lançou, financeiro só o que
-        # analisou por último, o backoffice a fila de cadastro (5) e os finalizados (6)
-        # e a entrevista não acompanha fichas (só aprova pela fila)
+        # analisou por último, o backoffice e a auditoria as filas de cadastro (5) e de auditoria (13)
+        # e os finalizados (6) e a entrevista não acompanha fichas (só aprova pela fila)
         if role_name in ("administrator", "director"):
             application_forms = ApplicationFormService.get_all()
         elif role_name == "sales_employee":
             application_forms = ApplicationFormService.get_all(consultant_id=user_id)
         elif role_name == "finance_employee":
             application_forms = ApplicationFormService.get_all(financial_reviewer_id=user_id)
-        elif role_name == "backoffice_employee":
-            application_forms = ApplicationFormService.get_by_status(5) + ApplicationFormService.get_by_status(6)
+        elif role_name in ("backoffice_employee", "audit_employee"):
+            application_forms = (
+                ApplicationFormService.get_by_status(5)
+                + ApplicationFormService.get_by_status(13)
+                + ApplicationFormService.get_by_status(6)
+            )
         else:
             application_forms = []
 
@@ -43,7 +47,7 @@ def get_all():
 # GET de todos por status (USANDO QUERY PARAMS, VARIÁVEL É status_id)
 @bp_application_form.route("/application-forms/status", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee")
+@role_required("administrator", "director", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee", "audit_employee")
 def get_by_status():
     try:
         status_id = request.args.get('status_id')
@@ -66,7 +70,7 @@ def get_by_status():
             application_forms = ApplicationFormService.get_by_status(status_id, financial_reviewer_id=user_id)
         elif role_name == "interview_employee" and status_id == "3":
             application_forms = ApplicationFormService.get_by_status(status_id)
-        elif role_name == "backoffice_employee" and status_id in ("5", "6"):
+        elif role_name in ("backoffice_employee", "audit_employee") and status_id in ("5", "13", "6"):
             application_forms = ApplicationFormService.get_by_status(status_id)
         else:
             application_forms = []
@@ -106,7 +110,7 @@ def get_pending_management_approval():
 # GET agregado com TODOS os dados de um formulário (usado pela tela de visualização)
 @bp_application_form.route("/application-forms/<int:application_form_id>/details", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "finance_employee", "sales_employee", "backoffice_employee")
+@role_required("administrator", "director", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee")
 def get_full_details(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -145,11 +149,11 @@ def get_full_details(application_form_id):
         }), 500
 
 
-# GET só dos responsáveis pela inclusão de um formulário (usado pelo modal de finalizar cadastro,
+# GET só dos responsáveis pela inclusão de um formulário (usado pelo modal de finalizar cadastro e auditoria,
 # que já tem os dados da ficha vindos da listagem e não precisa do /details inteiro)
 @bp_application_form.route("/application-forms/<int:application_form_id>/responsibles", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee")
+@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
 def get_responsibles(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -306,18 +310,51 @@ def close_negotiation(application_form_id):
             "message": str(e)
         }), 500
 
-# POST para finalizar o cadastro (status 5 -> 6. Finalizado)
+# POST para concluir o cadastro no Backoffice (status 5 -> 13. Aguardando Auditoria do Cadastro)
 @bp_application_form.route("/application-forms/<int:application_form_id>/finalize", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee")
+@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
 def finalize_registration(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
 
-        # quem finalizou vem do token, não do corpo: é o registro de auditoria da etapa
+        # quem concluiu vem do token, não do corpo: é o registro de quem fez a etapa
         ApplicationFormService.finalize_registration(application_form_id, request.user.get("id"))
 
-        return jsonify({"message": "Cadastro finalizado com sucesso"}), 200
+        return jsonify({"message": "Cadastro concluído e enviado para auditoria"}), 200
+    except ValidationError as e:
+        return jsonify({
+            "message": str(e)
+        }), 400
+    except ForbiddenError as e:
+        return jsonify({
+            "message": str(e)
+        }), 403
+    except NotFoundError as e:
+        return jsonify({
+            "message": str(e)
+        }), 404
+    except ConflictError as e:
+        return jsonify({
+            "message": str(e)
+        }), 409
+    except Exception as e:
+        return jsonify({
+            "message": str(e)
+        }), 500
+
+# POST para confirmar a auditoria do cadastro (status 13 -> 6. Finalizado)
+@bp_application_form.route("/application-forms/<int:application_form_id>/confirm-audit", methods=['POST'])
+@token_required
+@role_required("administrator", "director", "audit_employee")
+def confirm_audit(application_form_id):
+    try:
+        ApplicationFormService.check_access(application_form_id, request.user)
+
+        # quem auditou vem do token, não do corpo: é o registro de quem fez a etapa
+        ApplicationFormService.confirm_audit(application_form_id, request.user.get("id"))
+
+        return jsonify({"message": "Auditoria confirmada e cadastro finalizado com sucesso"}), 200
     except ValidationError as e:
         return jsonify({
             "message": str(e)
