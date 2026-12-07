@@ -207,47 +207,24 @@ class ApplicationFormInterviewModel:
             if conn:
                 conn.close()
 
-    # função para realizar agendamento (PRIMEIRO POST)
+    # Realiza o agendamento (PRIMEIRO POST) usando um cursor externo, sem commit/close.
+    # Quem chama trava a ficha e confere o status na mesma transação em que o agendamento é gravado.
     @staticmethod
-    def schedule_interview(form_interview):
-        conn = None
-        cursor = None
-        try:
-            conn, cursor = get_db_connection()
+    def schedule_interview(cursor, form_interview):
+        # 1) Realiza a inserção do agendamento no banco de dados
+        insert_query = """
+            INSERT INTO application_form_interviews (interview_date, schedule_observation, application_form_id)
+            VALUES (%s, %s, %s)
+            RETURNING id
+        """
+        values_insert = (form_interview.interview_date, form_interview.schedule_observation, form_interview.application_form_id)
+        cursor.execute(insert_query, values_insert)
+        form_interview.id = cursor.fetchone()["id"]
 
-            # 1) Realiza a inserção do agendamento no banco de dados
-            insert_query = """
-                INSERT INTO application_form_interviews (interview_date, schedule_observation, application_form_id)
-                VALUES (%s, %s, %s)
-                RETURNING id
-            """
-            values_insert = (form_interview.interview_date, form_interview.schedule_observation, form_interview.application_form_id)
-            cursor.execute(insert_query, values_insert)
-            new_id = cursor.fetchone()["id"]
-            
-            # 2) move o status da ficha para 3
-            update_query = """
-                UPDATE application_forms
-                SET form_status_id = %s
-                WHERE id = %s
-            """
-            values_update = (3, form_interview.application_form_id)
-            cursor.execute(update_query, values_update)
-            
-            # único commit para as duas querys
-            conn.commit()
-            
-            form_interview.id = new_id
-            return form_interview
-        except Exception as e:
-            if conn:
-                conn.rollback() # desfaz o INSERT se o UPDATE (ou qualquer outra coisa) falhar
-            raise Exception(str(e))
-        finally:
-            if cursor:
-                cursor.close()
-            if conn:
-                conn.close()
+        # 2) move o status da ficha para 3
+        ApplicationFormModel.update_status_with_cursor(cursor, 3, form_interview.application_form_id)
+
+        return form_interview
 
     # função para reagendar uma entrevista (excluir o registro e voltar o status)
     @staticmethod

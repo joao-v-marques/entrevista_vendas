@@ -23,7 +23,12 @@ class ApplicationFormInterviewService:
         except Exception as e:
             raise Exception(str(e))
         
+    # Agenda a entrevista de um formulário que está aguardando agendamento. Muda de status 2 para status 3.
+    # A ficha fica travada na transação: uma tela desatualizada não puxa de volta uma ficha que já avançou,
+    # e dois envios simultâneos não criam duas entrevistas.
     def schedule_interview(data):
+        conn = None
+        cursor = None
         try:
             form_interview = ApplicationFormInterview(
                 interview_date=data['interview_date'],
@@ -31,11 +36,34 @@ class ApplicationFormInterviewService:
                 application_form_id=data['application_form_id']
             )
 
-            created_form_interview = ApplicationFormInterviewModel.schedule_interview(form_interview)
+            conn, cursor = get_db_connection()
+
+            application_form = ApplicationFormModel.lock_for_update(cursor, form_interview.application_form_id)
+
+            if not application_form:
+                raise NotFoundError("Formulário não foi encontrado")
+
+            if application_form["form_status_id"] != 2:
+                raise ConflictError("Só é possível agendar entrevistas de formulários aguardando agendamento de entrevista")
+
+            created_form_interview = ApplicationFormInterviewModel.schedule_interview(cursor, form_interview)
+
+            conn.commit()
 
             return created_form_interview
+        except AppError:
+            if conn:
+                conn.rollback()
+            raise
         except Exception as e:
+            if conn:
+                conn.rollback()
             raise Exception(str(e))
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
         
     def reschedule_interview(application_form_id):
         try:
