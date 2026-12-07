@@ -222,12 +222,13 @@ function renderStatus(panel, forms) {
 function renderFunnel(panel, forms) {
     const inSet = (ids) => forms.filter((form) => ids.includes(form.form_status_id)).length;
 
-    // aproximação por status atual: um formulário numa etapa avançada passou pelas anteriores
+    // aproximação por status atual: um formulário numa etapa avançada passou pelas anteriores. A gerência
+    // é a exceção (sem preexistências ela é dispensada), por isso a etapa conta os liberados para o backoffice
     const stages = [
         { label: "Formulários recebidos", count: forms.length },
         { label: "Aprovados no financeiro", count: forms.filter((form) => ![1, 7, 8].includes(form.form_status_id)).length },
         { label: "Aprovados na entrevista", count: inSet([4, 5, 13, 6, 11, 12]) },
-        { label: "Aprovados na gerência", count: inSet([5, 13, 6]) },
+        { label: "Liberados para o backoffice", count: inSet([5, 13, 6]) },
         { label: "Cadastrados no backoffice", count: inSet([13, 6]) },
         { label: "Cadastro finalizado", count: inSet([FINALIZED_ID]) },
     ];
