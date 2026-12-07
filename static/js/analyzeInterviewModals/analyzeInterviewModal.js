@@ -6,7 +6,7 @@ import { QUALIFY_INTERVIEW_GROUPS, QUALIFY_INTERVIEW_TOTAL_ITEMS } from "./quali
 import { setSubmitLoading } from "../utils/submitLoading.js";
 import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
-import { classifyImc } from "../utils/qualifyInterview.js";
+import { classifyImc, QUALIFY_QUESTIONS } from "../utils/qualifyInterview.js";
 
 const overlay = document.getElementById("analyzeInterviewModalOverlay");
 const formIdLabel = document.getElementById("analyzeInterviewModalFormId");
@@ -28,6 +28,12 @@ const observationTextarea = document.getElementById("interviewObservation");
 const observationPresets = document.getElementById("interviewObservationPresets");
 const qualifyGroupsContainer = document.getElementById("qualifyInterviewGroups");
 const qualifyProgressLabel = document.getElementById("qualifyInterviewProgress");
+// atalho "Marcar tudo como Não", para beneficiário sem preexistências
+const bulkNoPanel = document.getElementById("qualifyBulkNo");
+const bulkNoTitle = document.getElementById("qualifyBulkNoTitle");
+const bulkNoDescription = document.getElementById("qualifyBulkNoDescription");
+const bulkNoApplyButton = document.getElementById("qualifyBulkNoApply");
+const bulkNoUndoButton = document.getElementById("qualifyBulkNoUndo");
 const orientadorGroup = document.getElementById("orientadorGroup");
 const parecerGroup = document.getElementById("parecerGroup");
 const parecerHint = document.getElementById("parecerHint");
@@ -49,6 +55,9 @@ const QUALIFY_ITEM_LABELS = new Map(
 
 // dados da análise já validados, aguardando a confirmação do modal de finalização
 let pendingAnalysisData = null;
+
+// respostas, detalhes e parecer de antes do "Marcar tudo como Não"; null quando não há o que desfazer
+let bulkNoSnapshot = null;
 
 function closeModal() {
     overlay.hidden = true;
@@ -294,8 +303,106 @@ function updateParecerOptions() {
         : `Nenhuma preexistência declarada no questionário — os pareceres "COM Preexistências" ficam indisponíveis.`;
 }
 
+// ---------- Marcar tudo como Não ----------
+
+function getQualifyRow(key) {
+    return qualifyGroupsContainer.querySelector(`[data-item-key="${key}"]`);
+}
+
+// aplica uma resposta ("true", "false" ou null para sem resposta) e o detalhe em uma pergunta.
+// Mexer no checked por código não dispara "change", então quem chama atualiza o resto da tela
+function setQualifyAnswer(row, value, specification = "") {
+    row.querySelectorAll('input[type="radio"]').forEach(radio => { radio.checked = radio.value === value; });
+
+    const specInput = row.querySelector(".qualify-item-specification");
+    specInput.hidden = value !== "true";
+    specInput.value = specification;
+    row.classList.remove("qualify-item--invalid");
+}
+
+// recalcula de uma vez tudo o que depende das respostas
+function refreshQualifyInterviewUI() {
+    qualifyGroupsContainer.querySelectorAll(".qualify-group").forEach(groupEl => {
+        updateGroupProgress(groupEl);
+        if (groupEl.classList.contains("qualify-group--complete")) groupEl.classList.remove("qualify-group--missing");
+    });
+    updateOverallProgress();
+    updateParecerOptions();
+    renderCptObservation();
+}
+
+function renderBulkNo() {
+    const isApplied = bulkNoSnapshot !== null;
+
+    bulkNoPanel.classList.toggle("qualify-bulk--applied", isApplied);
+    bulkNoApplyButton.hidden = isApplied;
+    bulkNoUndoButton.hidden = !isApplied;
+
+    if (!isApplied) {
+        bulkNoTitle.textContent = "Beneficiário sem preexistências?";
+        bulkNoDescription.textContent = `Responde as ${QUALIFY_QUESTIONS.length} perguntas de uma vez. Peso e altura não mudam.`;
+        return;
+    }
+
+    // peso e altura não têm Sim/Não, então continuam pendentes depois do atalho
+    const missingMeasures = [...qualifyGroupsContainer.querySelectorAll(".qualify-measure-input")]
+        .filter(input => input.value.trim() === "")
+        .map(input => QUALIFY_ITEM_LABELS.get(input.name).toLowerCase());
+
+    bulkNoTitle.textContent = `${QUALIFY_QUESTIONS.length} perguntas marcadas como Não`;
+    bulkNoDescription.textContent = missingMeasures.length > 0
+        ? `Falta informar ${missingMeasures.join(" e ")}.`
+        : "";
+}
+
+function markAllAsNo() {
+    bulkNoSnapshot = {
+        answers: QUALIFY_QUESTIONS.map(({ key }) => {
+            const row = getQualifyRow(key);
+            return {
+                key,
+                value: row.querySelector('input[type="radio"]:checked')?.value ?? null,
+                specification: row.querySelector(".qualify-item-specification").value,
+            };
+        }),
+        parecer: parecerGroup.querySelector('input[name="parecer_unimed"]:checked')?.value ?? null,
+    };
+
+    QUALIFY_QUESTIONS.forEach(({ key }) => setQualifyAnswer(getQualifyRow(key), "false"));
+    refreshQualifyInterviewUI();
+    renderBulkNo();
+    bulkNoUndoButton.focus({ preventScroll: true });
+}
+
+function undoMarkAllAsNo() {
+    const { answers, parecer } = bulkNoSnapshot;
+    bulkNoSnapshot = null;
+
+    answers.forEach(({ key, value, specification }) => setQualifyAnswer(getQualifyRow(key), value, specification));
+    refreshQualifyInterviewUI();
+
+    // devolve o parecer que o atalho desmarcou, sem passar por cima de uma escolha feita depois dele
+    if (parecer && !parecerGroup.querySelector('input[name="parecer_unimed"]:checked')) {
+        const radio = parecerGroup.querySelector(`input[name="parecer_unimed"][value="${parecer}"]`);
+        if (!radio.disabled) radio.checked = true;
+    }
+
+    renderBulkNo();
+    bulkNoApplyButton.focus({ preventScroll: true });
+}
+
+// os dois botões ocupam o mesmo lugar: o segundo clique de um duplo clique cairia no outro botão
+// e anularia o primeiro, por isso é ignorado
+bulkNoApplyButton.addEventListener("click", (event) => {
+    if (event.detail <= 1) markAllAsNo();
+});
+bulkNoUndoButton.addEventListener("click", (event) => {
+    if (event.detail <= 1) undoMarkAllAsNo();
+});
+
 // desmarca tudo, esconde/limpa campos de detalhe e medidas e zera contadores (chamado toda vez que o modal abre)
 function resetQualifyInterviewUI() {
+    bulkNoSnapshot = null;
     qualifyGroupsContainer.querySelectorAll('input[type="radio"]').forEach(radio => { radio.checked = false; });
     qualifyGroupsContainer.querySelectorAll(".qualify-item-specification").forEach(input => {
         input.hidden = true;
@@ -312,6 +419,7 @@ function resetQualifyInterviewUI() {
     updateOverallProgress();
     updateParecerOptions();
     renderCptObservation();
+    renderBulkNo();
 }
 
 // lê o estado atual dos toggles/medidas; retorna as respostas e a lista de itens pendentes ou inválidos
@@ -366,6 +474,10 @@ qualifyGroupsContainer.addEventListener("change", (event) => {
     updateGroupProgress(groupEl);
     updateOverallProgress();
     updateParecerOptions();
+
+    // resposta alterada na mão: desfazer o atalho agora apagaria essa edição
+    bulkNoSnapshot = null;
+    renderBulkNo();
 });
 
 qualifyGroupsContainer.addEventListener("input", (event) => {
@@ -381,6 +493,7 @@ qualifyGroupsContainer.addEventListener("input", (event) => {
         // a obesidade depende das medidas: muda a CPT e os pareceres disponíveis
         renderCptObservation();
         updateParecerOptions();
+        renderBulkNo();
         return;
     }
 
