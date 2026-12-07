@@ -114,6 +114,11 @@ function renderScheduleInfo(container, applicationForm) {
 
 // ---------- Questionário de saúde (qualify_interview) ----------
 
+// comentários do beneficiário que vão também para a CPT; vazio quando a opção está desmarcada
+function getCommentsForCpt() {
+    return commentsToCptCheckbox.checked ? beneficiaryCommentsTextarea.value.trim() : "";
+}
+
 // remonta a observação da entrevista qualificada (a declaração da CPT, que vai pro contrato) a partir
 // do estado do modal: uma linha "<label>: <detalhe>" por doença especificada, na ordem do questionário,
 // e, se a opção estiver marcada, os comentários do beneficiário no final. O formato das linhas é o
@@ -131,8 +136,8 @@ function renderCptObservation() {
         lines.push(obesity);
     }
 
-    const comments = beneficiaryCommentsTextarea.value.trim();
-    if (commentsToCptCheckbox.checked && comments) {
+    const comments = getCommentsForCpt();
+    if (comments) {
         if (lines.length > 0) lines.push("");
         lines.push(`Comentários do beneficiário: ${comments}`);
     }
@@ -275,17 +280,28 @@ function updateOverallProgress() {
 
 // ---------- Parecer da Unimed ----------
 
-// doenças marcadas "Sim" + obesidade pelo IMC, que também é preexistência para o parecer
-function countDeclaredConditions() {
+// o que conta como preexistência: doença marcada "Sim", obesidade pelo IMC e comentários levados para
+// a CPT. Juntos cobrem todo texto possível na CPT, que é só leitura. O backend confere a mesma regra
+// em QualifyInterviewService.has_preexistence
+function getPreexistenceReasons() {
+    const reasons = [];
+
     const declared = qualifyGroupsContainer.querySelectorAll('.qualify-item-toggle input[value="true"]:checked').length;
-    return declared + (getObesityLabel() ? 1 : 0);
+    if (declared > 0) reasons.push(`${declared} resposta${declared > 1 ? "s" : ""} "Sim"`);
+
+    const obesity = getObesityLabel();
+    if (obesity) reasons.push(obesity);
+
+    if (getCommentsForCpt()) reasons.push("comentários copiados para a CPT");
+
+    return reasons;
 }
 
-// libera só os pareceres coerentes com o questionário: sem nenhuma doença marcada "Sim" não faz
-// sentido um parecer "COM Preexistências", e com alguma marcada não faz sentido o "SEM Preexistências"
+// libera só os pareceres coerentes com a entrevista: sem preexistência não faz sentido um parecer
+// "COM Preexistências", e com alguma não faz sentido o "SEM Preexistências"
 function updateParecerOptions() {
-    const declaredCount = countDeclaredConditions();
-    const blocked = declaredCount > 0 ? PARECER_SEM_PREEXISTENCIA : PARECER_COM_PREEXISTENCIA;
+    const reasons = getPreexistenceReasons();
+    const blocked = reasons.length > 0 ? PARECER_SEM_PREEXISTENCIA : PARECER_COM_PREEXISTENCIA;
 
     parecerGroup.querySelectorAll('input[name="parecer_unimed"]').forEach(radio => {
         const isBlocked = blocked.includes(radio.value);
@@ -295,9 +311,15 @@ function updateParecerOptions() {
         if (isBlocked && radio.checked) radio.checked = false;
     });
 
-    parecerHint.textContent = declaredCount > 0
-        ? `${declaredCount} preexistência${declaredCount > 1 ? "s" : ""} declarada${declaredCount > 1 ? "s" : ""} no questionário — o parecer "SEM Preexistências" fica indisponível.`
-        : `Nenhuma preexistência declarada no questionário — os pareceres "COM Preexistências" ficam indisponíveis.`;
+    parecerHint.textContent = reasons.length > 0
+        ? `Há preexistência (${reasons.join(", ")}) — o parecer "SEM Preexistências" fica indisponível.`
+        : `Nenhuma preexistência declarada — os pareceres "COM Preexistências" ficam indisponíveis.`;
+}
+
+// a CPT e os pareceres disponíveis dependem das mesmas respostas, então mudam sempre juntos
+function refreshCptAndParecer() {
+    renderCptObservation();
+    updateParecerOptions();
 }
 
 // ---------- Marcar tudo como Não ----------
@@ -324,8 +346,7 @@ function refreshQualifyInterviewUI() {
         if (groupEl.classList.contains("qualify-group--complete")) groupEl.classList.remove("qualify-group--missing");
     });
     updateOverallProgress();
-    updateParecerOptions();
-    renderCptObservation();
+    refreshCptAndParecer();
 }
 
 function renderBulkNo() {
@@ -414,8 +435,7 @@ function resetQualifyInterviewUI() {
     });
     updateImcDisplay();
     updateOverallProgress();
-    updateParecerOptions();
-    renderCptObservation();
+    refreshCptAndParecer();
     renderBulkNo();
 }
 
@@ -464,13 +484,12 @@ qualifyGroupsContainer.addEventListener("change", (event) => {
         row.classList.remove("qualify-item--invalid");
         specInput.value = "";
     }
-    renderCptObservation();
+    refreshCptAndParecer();
 
     const groupEl = row.closest(".qualify-group");
     groupEl.classList.remove("qualify-group--missing");
     updateGroupProgress(groupEl);
     updateOverallProgress();
-    updateParecerOptions();
 
     // resposta alterada na mão: desfazer o atalho agora apagaria essa edição
     bulkNoSnapshot = null;
@@ -488,8 +507,7 @@ qualifyGroupsContainer.addEventListener("input", (event) => {
         updateGroupProgress(row.closest(".qualify-group"));
         updateOverallProgress();
         // a obesidade depende das medidas: muda a CPT e os pareceres disponíveis
-        renderCptObservation();
-        updateParecerOptions();
+        refreshCptAndParecer();
         renderBulkNo();
         return;
     }
@@ -504,8 +522,8 @@ qualifyGroupsContainer.addEventListener("input", (event) => {
     renderCptObservation();
 });
 
-beneficiaryCommentsTextarea.addEventListener("input", renderCptObservation);
-commentsToCptCheckbox.addEventListener("change", renderCptObservation);
+beneficiaryCommentsTextarea.addEventListener("input", refreshCptAndParecer);
+commentsToCptCheckbox.addEventListener("change", refreshCptAndParecer);
 
 orientadorGroup.addEventListener("change", () => {
     orientadorGroup.classList.remove("choice-group--missing");
