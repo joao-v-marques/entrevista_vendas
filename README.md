@@ -28,12 +28,13 @@
 
 O processo de adesão de um novo beneficiário a um plano de saúde passa por várias mãos: o consultor
 de vendas monta a ficha e anexa a documentação, o financeiro avalia a viabilidade, uma entrevista
-médica é agendada e analisada, a gerência dá o aval final e só então o backoffice efetiva o cadastro.
+médica é agendada e analisada, a gerência dá o aval final e só então o backoffice efetiva o cadastro,
+que ainda passa por uma auditoria antes de ser finalizado.
 
 Quando esse trâmite é feito por planilhas, e-mails e mensagens soltas, ninguém sabe onde a ficha
 está parada, documentos se perdem e reprovações não deixam rastro.
 
-Esta aplicação centraliza todo esse fluxo em um único sistema, com **12 status bem definidos** que
+Esta aplicação centraliza todo esse fluxo em um único sistema, com **13 status bem definidos** que
 a ficha percorre. Cada etapa tem sua própria tela, seu próprio responsável e registra quem aprovou,
 quando aprovou e com qual observação. Fichas reprovadas não morrem: cada setor oferece a opção de
 **solicitar reanálise** (devolvendo a ficha à etapa anterior) ou **encerrar a negociação**,
@@ -91,6 +92,7 @@ flowchart TD
     S3["3 · Aguardando aprovação da entrevista"]
     S4["4 · Aguardando aprovação da gerência"]
     S5["5 · Aguardando cadastro no backoffice"]
+    S13["13 · Aguardando auditoria do cadastro"]
     S6(["6 · Finalizado"])
 
     S7["7 · Reprovado pelo financeiro"]
@@ -118,7 +120,8 @@ flowchart TD
     S11 -->|reanálise + laudo| S4
     S11 -->|encerrar| S12
 
-    S5 -->|cadastro efetivado| S6
+    S5 -->|cadastro efetivado| S13
+    S13 -->|auditoria confirmada| S6
 
     style S6 fill:#16a34a,stroke:#15803d,color:#fff
     style S8 fill:#64748b,stroke:#475569,color:#fff
@@ -130,8 +133,8 @@ flowchart TD
 ```
 
 Cada transição de status é validada no *service* antes de ser aplicada — não é possível, por
-exemplo, analisar uma entrevista de uma ficha que não esteja no status 3, nem finalizar o cadastro
-de uma ficha que não esteja no status 5.
+exemplo, analisar uma entrevista de uma ficha que não esteja no status 3, nem finalizar uma ficha
+que não tenha passado pela auditoria do cadastro (status 13).
 
 ---
 
@@ -197,7 +200,7 @@ api_entrevista_vendas/
 | Tabela | Papel |
 | --- | --- |
 | `users`, `roles`, `sectors` | Usuários do sistema, seus cargos e setores |
-| `form_status` | Os 12 status possíveis de uma ficha |
+| `form_status` | Os 13 status possíveis de uma ficha |
 | `application_forms` | Tabela central — dados do plano, do beneficiário, portabilidade e desconto |
 | `inclusion_responsibles` | Responsáveis pela inclusão (N por ficha) |
 | `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`) e caminho em disco |
@@ -261,8 +264,9 @@ psql -U postgres -d entrevista_adesao -f database/migrations/V1__create_tables.s
 Depois, aplique as migrations seguintes em ordem (`V2__...` até a mais recente, como a
 `V7__add_reanalysis_stage.sql`).
 
-O arquivo `database/migrations/V1__form_status.sql` contém os 12 status de referência
+O arquivo `database/migrations/V1__form_status.sql` contém os 12 primeiros status de referência
 (`id`, `name`, `description`) que devem ser carregados na tabela `form_status` antes do primeiro uso.
+O status 13 é inserido pela `V12__add_audit_form_status.sql`.
 As tabelas `roles` e `sectors` também precisam ser populadas — os cargos esperados pelo frontend são
 `administrator` e `employee`.
 
@@ -348,7 +352,8 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | `POST` | `/application-forms/complete` | Cria ficha + responsáveis + documentos em uma transação (`multipart/form-data`) |
 | `POST` | `/application-forms/{id}/request-reanalysis` | Reanálise financeira: status 7 volta para 1. JSON com `requester_id` e `reanalysis_observation` (opcional) |
 | `POST` | `/application-forms/{id}/close-negotiation` | Encerra a negociação após reprovação financeira (status 8) |
-| `POST` | `/application-forms/{id}/finalize` | Efetiva o cadastro: status 5 avança para 6 |
+| `POST` | `/application-forms/{id}/finalize` | Efetiva o cadastro no backoffice: status 5 avança para 13 |
+| `POST` | `/application-forms/{id}/confirm-audit` | Confirma a auditoria do cadastro: status 13 avança para 6 |
 
 ### Responsáveis pela inclusão
 

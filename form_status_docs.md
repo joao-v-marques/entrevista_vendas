@@ -14,7 +14,7 @@ Aguardando Aprovação da Gerência	O formulário foi aprovado nas etapas anteri
 Aguardando Cadastro no Backoffice	O formulário foi aprovado em todas as etapas anteriores e está na fila para efetivação do cadastro definitivo pela equipe de Backoffice.
 
 ## 6
-Finalizado	O processo foi concluído com sucesso: o cadastro foi efetivado e não há mais pendências.
+Finalizado	O processo foi concluído com sucesso: o cadastro foi efetivado, a auditoria foi confirmada e não há mais pendências.
 
 ## 7
 Reprovado Pelo Financeiro	O formulário foi reprovado pelo financeiro, disponibilizado a opção de reanálise ou encerramento da negociação
@@ -33,3 +33,6 @@ Reprovado pela Gerência	O formulário foi reprovado pela gerência, disponibili
 
 ## 12
 Negociação Encerrada Gerência	A negociação foi encerrada pelo consultor após a reprovação do formulário pela gerência.
+
+## 13
+Aguardando Auditoria do Cadastro	Após pré-cadastro do formulário pelo backoffice, deve ser realizado uma auditoria para validar e garantir os dados inseridos no sistema principal (TOTVS). Fica entre os status 5 e 6.
