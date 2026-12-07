@@ -269,7 +269,7 @@ class ApplicationFormInterviewModel:
     # transação que grava também a entrevista qualificada. Exigir o cursor torna impossível
     # commitar metade da operação por engano.
     @staticmethod
-    def analyze_interview(cursor, form_interview):
+    def analyze_interview(cursor, form_interview, new_status_id):
         # 1) grava o parecer do entrevistador no agendamento que já existe.
         # o RETURNING devolve o id da entrevista efetivamente atualizada, e é ele que amarra a
         # entrevista qualificada — assim o vínculo não depende de nenhum id vindo do front
@@ -291,9 +291,7 @@ class ApplicationFormInterviewModel:
         if not updated_interview:
             raise NotFoundError("Entrevista não encontrada para esta ficha")
 
-        # 2) move a ficha para 4. Aguardando Aprovação da Gerência quando aprovada,
-        # e para 9. Reprovado na Entrevista quando reprovada
-        new_status_id = 4 if form_interview.interview_approved else 9
+        # 2) move a ficha para o próximo status, decidido no service conforme o parecer
         ApplicationFormModel.update_status_with_cursor(cursor, new_status_id, form_interview.application_form_id)
 
         form_interview.id = updated_interview["id"]

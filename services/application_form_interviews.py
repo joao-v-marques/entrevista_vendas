@@ -104,6 +104,11 @@ class ApplicationFormInterviewService:
 
         qualify_interview = QualifyInterviewService.build(qualify_data, data['interviewer_id'])
 
+        # sem preexistências a ficha vai direto para 5. Aguardando Cadastro no Backoffice; os demais
+        # pareceres passam por 4. Aguardando Aprovação da Gerência. O build já garantiu que o parecer
+        # é coerente com as respostas, o IMC e a CPT
+        new_status_id = 5 if qualify_interview.parecer_unimed == 'sem_preexistencias' else 4
+
         conn = None
         cursor = None
         try:
@@ -117,7 +122,7 @@ class ApplicationFormInterviewService:
             if application_form["form_status_id"] != 3:
                 raise ConflictError("Só é possivel analisar entrevistas de formulários com status 3. Aguardando Aprovação de Entrevista")
 
-            application_form_interview_id = ApplicationFormInterviewModel.analyze_interview(cursor, form_interview)
+            application_form_interview_id = ApplicationFormInterviewModel.analyze_interview(cursor, form_interview, new_status_id)
 
             qualify_interview.application_form_interview_id = application_form_interview_id
             QualifyInterviewModel.insert(cursor, qualify_interview)
