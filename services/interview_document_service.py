@@ -1,6 +1,6 @@
 import re
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from utils.exceptions import AppError, ConflictError, NotFoundError, ValidationError
 
 from models.application_form_documents import ApplicationFormDocumentModel
@@ -206,14 +206,13 @@ class InterviewDocumentService:
                 "Perguntas sem coluna correspondente: %s" % ", ".join(ausentes[:5])
             )
 
-        # O PDF é gerado de novo a cada download, então as datas saem do dia em que a
+        # O PDF é gerado de novo a cada download, então as datas e a idade saem do dia em que a
         # entrevista qualificada foi registrada, e não do dia do download. O astimezone() converte
         # para o fuso do servidor: em UTC, uma entrevista feita à noite sairia com o dia seguinte.
         realizada_em = qualify["created_at"].astimezone()
-        emitido_em = datetime.now(timezone.utc).astimezone()
         nome = _texto(form.get("beneficiary_name"))
 
-        questionario = InterviewDocumentService._build_questionario(qualify, form, emitido_em.date())
+        questionario = InterviewDocumentService._build_questionario(qualify, form, realizada_em.date())
 
         return {
             "data_extenso": realizada_em.strftime("%d/%m/%Y"),
@@ -233,7 +232,7 @@ class InterviewDocumentService:
                 "nome": nome,
                 "cpf": _cpf(form.get("beneficiary_cpf")),
                 "nascimento": _data(form.get("beneficiary_birth_date")),
-                "idade": _idade(form.get("beneficiary_birth_date"), emitido_em.date()),
+                "idade": _idade(form.get("beneficiary_birth_date"), realizada_em.date()),
             },
 
             "entrevista": {
@@ -269,7 +268,7 @@ class InterviewDocumentService:
     # Achata os 27 grupos no formato que o renderizador desenha direto: cada linha já vem com a
     # letra, o enunciado do documento e a resposta resolvida.
     @staticmethod
-    def _build_questionario(qualify, form, hoje):
+    def _build_questionario(qualify, form, referencia):
         grupos = []
 
         for group in QUALIFY_INTERVIEW_GROUPS:
@@ -281,7 +280,7 @@ class InterviewDocumentService:
                 if tipo == "measure":
                     resposta = _numero(qualify.get(item["key"]))
                 elif tipo == "computed":
-                    resposta = _idade(form.get("beneficiary_birth_date"), hoje)
+                    resposta = _idade(form.get("beneficiary_birth_date"), referencia)
                 elif tipo == "imc":
                     resposta = _imc(qualify.get("peso_kg"), qualify.get("altura_cm"))
                 else:
