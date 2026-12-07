@@ -98,7 +98,9 @@ function submitForm() {
                     }
                 }
 
-                throw new Error(errorMessage);
+                const error = new Error(errorMessage);
+                error.status = response.status;
+                throw error;
             }
 
             scheduleInterviewForm.reset();
@@ -108,7 +110,14 @@ function submitForm() {
             await populateScheduleInterviewTable();
 
         } catch (error) {
-            notyf.error(error.message)
+            notyf.error(error.message);
+
+            // 409: a ficha saiu do status 2 depois que a lista foi carregada (outra pessoa já agendou,
+            // por exemplo). Fecha e recarrega a lista para a ficha desatualizada sair da tela
+            if (error.status === 409) {
+                closeModal();
+                await populateScheduleInterviewTable();
+            }
         } finally {
             setSubmitLoading(submitButton, false);
         }
