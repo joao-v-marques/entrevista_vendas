@@ -31,6 +31,7 @@ export const STATUS_HEX = {
     10: "#9ca3af",
     11: "#b91c1c",
     12: "#9ca3af",
+    13: "#5457e5",
 };
 
 // Cores que dependem do tema claro/escuro. São `let` exportados de propósito: o import

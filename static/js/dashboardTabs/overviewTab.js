@@ -120,6 +120,7 @@ function renderAlerts(panel, allForms, allInterviews) {
         { label: "Aguardando aprovação financeira", value: countStatus(1) },
         { label: "Aguardando agendamento", value: countStatus(2) },
         { label: "Fila do backoffice", value: countStatus(5) },
+        { label: "Aguardando auditoria", value: countStatus(13) },
         { label: "Ativo mais antigo (no sistema)", value: formatDays(oldest) },
     ]);
 }
@@ -225,8 +226,9 @@ function renderFunnel(panel, forms) {
     const stages = [
         { label: "Formulários recebidos", count: forms.length },
         { label: "Aprovados no financeiro", count: forms.filter((form) => ![1, 7, 8].includes(form.form_status_id)).length },
-        { label: "Aprovados na entrevista", count: inSet([4, 5, 6, 11, 12]) },
-        { label: "Aprovados na gerência", count: inSet([5, 6]) },
+        { label: "Aprovados na entrevista", count: inSet([4, 5, 13, 6, 11, 12]) },
+        { label: "Aprovados na gerência", count: inSet([5, 13, 6]) },
+        { label: "Cadastrados no backoffice", count: inSet([13, 6]) },
         { label: "Cadastro finalizado", count: inSet([FINALIZED_ID]) },
     ];
 

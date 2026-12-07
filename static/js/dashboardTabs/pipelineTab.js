@@ -46,7 +46,7 @@ export function init(panel) {
 
         ${blockTitle("Onde os formulários estão")}
         ${grid(`
-            ${chartCard({ id: "plStatus", title: "Distribuição por status", desc: "Os 12 status do fluxo", span: 6, tall: true })}
+            ${chartCard({ id: "plStatus", title: "Distribuição por status", desc: "Os 13 status do fluxo", span: 6, tall: true })}
             ${contentCard({ id: "plAging", title: "Idade dos formulários ativos", desc: "Tempo desde a criação — não é tempo parado na etapa", span: 6 })}
         `)}
 

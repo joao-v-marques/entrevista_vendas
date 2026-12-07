@@ -20,9 +20,10 @@ export const STATUS_NAMES = {
     10: "Negociação Encerrada Entrevista",
     11: "Reprovado pela Gerência",
     12: "Negociação Encerrada Gerência",
+    13: "Aguardando Auditoria do Cadastro",
 };
 
-export const ACTIVE_IDS = [1, 2, 3, 4, 5];   // ainda no funil
+export const ACTIVE_IDS = [1, 2, 3, 4, 5, 13]; // ainda no funil (13 vem entre o 5 e o 6)
 export const FINALIZED_ID = 6;
 export const REJECTED_IDS = [7, 9, 11];      // reprovado, ainda pode virar reanálise
 export const CLOSED_IDS = [8, 10, 12];       // negociação encerrada pelo consultor
