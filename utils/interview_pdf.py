@@ -447,7 +447,7 @@ def _pagina_carta(ctx):
 #
 # O que o sistema já sabe vem preenchido: o nome do beneficiário (o mesmo exibido na página 3),
 # o nome e o CPF do colaborador de vendas que lançou a ficha como intermediário, a cidade e a
-# data de emissão nos dois blocos. Ficam em branco só as assinaturas.
+# data da entrevista qualificada nos dois blocos. Ficam em branco só as assinaturas.
 def _blocos_de_assinatura(ctx):
     data = ctx["data_extenso"]
     cidade = T.LOCAL_CIDADE

@@ -206,17 +206,20 @@ class InterviewDocumentService:
                 "Perguntas sem coluna correspondente: %s" % ", ".join(ausentes[:5])
             )
 
+        # O PDF é gerado de novo a cada download, então as datas saem do dia em que a
+        # entrevista qualificada foi registrada, e não do dia do download. O astimezone() converte
+        # para o fuso do servidor: em UTC, uma entrevista feita à noite sairia com o dia seguinte.
+        realizada_em = qualify["created_at"].astimezone()
         emitido_em = datetime.now(timezone.utc).astimezone()
         nome = _texto(form.get("beneficiary_name"))
 
         questionario = InterviewDocumentService._build_questionario(qualify, form, emitido_em.date())
 
         return {
-            "emitido_em": emitido_em.strftime("%d/%m/%Y às %H:%M"),
-            "data_extenso": emitido_em.strftime("%d/%m/%Y"),
+            "data_extenso": realizada_em.strftime("%d/%m/%Y"),
             "ficha_id": form.get("id"),
             "nome_arquivo": "entrevista_qualificada_%s_%s_%s.pdf" % (
-                _slug(nome), form.get("id"), emitido_em.strftime("%Y%m%d"),
+                _slug(nome), form.get("id"), realizada_em.strftime("%Y%m%d"),
             ),
 
             # cabeçalho repetido nas páginas da declaração
