@@ -100,6 +100,17 @@ class QualifyInterviewService:
             # A observação vai para o contrato, então é opcional mas nunca string vazia
             observation = (data.get('observation') or '').strip() or None
 
+            # to_bool trata ausente como "Não": sem esta checagem, um questionário incompleto passaria
+            # por "sem preexistências" e a ficha pularia a gerência
+            sem_resposta = [
+                item["label"]
+                for item in QUALIFY_INTERVIEW_QUESTIONS
+                if data.get(item["key"]) is None or str(data.get(item["key"])).strip() == ''
+            ]
+
+            if sem_resposta:
+                raise ValidationError("Responda todas as perguntas do questionário de saúde: %s" % ", ".join(sem_resposta[:5]))
+
             # Doença declarada exige especificação: ela vai para a declaração da CPT no contrato.
             # A extração usa o mesmo parser do PDF, então o que passa aqui é o que sai no documento.
             especificacoes = InterviewDocumentService._especificacoes(observation)
