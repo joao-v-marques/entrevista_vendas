@@ -6,23 +6,58 @@ import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
 import { openViewFormModal } from "./viewFormModal.js";
 
+// Modal de conferência das duas últimas etapas da ficha: concluir o cadastro no Backoffice (5 -> 13)
+// e confirmar a auditoria do cadastro (13 -> 6). O que se confere é o mesmo; só os textos e a rota mudam.
+
 const overlay = document.getElementById("finalizeFormModalOverlay");
+const titleLabel = document.getElementById("finalizeFormModalTitle");
 const idLabel = document.getElementById("finalizeFormModalId");
 const content = document.getElementById("finalizeFormModalContent");
 const warning = document.getElementById("finalizeFormWarning");
+const warningText = document.getElementById("finalizeFormWarningText");
 const ackCheckbox = document.getElementById("finalizeFormAck");
+const ackLabel = document.getElementById("finalizeFormAckLabel");
 const closeButton = document.getElementById("finalizeFormModalClose");
 const cancelButton = document.getElementById("finalizeFormModalCancel");
 const confirmButton = document.getElementById("finalizeFormModalConfirm");
 
-// status em que o backend aceita o POST /finalize (5. Aguardando Cadastro no Backoffice)
-const STATUS_AWAITING_BACKOFFICE = 5;
+// requiredStatusId é o status em que o backend aceita o POST de cada etapa
+const STEPS = {
+    // 5. Aguardando Cadastro no Backoffice -> 13. Aguardando Auditoria do Cadastro
+    finalize: {
+        requiredStatusId: 5,
+        endpoint: "finalize",
+        title: "Concluir cadastro no Backoffice",
+        warningHtml: `Ao concluir, a ficha sai da fila do Backoffice e passa para <strong>Aguardando Auditoria do
+            Cadastro</strong>. Ela só será finalizada depois que a auditoria for confirmada. Confira se os dados
+            acima batem com o cadastro feito no TOTVS antes de continuar.`,
+        ackText: "Conferi os dados e o cadastro já foi feito no TOTVS.",
+        confirmText: "Concluir cadastro",
+        loadingText: "Concluindo...",
+        successMessage: "Cadastro concluído e enviado para auditoria",
+        errorMessage: "Erro ao concluir o cadastro",
+    },
+    // 13. Aguardando Auditoria do Cadastro -> 6. Finalizado
+    audit: {
+        requiredStatusId: 13,
+        endpoint: "confirm-audit",
+        title: "Confirmar auditoria do cadastro",
+        warningHtml: `Ao confirmar, a ficha passa para <strong>Finalizado</strong> e não poderá mais ser editada nem
+            corrigida por este sistema. Se encontrar alguma divergência, corrija o cadastro no TOTVS antes de continuar.`,
+        ackText: "Conferi os dados cadastrados no TOTVS e eles estão corretos.",
+        confirmText: "Confirmar auditoria",
+        loadingText: "Confirmando...",
+        successMessage: "Auditoria confirmada e cadastro finalizado com sucesso",
+        errorMessage: "Erro ao confirmar a auditoria do cadastro",
+    },
+};
 
 // cada abertura ganha um número; a resposta dos responsáveis só vale se ainda for da abertura atual
 let openRequestId = 0;
+let currentStep = null;
 let currentApplicationFormId = null;
-let onFinalizedCallback = null;
-// a ficha carregou e ainda está no status 5: só então o checkbox libera a confirmação
+let onConfirmedCallback = null;
+// a ficha carregou e ainda está no status da etapa: só então o checkbox libera a confirmação
 let canConfirm = false;
 // enquanto o POST está em andamento o modal não fecha
 let isSubmitting = false;
@@ -149,18 +184,28 @@ function closeModal() {
     // invalida uma resposta dos responsáveis que ainda esteja a caminho
     openRequestId += 1;
     currentApplicationFormId = null;
-    onFinalizedCallback = null;
+    onConfirmedCallback = null;
+}
+
+// o rótulo do botão é buscado a cada abertura: o setSubmitLoading recria o conteúdo do botão
+function renderStepTexts(step) {
+    titleLabel.textContent = step.title;
+    warningText.innerHTML = step.warningHtml;
+    ackLabel.textContent = step.ackText;
+    document.getElementById("finalizeFormModalConfirmLabel").textContent = step.confirmText;
 }
 
 // `form` é a ficha como veio da listagem (GET /application-forms), que já traz todos os dados
 // do beneficiário; só os responsáveis pela inclusão são buscados ao abrir
-export async function openFinalizeFormModal(form, { onFinalized } = {}) {
+async function openModal(step, form, onConfirmed) {
     openRequestId += 1;
     const requestId = openRequestId;
 
+    currentStep = step;
     currentApplicationFormId = form.id;
-    onFinalizedCallback = onFinalized || null;
+    onConfirmedCallback = onConfirmed || null;
 
+    renderStepTexts(step);
     idLabel.textContent = form.id;
     content.innerHTML = renderBeneficiary(form) + renderResponsibles(undefined);
     ackCheckbox.checked = false;
@@ -168,7 +213,7 @@ export async function openFinalizeFormModal(form, { onFinalized } = {}) {
 
     overlay.hidden = false;
     syncBodyScrollLock();
-    // a ação é irreversível: o foco começa na saída segura, não no botão de finalizar
+    // a ação é irreversível: o foco começa na saída segura, não no botão de confirmar
     cancelButton.focus();
 
     try {
@@ -184,7 +229,7 @@ export async function openFinalizeFormModal(form, { onFinalized } = {}) {
 
         updateResponsibles(responsibles);
         // a ciência só libera depois que tudo o que precisa ser conferido está na tela
-        setConfirmable(form.form_status_id === STATUS_AWAITING_BACKOFFICE);
+        setConfirmable(form.form_status_id === step.requiredStatusId);
     } catch (error) {
         if (requestId !== openRequestId) return;
 
@@ -193,43 +238,53 @@ export async function openFinalizeFormModal(form, { onFinalized } = {}) {
     }
 }
 
+export function openFinalizeFormModal(form, { onConfirmed } = {}) {
+    return openModal(STEPS.finalize, form, onConfirmed);
+}
+
+export function openAuditFormModal(form, { onConfirmed } = {}) {
+    return openModal(STEPS.audit, form, onConfirmed);
+}
+
 confirmButton.addEventListener("click", async () => {
     if (!currentApplicationFormId || !canConfirm || !ackCheckbox.checked || isSubmitting) return;
 
+    const step = currentStep;
+
     isSubmitting = true;
     ackCheckbox.disabled = true;
-    setSubmitLoading(confirmButton, true, "Finalizando...");
+    setSubmitLoading(confirmButton, true, step.loadingText);
 
     try {
-        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${currentApplicationFormId}/finalize`, {
+        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${currentApplicationFormId}/${step.endpoint}`, {
             method: "POST",
         });
 
         if (!response.ok) {
             const errorJSON = await response.json().catch(() => null);
-            const error = new Error(errorJSON?.message || "Erro ao finalizar o cadastro");
+            const error = new Error(errorJSON?.message || step.errorMessage);
             error.status = response.status;
             throw error;
         }
 
-        const callback = onFinalizedCallback;
+        const callback = onConfirmedCallback;
 
         setSubmitLoading(confirmButton, false);
         isSubmitting = false;
         closeModal();
 
-        notyf.success("Cadastro finalizado com sucesso");
-        // o formulário continua na lista, agora como Finalizado
+        notyf.success(step.successMessage);
+        // o formulário continua na lista, agora no status seguinte
         await callback?.();
     } catch (error) {
-        notyf.error(error.message || "Houve um erro ao finalizar o cadastro");
+        notyf.error(error.message || step.errorMessage);
         setSubmitLoading(confirmButton, false);
         isSubmitting = false;
 
-        // 409: a ficha saiu do status 5 depois que a lista foi carregada (outra pessoa já
-        // finalizou, por exemplo). Fecha e recarrega a lista para refletir o status atual
+        // 409: a ficha saiu do status da etapa depois que a lista foi carregada (outra pessoa já
+        // confirmou, por exemplo). Fecha e recarrega a lista para refletir o status atual
         if (error.status === 409) {
-            const callback = onFinalizedCallback;
+            const callback = onConfirmedCallback;
             closeModal();
             await callback?.();
             return;

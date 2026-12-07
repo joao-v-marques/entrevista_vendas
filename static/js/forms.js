@@ -3,21 +3,26 @@ import { formatDateToBR } from "./utils/dateUtils.js";
 import { escapeHtml, formatCPF } from "./utils/detailsView.js";
 import { openViewFormModal } from "./formsModals/viewFormModal.js";
 import { openEditFormModal } from "./formsModals/editFormModal.js";
-import { openFinalizeFormModal } from "./formsModals/finalizeFormModal.js";
+import { openFinalizeFormModal, openAuditFormModal } from "./formsModals/finalizeFormModal.js";
 import { getStatusPillClass } from "./utils/statusPill.js";
 
 // guarda a lista completa carregada do backend; os filtros atuam sobre ela sem novo request
 let allForms = [];
 
-// quem finaliza o cadastro no backoffice — espelha o @role_required de
+// quem conclui o cadastro no backoffice — espelha o @role_required de
 // POST /application-forms/<id>/finalize. Financeiro e Entrevistas só visualizam e baixam.
-const ROLES_FINALIZE = ["administrator", "director", "sales_employee", "backoffice_employee"];
+const ROLES_FINALIZE = ["administrator", "director", "sales_employee", "backoffice_employee", "audit_employee"];
+
+// quem confirma a auditoria do cadastro — espelha o @role_required de
+// POST /application-forms/<id>/confirm-audit
+const ROLES_AUDIT = ["administrator", "director", "audit_employee"];
 
 // quem edita a ficha — espelha o @role_required de PUT /application-forms/<id>
 const ROLES_EDIT = ["administrator", "director"];
 
 // resolvido antes da primeira renderização, já que os filtros re-renderizam as linhas
 let canFinalize = false;
+let canAudit = false;
 let canEdit = false;
 
 // ordenação atual da tabela: a mais recente primeiro, que é o que se espera de uma
@@ -214,10 +219,16 @@ function renderFormsTable(forms, filters) {
         trForms.tabIndex = 0;
 
         // botão exibido apenas quando o formulário está aguardando cadastro no Backoffice
-        // (status 5) e a role do usuário permite finalizar
+        // (status 5) e a role do usuário permite concluir o cadastro
         const finalizeButton = (form.form_status_id === 5 && canFinalize) ? `
-                    <button class="icon-btn icon-btn--primary btn-finalize" data-id="${form.id}" title="Finalizar Cadastro" aria-label="Finalizar Cadastro">
+                    <button class="icon-btn icon-btn--primary btn-finalize" data-id="${form.id}" title="Concluir Cadastro" aria-label="Concluir Cadastro">
                         <svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>` : "";
+
+        // botão exibido apenas quando o cadastro está aguardando auditoria (status 13) e a role permite confirmar
+        const auditButton = (form.form_status_id === 13 && canAudit) ? `
+                    <button class="icon-btn icon-btn--primary btn-audit" data-id="${form.id}" title="Confirmar Auditoria" aria-label="Confirmar Auditoria">
+                        <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>` : "";
 
         // edição só para quem tem permissão e fora dos status em que o backend a bloqueia
@@ -249,7 +260,7 @@ function renderFormsTable(forms, filters) {
                     </button>${editButton}
                     <button class="icon-btn btn-download-docs" data-id="${form.id}" title="Baixar documentos" aria-label="Baixar documentos">
                         <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5v8.5M8 10l-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 12v1.3a1 1 0 001 1h9a1 1 0 001-1V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>${finalizeButton}
+                    </button>${finalizeButton}${auditButton}
                 </div>
             </td>
         `;
@@ -347,6 +358,7 @@ async function downloadFormDocuments(applicationFormId, button) {
 document.addEventListener("DOMContentLoaded", async () => {
     const user = await getLoggedUser();
     canFinalize = ROLES_FINALIZE.includes(user?.role_name);
+    canAudit = ROLES_AUDIT.includes(user?.role_name);
     canEdit = ROLES_EDIT.includes(user?.role_name);
 
     populateFormsTable();
@@ -434,10 +446,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const finalizeButton = event.target.closest(".btn-finalize");
         if (finalizeButton) {
-            // a finalização é irreversível: passa antes pelo modal de conferência, que recebe a
+            // a conclusão é irreversível: passa antes pelo modal de conferência, que recebe a
             // ficha da linha (já com os dados do beneficiário) para abrir sem esperar o servidor
             const form = allForms.find(item => String(item.id) === finalizeButton.dataset.id);
-            if (form) openFinalizeFormModal(form, { onFinalized: populateFormsTable });
+            if (form) openFinalizeFormModal(form, { onConfirmed: populateFormsTable });
+            return;
+        }
+
+        const auditButton = event.target.closest(".btn-audit");
+        if (auditButton) {
+            const form = allForms.find(item => String(item.id) === auditButton.dataset.id);
+            if (form) openAuditFormModal(form, { onConfirmed: populateFormsTable });
             return;
         }
 

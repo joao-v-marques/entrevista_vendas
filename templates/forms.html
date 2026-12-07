@@ -756,13 +756,14 @@
         </div>
     </div>
 
-    <!-- ===== MODAL: FINALIZAR CADASTRO NO BACKOFFICE ===== -->
-    <!-- Conferência antes do POST /finalize; a lógica fica em formsModals/finalizeFormModal.js -->
+    <!-- ===== MODAL: CONCLUIR CADASTRO NO BACKOFFICE / CONFIRMAR AUDITORIA ===== -->
+    <!-- Conferência antes do POST /finalize e do POST /confirm-audit. Os textos mudam conforme a etapa
+         e são preenchidos ao abrir; a lógica fica em formsModals/finalizeFormModal.js -->
     <div class="modal-overlay" id="finalizeFormModalOverlay" hidden>
         <div class="modal modal--finalize" role="dialog" aria-modal="true" aria-labelledby="finalizeFormModalTitle" aria-describedby="finalizeFormWarningText">
             <div class="modal-header">
                 <div class="finalize-heading">
-                    <h2 class="modal-title" id="finalizeFormModalTitle">Finalizar cadastro no Backoffice</h2>
+                    <h2 class="modal-title" id="finalizeFormModalTitle"></h2>
                     <p class="finalize-subtitle">Ficha #<span id="finalizeFormModalId"></span></p>
                 </div>
                 <button type="button" class="modal-close" id="finalizeFormModalClose" aria-label="Fechar">
@@ -781,14 +782,10 @@
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                         <h3 class="finalize-warning-title">Esta ação não pode ser desfeita</h3>
                     </div>
-                    <p class="finalize-warning-text" id="finalizeFormWarningText">
-                        Ao finalizar, a ficha passa para <strong>Finalizado</strong>, sai da fila do Backoffice e não poderá
-                        mais ser editada nem corrigida por este sistema. Confira se os dados acima batem com o cadastro
-                        feito no sistema da operadora antes de continuar.
-                    </p>
+                    <p class="finalize-warning-text" id="finalizeFormWarningText"></p>
                     <label class="finalize-ack">
                         <input type="checkbox" id="finalizeFormAck" disabled>
-                        <span>Conferi os dados e o cadastro já foi feito no TOTVS.</span>
+                        <span id="finalizeFormAckLabel"></span>
                     </label>
                 </div>
             </div>
@@ -797,7 +794,7 @@
                 <button type="button" class="btn btn--ghost" id="finalizeFormModalCancel">Cancelar</button>
                 <button type="button" class="btn btn--primary" id="finalizeFormModalConfirm" disabled>
                     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    Finalizar cadastro
+                    <span id="finalizeFormModalConfirmLabel"></span>
                 </button>
             </div>
         </div>
