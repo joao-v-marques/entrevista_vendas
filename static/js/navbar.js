@@ -119,15 +119,16 @@
     sales_employee: 'COLABORADOR DE VENDAS',
     interview_employee: 'COLABORADOR DE ENTREVISTAS',
     backoffice_employee: 'COLABORADOR DE BACKOFFICE',
+    audit_employee: 'COLABORADOR DE AUDITORIA',
   };
 
   // quem enxerga cada tela — espelha os @role_required das rotas de render.
   // Vale para qualquer elemento com data-page, não só os itens da navbar
   // (os atalhos da home usam os mesmos valores).
   const PAGE_ROLES = {
-    'home': ['administrator', 'director', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee'],
+    'home': ['administrator', 'director', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee'],
     'nova': ['administrator', 'director', 'sales_employee'],
-    'pendentes': ['administrator', 'director', 'finance_employee', 'sales_employee', 'backoffice_employee'],
+    'pendentes': ['administrator', 'director', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee'],
     'dashboard': ['administrator', 'director'],
     'aprovar-ficha': ['administrator', 'director', 'finance_employee', 'sales_employee'],
     'fichas-reprovadas': ['administrator', 'director', 'finance_employee', 'sales_employee'],
