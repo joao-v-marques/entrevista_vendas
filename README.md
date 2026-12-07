@@ -28,8 +28,8 @@
 
 O processo de adesão de um novo beneficiário a um plano de saúde passa por várias mãos: o consultor
 de vendas monta a ficha e anexa a documentação, o financeiro avalia a viabilidade, uma entrevista
-médica é agendada e analisada, a gerência dá o aval final e só então o backoffice efetiva o cadastro,
-que ainda passa por uma auditoria antes de ser finalizado.
+médica é agendada e analisada, a gerência dá o aval final quando há preexistência e só então o
+backoffice efetiva o cadastro, que ainda passa por uma auditoria antes de ser finalizado.
 
 Quando esse trâmite é feito por planilhas, e-mails e mensagens soltas, ninguém sabe onde a ficha
 está parada, documentos se perdem e reprovações não deixam rastro.
@@ -64,12 +64,13 @@ mantendo o histórico completo para consulta.
 ### Entrevistas
 
 - Fila de entrevistas agendadas com data, hora e observações do agendamento
-- Análise da entrevista com aprovação/reprovação e parecer do entrevistador
+- Análise da entrevista com questionário de saúde e parecer, conferido no servidor contra as respostas, o IMC e a declaração da CPT
+- Ficha sem preexistências segue direto para o backoffice; as demais passam pela gerência
 - Estrutura de banco preparada para o questionário de saúde estruturado (mais de 140 itens de declaração)
 
 ### Gerência
 
-- Aprovação final da ficha, já com todo o histórico das etapas anteriores visível
+- Aprovação final das fichas com preexistência ou com recusa de perícia/exames, já com todo o histórico das etapas anteriores visível
 - Observações pré-definidas que podem ser anexadas ao parecer com um clique
 - Solicitação de reanálise acompanhada de **laudo médico anexado** e observação obrigatória
 
@@ -109,7 +110,8 @@ flowchart TD
     S7 -->|encerrar| S8
 
     S2 -->|entrevista agendada| S3
-    S3 -->|aprovada| S4
+    S3 -->|sem preexistências| S5
+    S3 -->|com preexistências ou recusa de perícia/exames| S4
     S3 -->|reprovada| S9
     S3 -->|reagendar| S2
     S9 -->|reanálise| S2
@@ -135,6 +137,25 @@ flowchart TD
 Cada transição de status é validada no *service* antes de ser aplicada — não é possível, por
 exemplo, analisar uma entrevista de uma ficha que não esteja no status 3, nem finalizar uma ficha
 que não tenha passado pela auditoria do cadastro (status 13).
+
+### Destino da ficha após a entrevista
+
+Há **preexistência** quando ocorre qualquer uma destas condições:
+
+- alguma pergunta do questionário de saúde marcada "Sim";
+- obesidade de qualquer grau (IMC maior ou igual a 30);
+- qualquer texto na declaração da CPT, inclusive os comentários do beneficiário copiados para lá.
+
+| Parecer | Exige | Próximo status |
+| --- | --- | --- |
+| `sem_preexistencias` | Nenhuma preexistência | 5 · Backoffice |
+| `com_preexistencias_aceitou_cpt` | Preexistência | 4 · Gerência |
+| `com_preexistencias_recusou_cpt` | Preexistência | 4 · Gerência |
+| `recusou_pericia_exames` | — | 4 · Gerência |
+
+O servidor calcula a preexistência e recusa com `400` o parecer incoerente. Quando a gerência é
+dispensada, nada é gravado em `application_form_management`. Não há caminho de volta a partir do
+status 5.
 
 ---
 
@@ -206,7 +227,7 @@ api_entrevista_vendas/
 | `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`) e caminho em disco |
 | `application_form_approvals` | Parecer do financeiro |
 | `application_form_interviews` | Agendamento e análise da entrevista |
-| `application_form_management` | Parecer da gerência |
+| `application_form_management` | Parecer da gerência (não existe nas fichas sem preexistências, que pulam a etapa) |
 | `application_form_reanalysis_requests` | Histórico de solicitações de reanálise, com a etapa de origem (`stage`: `financial` ou `management`) |
 | `qualify_interview` | Declaração de saúde estruturada, com mais de 140 itens de resposta |
 
@@ -384,7 +405,7 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | --- | --- | --- |
 | `GET` | `/application-form-interviews` | Lista as entrevistas |
 | `POST` | `/application-form-interviews` | Agenda a entrevista |
-| `PUT` | `/application-form-interviews` | Registra a análise da entrevista (aprovação ou reprovação) |
+| `PUT` | `/application-form-interviews` | Registra a análise da entrevista e move a ficha para o status 5 (sem preexistências) ou 4 (demais pareceres) |
 | `DELETE` | `/application-form-interviews?application-form-id=` | Cancela o agendamento e devolve a ficha ao status 2 |
 | `POST` | `/application-form-interviews/{id}/request-reanalysis` | Reanálise da entrevista: status 9 volta para 2 |
 | `POST` | `/application-form-interviews/{id}/close-negotiation` | Encerra a negociação após reprovação na entrevista (status 10) |

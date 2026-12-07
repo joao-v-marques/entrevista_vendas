@@ -5,13 +5,13 @@ Aguardando aprovação financeira	O formulário foi enviado e está em análise 
 Aguardando Agendamento de Entrevista	A aprovação financeira foi concluída e o cadastro aguarda a marcação de uma data/horário para a entrevista com o titular ou dependente. 
 
 ## 3
-Aguardando Aprovação da Entrevista	A entrevista já foi realizada e o resultado está em análise para aprovação, verificando se as informações apresentadas atendem aos critérios exigidos.
+Aguardando Aprovação da Entrevista	A entrevista já foi realizada e o resultado está em análise para aprovação, verificando se as informações apresentadas atendem aos critérios exigidos. Sem preexistências, o formulário segue direto para o status 5; com preexistências ou recusa de perícia/exames, segue para o status 4.
 
 ## 4
-Aguardando Aprovação da Gerência	O formulário foi aprovado nas etapas anteriores e aguarda a validação final da gerência responsável.
+Aguardando Aprovação da Gerência	O formulário foi aprovado nas etapas anteriores e aguarda a validação final da gerência responsável. Recebe os formulários com preexistências e os de beneficiários que recusaram perícia ou exames.
 
 ## 5
-Aguardando Cadastro no Backoffice	O formulário foi aprovado em todas as etapas anteriores e está na fila para efetivação do cadastro definitivo pela equipe de Backoffice.
+Aguardando Cadastro no Backoffice	O formulário foi aprovado pela gerência, ou dispensado dessa etapa por não ter preexistências, e está na fila para efetivação do cadastro definitivo pela equipe de Backoffice.
 
 ## 6
 Finalizado	O processo foi concluído com sucesso: o cadastro foi efetivado, a auditoria foi confirmada e não há mais pendências.
