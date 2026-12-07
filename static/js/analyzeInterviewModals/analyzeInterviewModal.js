@@ -24,6 +24,9 @@ const finalizeOverlay = document.getElementById("finalizeAnalysisModalOverlay");
 const finalizeCloseButton = document.getElementById("finalizeAnalysisModalClose");
 const finalizeBackButton = document.getElementById("finalizeAnalysisModalBack");
 const finalizeConfirmButton = document.getElementById("finalizeAnalysisModalConfirm");
+// para onde a ficha vai depois do envio, conforme o parecer escolhido
+const finalizeToBackoffice = document.getElementById("finalizeAnalysisToBackoffice");
+const finalizeToManagement = document.getElementById("finalizeAnalysisToManagement");
 const observationTextarea = document.getElementById("interviewObservation");
 const observationPresets = document.getElementById("interviewObservationPresets");
 const qualifyGroupsContainer = document.getElementById("qualifyInterviewGroups");
@@ -670,6 +673,12 @@ function submitForm() {
         // final — dá chance do entrevistador voltar e revisar o questionário com o
         // beneficiário antes de realmente enviar
         pendingAnalysisData = data;
+
+        // mesma regra de destino do backend (ApplicationFormInterviewService.analyze_interview)
+        const goesToBackoffice = parecerChecked.value === "sem_preexistencias";
+        finalizeToBackoffice.hidden = !goesToBackoffice;
+        finalizeToManagement.hidden = goesToBackoffice;
+
         finalizeOverlay.hidden = false;
     });
 }

@@ -568,6 +568,10 @@
             <div class="modal-body">
                 <p class="modal-confirm-text">Você tem certeza que deseja finalizar a entrevista qualificada?</p>
                 <p class="modal-confirm-text">Confirme com o beneficiário se nenhuma doença preexistente ficou de fora do questionário. Se faltar algo, clique em "Voltar à Entrevista" e inclua a informação antes de enviar.</p>
+
+                <!-- destino da ficha: analyzeInterviewModal.js mostra só o que corresponde ao parecer -->
+                <p class="modal-confirm-text" id="finalizeAnalysisToBackoffice" hidden>Sem preexistências, esta ficha vai direto para o <strong>cadastro no backoffice</strong>, sem passar pela gerência. Depois do envio, não é possível devolvê-la.</p>
+                <p class="modal-confirm-text" id="finalizeAnalysisToManagement" hidden>Esta ficha vai para a <strong>aprovação da gerência</strong>.</p>
             </div>
 
             <div class="modal-footer">
