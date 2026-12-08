@@ -4,6 +4,7 @@ from flask import Blueprint, request, jsonify, send_file
 from services.application_form_documents_services import ApplicationFormDocumentService
 from services.application_form_services import ApplicationFormService
 from utils.exceptions import ForbiddenError, NotFoundError, ValidationError
+from utils.validations import to_id
 from middlewares.jwt_middleware import token_required
 from middlewares.permissions import role_required
 
@@ -94,8 +95,10 @@ def download_file(document_id):
 @role_required("administrator", "director", "sales_employee")
 def create():
     try:
-        application_form_id = request.form.get("application_form_id")
+        application_form_id = to_id(request.form.get("application_form_id"), "formulário")
         files = request.files.getlist("anexed_docs")
+
+        ApplicationFormService.check_access(application_form_id, request.user)
 
         application_form_documents = ApplicationFormDocumentService.create(application_form_id, files)
 
@@ -107,6 +110,10 @@ def create():
         return jsonify({
             "message": str(e)
         }), 400
+    except ForbiddenError as e:
+        return jsonify({
+            "message": str(e)
+        }), 403
     except NotFoundError as e:
         return jsonify({
             "message": str(e)
