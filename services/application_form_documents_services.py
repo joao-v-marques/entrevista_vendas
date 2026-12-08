@@ -5,9 +5,10 @@ import zipfile
 import unicodedata
 from datetime import datetime
 from werkzeug.utils import secure_filename
-from utils.exceptions import AppError, ForbiddenError, NotFoundError, ValidationError
+from utils.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError
 
 from models.application_form_documents import ApplicationFormDocumentModel, ApplicationFormDocument
+from models.application_form_interviews import ApplicationFormInterviewModel
 from models.application_form_models import ApplicationFormModel
 from utils.validations import to_id
 
@@ -25,6 +26,17 @@ MAX_TOTAL_SIZE_BYTES = 20 * 1024 * 1024
 # e nunca um mês futuro (mesma regra do front)
 PROOF_OF_RESIDENCE_MAX_AGE_MONTHS = 3
 PROOF_OF_RESIDENCE_DOCUMENT_TYPE = "comprovante_residencia"
+SIGNED_INTERVIEW_DOCUMENT_TYPE = "entrevista_assinada"
+MEDICAL_REPORT_DOCUMENT_TYPE = "laudo_medico"
+
+# tipos aceitos na gestão de documentos (espelhados em static/js/utils/documentTypes.js).
+# Um tipo novo sem regra própria só precisa de uma linha aqui e outra no front.
+DOCUMENT_TYPES = {
+    "adesao": {"extensions": ALLOWED_EXTENSIONS, "max_files": None},
+    PROOF_OF_RESIDENCE_DOCUMENT_TYPE: {"extensions": ALLOWED_EXTENSIONS, "max_files": 1},
+    SIGNED_INTERVIEW_DOCUMENT_TYPE: {"extensions": (".pdf",), "max_files": 1},
+    MEDICAL_REPORT_DOCUMENT_TYPE: {"extensions": ALLOWED_EXTENSIONS, "max_files": None},
+}
 
 # o tipo do conteúdo sai da extensão já validada, nunca do que o navegador informou no envio:
 # os arquivos são abertos dentro da página, e um "text/html" informado seria executado nela
@@ -311,6 +323,53 @@ class ApplicationFormDocumentService:
                     os.remove(path)
             except OSError:
                 pass
+
+    # A extensão sozinha não garante nada: confere o começo do arquivo para barrar os renomeados.
+    # O PDF aceita alguns bytes antes do cabeçalho, como fazem os próprios leitores.
+    @staticmethod
+    def _validate_file_content(file):
+        extension = os.path.splitext(file.filename)[1].lower()
+
+        file.stream.seek(0)
+        header = file.stream.read(1024)
+        file.stream.seek(0)
+
+        if extension == ".pdf":
+            is_valid = b"%PDF-" in header
+        elif extension == ".png":
+            is_valid = header.startswith(b"\x89PNG\r\n\x1a\n")
+        else:
+            is_valid = header.startswith(b"\xff\xd8\xff")
+
+        if not is_valid:
+            label = extension.lstrip(".").upper()
+            raise ValidationError(f"O arquivo '{file.filename}' não é um {label} válido")
+
+    # Valida os arquivos de um envio conforme o tipo do documento. Usado também pelo envio do
+    # documento assinado em Entrevistas Realizadas (InterviewDocumentService).
+    @staticmethod
+    def validate_files_for_type(files, document_type):
+        rules = DOCUMENT_TYPES[document_type]
+
+        valid_files = ApplicationFormDocumentService.validate_files(
+            files,
+            allowed_extensions=rules["extensions"],
+            max_files=rules["max_files"],
+            max_total_size_bytes=MAX_TOTAL_SIZE_BYTES,
+        )
+
+        for file in valid_files:
+            ApplicationFormDocumentService._validate_file_content(file)
+
+        return valid_files
+
+    # o documento assinado só existe depois que a entrevista foi analisada
+    @staticmethod
+    def validate_interview_reviewed(application_form_id):
+        interview = ApplicationFormInterviewModel.get_by_application_form_id(application_form_id)
+
+        if not interview or not interview.interview_reviewed_at:
+            raise ConflictError("A entrevista desta ficha ainda não foi analisada")
 
     # POST de um ou mais documentos anexados a um form
     def create(application_form_id, files):

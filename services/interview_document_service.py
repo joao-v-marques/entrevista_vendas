@@ -4,9 +4,8 @@ from datetime import date, datetime
 from utils.exceptions import AppError, ConflictError, NotFoundError, ValidationError
 
 from models.application_form_documents import ApplicationFormDocumentModel
-from models.application_form_interviews import ApplicationFormInterviewModel
 from models.application_form_models import ApplicationFormModel
-from services.application_form_documents_services import ApplicationFormDocumentService, MAX_TOTAL_SIZE_BYTES
+from services.application_form_documents_services import ApplicationFormDocumentService, SIGNED_INTERVIEW_DOCUMENT_TYPE
 from services.application_form_services import ApplicationFormService
 from utils.qualify_interview_questions import QUALIFY_INTERVIEW_GROUPS, QUALIFY_INTERVIEW_QUESTIONS
 
@@ -144,28 +143,16 @@ class InterviewDocumentService:
             if not application_form:
                 raise NotFoundError("Ficha não encontrada")
 
-            interview = ApplicationFormInterviewModel.get_by_application_form_id(application_form_id)
+            ApplicationFormDocumentService.validate_interview_reviewed(application_form_id)
 
-            if not interview or not interview.interview_reviewed_at:
-                raise ConflictError("A entrevista desta ficha ainda não foi analisada")
-
-            valid_files = ApplicationFormDocumentService.validate_files(
-                files, allowed_extensions=(".pdf",), max_files=1, max_total_size_bytes=MAX_TOTAL_SIZE_BYTES
-            )
+            valid_files = ApplicationFormDocumentService.validate_files_for_type(files, SIGNED_INTERVIEW_DOCUMENT_TYPE)
 
             if not valid_files:
                 raise ValidationError("Anexe o documento assinado em PDF")
 
-            # a extensão sozinha não garante nada: confere o cabeçalho para barrar arquivo renomeado
-            signed_file = valid_files[0]
-            header = signed_file.stream.read(5)
-            signed_file.stream.seek(0)
-
-            if header != b"%PDF-":
-                raise ValidationError("O arquivo enviado não é um PDF válido")
-
             documents, saved_paths = ApplicationFormDocumentService.save_files(
-                application_form_id, application_form.beneficiary_name, valid_files, document_type="entrevista_assinada"
+                application_form_id, application_form.beneficiary_name, valid_files,
+                document_type=SIGNED_INTERVIEW_DOCUMENT_TYPE,
             )
 
             created_documents = ApplicationFormDocumentModel.create(documents)
