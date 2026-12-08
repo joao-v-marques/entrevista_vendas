@@ -53,6 +53,7 @@ mantendo o histórico completo para consulta.
 - Criação **atômica**: ficha, responsáveis e documentos são gravados em uma única transação — se algo falhar, o rollback desfaz o banco e remove os arquivos já salvos em disco
 - Acompanhamento das fichas enviadas e do status atual de cada uma
 - Agendamento e reagendamento da entrevista médica
+- Gestão dos documentos na aba **Documentos**, na visualização da ficha e na análise da gerência: conferir sem sair da tela, adicionar, editar nome e tipo, substituir, excluir com motivo e restaurar. Disponível para administrador, diretoria e vendas (só nas próprias fichas), exceto em negociações encerradas
 
 ### Financeiro
 
@@ -224,7 +225,7 @@ api_entrevista_vendas/
 | `form_status` | Os 13 status possíveis de uma ficha |
 | `application_forms` | Tabela central — dados do plano, do beneficiário, portabilidade e desconto |
 | `inclusion_responsibles` | Responsáveis pela inclusão (N por ficha) |
-| `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`) e caminho em disco |
+| `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`, `outros`), caminho em disco, quem enviou e alterou, e a exclusão reversível (`deleted_at`, `deleted_by`, `deletion_reason`); o arquivo excluído continua em disco |
 | `application_form_approvals` | Parecer do financeiro |
 | `application_form_interviews` | Agendamento e análise da entrevista |
 | `application_form_management` | Parecer da gerência (não existe nas fichas sem preexistências, que pulam a etapa) |
@@ -390,7 +391,12 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | `GET` | `/application-form-documents` | Lista os metadados de todos os documentos |
 | `GET` | `/application-form-documents/{application_form_id}/download` | Baixa todos os anexos da ficha em um `.zip` |
 | `GET` | `/application-form-documents/{document_id}/file` | Abre um documento no navegador; `?download=true` força o download |
-| `POST` | `/application-form-documents` | Anexa documentos a uma ficha existente |
+| `GET` | `/application-form-documents/{application_form_id}/deleted` | Lista os documentos excluídos da ficha |
+| `POST` | `/application-form-documents` | Anexa documentos de um tipo a uma ficha existente (`multipart/form-data`) |
+| `PUT` | `/application-form-documents/{document_id}` | Altera o nome e o tipo do documento |
+| `POST` | `/application-form-documents/{document_id}/replace` | Substitui o arquivo; o anterior vai para os excluídos |
+| `DELETE` | `/application-form-documents/{document_id}` | Exclui o documento, com motivo obrigatório (reversível) |
+| `POST` | `/application-form-documents/{document_id}/restore` | Restaura um documento excluído |
 
 ### Aprovação financeira
 
