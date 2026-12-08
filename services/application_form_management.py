@@ -100,7 +100,8 @@ class ApplicationFormManagementService:
 
             if valid_files:
                 documents, saved_paths = ApplicationFormDocumentService.save_files(
-                    application_form_id, application_form.beneficiary_name, valid_files, document_type="laudo_medico"
+                    application_form_id, application_form.beneficiary_name, valid_files,
+                    document_type="laudo_medico", uploaded_by=requester_id,
                 )
 
             reanalysis_request = ApplicationFormReanalysisRequest(

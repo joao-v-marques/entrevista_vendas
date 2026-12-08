@@ -222,10 +222,11 @@ class ApplicationFormDocumentService:
     #   (nunca ajustado depois pela posição na lista). O padrão "adesao" é o mesmo do banco.
     # - uploaded_at: permite que duas chamadas do mesmo envio (ex.: documentos gerais e comprovante)
     #   usem a mesma pasta e o mesmo horário; sem ele, cada chamada usa o horário atual.
+    # - uploaded_by: id de quem está enviando.
     # Se um arquivo falhar no meio, os já gravados por esta chamada são removidos antes de relançar
     # o erro, pois o chamador não chega a receber os caminhos para desfazer.
     @staticmethod
-    def save_files(application_form_id, beneficiary_name, files, document_type="adesao", uploaded_at=None):
+    def save_files(application_form_id, beneficiary_name, files, document_type="adesao", uploaded_at=None, uploaded_by=None):
         uploaded_at = uploaded_at or datetime.now()
 
         folder_name = ApplicationFormDocumentService._build_folder_name(beneficiary_name, application_form_id, uploaded_at)
@@ -258,6 +259,7 @@ class ApplicationFormDocumentService:
                     uploaded_at=uploaded_at,
                     application_form_id=application_form_id,
                     document_type=document_type,
+                    uploaded_by=uploaded_by,
                 ))
         except Exception:
             ApplicationFormDocumentService.delete_files(saved_paths)

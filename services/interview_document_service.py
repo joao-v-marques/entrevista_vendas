@@ -135,7 +135,7 @@ class InterviewDocumentService:
     # nenhuma etapa do fluxo depende dele. Um novo envio não apaga o anterior, a tela considera o
     # mais recente como o atual.
     @staticmethod
-    def upload_signed_document(application_form_id, files):
+    def upload_signed_document(application_form_id, files, uploaded_by=None):
         saved_paths = []
         try:
             application_form = ApplicationFormModel.get_by_id(application_form_id)
@@ -152,7 +152,7 @@ class InterviewDocumentService:
 
             documents, saved_paths = ApplicationFormDocumentService.save_files(
                 application_form_id, application_form.beneficiary_name, valid_files,
-                document_type=SIGNED_INTERVIEW_DOCUMENT_TYPE,
+                document_type=SIGNED_INTERVIEW_DOCUMENT_TYPE, uploaded_by=uploaded_by,
             )
 
             created_documents = ApplicationFormDocumentModel.create(documents)

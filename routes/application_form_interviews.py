@@ -93,7 +93,7 @@ def upload_signed_document(application_form_id):
 
         files = request.files.getlist("signed_document")
 
-        signed_document = InterviewDocumentService.upload_signed_document(application_form_id, files)
+        signed_document = InterviewDocumentService.upload_signed_document(application_form_id, files, request.user.get("id"))
 
         return jsonify(signed_document.to_dict()), 201
     except ValidationError as e:

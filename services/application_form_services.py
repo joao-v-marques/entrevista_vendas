@@ -276,13 +276,15 @@ class ApplicationFormService:
             uploaded_at = datetime.now()
 
             new_documents, general_paths = ApplicationFormDocumentService.save_files(
-                new_application_form.id, new_application_form.beneficiary_name, files, uploaded_at=uploaded_at
+                new_application_form.id, new_application_form.beneficiary_name, files,
+                uploaded_at=uploaded_at, uploaded_by=new_application_form.consultant_id,
             )
             saved_paths.extend(general_paths)
 
             proof_documents, proof_paths = ApplicationFormDocumentService.save_files(
                 new_application_form.id, new_application_form.beneficiary_name, proof_of_residence_files,
                 document_type=PROOF_OF_RESIDENCE_DOCUMENT_TYPE, uploaded_at=uploaded_at,
+                uploaded_by=new_application_form.consultant_id,
             )
             saved_paths.extend(proof_paths)
 
