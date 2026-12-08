@@ -1,0 +1,547 @@
+/* =============================================
+   documents_hub.css — aba Documentos dos modais de /fichas e /aprovar-gerencia.
+   Lista por tipo à esquerda, documento aberto ou ação em andamento à direita.
+   A marcação é montada por utils/documentsHub.js; a área de envio
+   (.signed-upload-dropzone) vem de forms.css e a .mgmt-toolbar de management_approval.css.
+   ============================================= */
+
+.dh [hidden] {
+  display: none;
+}
+
+.dh-summary {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.dh-summary strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dh .btn:disabled:not(.is-loading) {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.dh .btn:focus-visible,
+.dh .icon-btn:focus-visible,
+.dh-doc-main:focus-visible,
+.dh-group-add:focus-visible,
+.dh-reason:focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 2px;
+}
+
+/* ---------- Avisos acima das colunas ---------- */
+
+.dh-locked,
+.dh-discard {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+}
+
+.dh-locked {
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+}
+
+.dh-locked svg {
+  flex-shrink: 0;
+}
+
+/* acompanha a rolagem: a pergunta precisa estar à vista de onde o usuário clicou */
+.dh-discard {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border: 1px solid var(--amber-200);
+  background: var(--amber-50);
+  color: var(--amber-700);
+}
+
+.dh-discard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- Colunas ---------- */
+
+.dh-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.dh-layout--list-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-submitting .dh-list,
+.is-submitting .dh-form-body {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ---------- Lista: um bloco por tipo, separados por linha ---------- */
+
+.dh-group {
+  padding: 0.9rem 0.6rem;
+  border: 1.5px dashed transparent;
+  border-top: 1px solid var(--color-border);
+}
+
+.dh-group:first-child {
+  border-top-color: transparent;
+  padding-top: 0.25rem;
+}
+
+/* arquivo sendo arrastado sobre o tipo: é aqui que ele vai entrar */
+.dh-group.is-dragover {
+  border: 1.5px dashed var(--color-brand);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-faint);
+}
+
+.dh-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 32px;
+}
+
+.dh-group-title {
+  font-size: 14.5px;
+}
+
+.dh-group-count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.dh-group-add,
+.dh-group-back {
+  margin-left: auto;
+}
+
+.dh-group-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-brand);
+  transition: background var(--transition);
+}
+
+.dh-group-add:hover {
+  background: var(--color-brand-faint);
+}
+
+.dh-group-empty {
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.dh-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0.35rem -0.6rem 0;
+}
+
+.dh-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: var(--radius-md);
+  transition: background var(--transition);
+}
+
+.dh-doc:hover {
+  background: var(--color-bg-secondary);
+}
+
+.dh-doc.is-selected {
+  background: var(--color-brand-faint);
+  box-shadow: inset 0 0 0 1.5px var(--green-200);
+}
+
+.dh-doc-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.55rem 0.6rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.dh-doc-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dh-doc-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.dh-doc-meta {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.dh-doc-actions {
+  display: flex;
+  gap: 4px;
+  padding-right: 0.6rem;
+}
+
+.dh-doc-actions .icon-btn {
+  border-color: transparent;
+  background: transparent;
+}
+
+.dh-doc-actions .icon-btn:hover {
+  background: var(--color-bg-surface);
+  border-color: var(--color-border);
+}
+
+.dh-doc--deleted .dh-doc-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--gray-400);
+}
+
+.dh-doc-reason {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  /* alinhado ao nome do arquivo: recuo da linha + selo + espaço */
+  padding: 0 0.6rem 0.6rem calc(0.6rem + 38px + 0.75rem);
+  font-size: 13px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* selo com o formato do arquivo, no desenho de uma folha */
+.dh-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 42px;
+  border-radius: 4px 12px 4px 4px;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dh-badge--pdf {
+  background: var(--red-50);
+  color: var(--red-700);
+}
+
+/* ---------- Painel: casca ---------- */
+
+/* acompanha a rolagem da lista, para o documento continuar à vista */
+.dh-panel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  /* clip, e não hidden: hidden prenderia o rodapé fixo dos formulários dentro do painel */
+  overflow: clip;
+}
+
+.dh-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.dh-panel-heading {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.dh-panel-title {
+  font-size: 15.5px;
+  overflow-wrap: anywhere;
+}
+
+/* recebe o foco por código, só para o leitor de tela anunciar a troca do painel */
+.dh-panel-title:focus {
+  outline: none;
+}
+
+.dh-panel-subtitle {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.dh-panel-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.dh-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.25rem;
+  padding: 0.6rem 1.1rem;
+  border-top: 1px solid var(--color-border-light);
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Painel: nada selecionado ---------- */
+
+.dh-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 2rem;
+  text-align: center;
+  background: var(--color-bg-page);
+}
+
+.dh-empty svg {
+  margin-bottom: 0.5rem;
+  color: var(--gray-400);
+}
+
+.dh-empty-title {
+  font-weight: 500;
+}
+
+.dh-empty-text {
+  max-width: 38ch;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Painel: documento aberto ---------- */
+
+.dh-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: max(300px, calc(100vh - 30rem));
+  background: var(--color-bg-secondary);
+  overflow: auto;
+}
+
+.dh-preview-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.dh-preview-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.dh-preview-message {
+  max-width: 42ch;
+  padding: 1.5rem;
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Painel: formulários ---------- */
+
+.dh-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dh-form-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.1rem;
+  transition: opacity var(--transition);
+}
+
+/* campos extras vazios não podem abrir um espaço a mais no gap */
+.dh-form-body > div:empty {
+  display: none;
+}
+
+/* fica à vista mesmo com muitos arquivos escolhidos */
+.dh-form-foot {
+  position: sticky;
+  /* desconta o padding do .modal-body, para encostar na borda da área visível */
+  bottom: -24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.85rem 1.1rem;
+  border-top: 1px solid var(--color-border-light);
+  background: var(--color-bg-surface);
+}
+
+.dh-form-error {
+  flex-basis: 100%;
+  font-size: 13.5px;
+  color: var(--red-700);
+}
+
+.dh-note {
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.dh-note--warning {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--amber-50);
+  color: var(--amber-700);
+}
+
+/* a extensão não é editável: fica ao lado do campo, e não dentro dele */
+.dh-name-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dh-name-extension {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.dh-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+
+.dh-reason {
+  padding: 5px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-text);
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.dh-reason:hover {
+  border-color: var(--gray-400);
+  background: var(--color-bg-secondary);
+}
+
+.dh-form .signed-upload-dropzone {
+  padding: 1.1rem;
+}
+
+.dh-staged {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-staged-file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.dh-staged-file:last-child {
+  border-bottom: none;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 960px) {
+  .dh-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dh-panel {
+    position: static;
+    min-height: 0;
+  }
+
+  /* aqui o rodapé fixo tomaria boa parte da tela */
+  .dh-form-foot {
+    position: static;
+  }
+
+  /* sem documento aberto, o painel vazio abaixo da lista não diz nada */
+  .dh-panel:has(.dh-empty) {
+    display: none;
+  }
+
+  .dh-preview {
+    height: 60vh;
+  }
+}
+
+@media (max-width: 520px) {
+  .dh-doc-actions {
+    flex-basis: 100%;
+    padding: 0 0.6rem 0.5rem calc(0.6rem + 38px + 0.75rem);
+  }
+
+  .dh-doc-actions .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh *,
+  .dh *::before,
+  .dh *::after {
+    transition: none;
+  }
+}
