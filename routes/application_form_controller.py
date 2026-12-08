@@ -18,18 +18,24 @@ def get_all():
         role_name = request.user.get("role_name", "").lower()
 
         # diretoria e administradores veem tudo, vendas só o que lançou, financeiro só o que
-        # analisou por último, o backoffice e a auditoria as filas de cadastro (5) e de auditoria (13)
-        # e os finalizados (6) e a entrevista não acompanha fichas (só aprova pela fila)
+        # analisou por último, o backoffice as filas de cadastro (5) e de auditoria (13) e os
+        # finalizados (6), a auditoria só a própria fila (13) e os finalizados (6) e a entrevista não
+        # acompanha fichas (só aprova pela fila)
         if role_name in ("administrator", "director"):
             application_forms = ApplicationFormService.get_all()
         elif role_name == "sales_employee":
             application_forms = ApplicationFormService.get_all(consultant_id=user_id)
         elif role_name == "finance_employee":
             application_forms = ApplicationFormService.get_all(financial_reviewer_id=user_id)
-        elif role_name in ("backoffice_employee", "audit_employee"):
+        elif role_name == "backoffice_employee":
             application_forms = (
                 ApplicationFormService.get_by_status(5)
                 + ApplicationFormService.get_by_status(13)
+                + ApplicationFormService.get_by_status(6)
+            )
+        elif role_name == "audit_employee":
+            application_forms = (
+                ApplicationFormService.get_by_status(13)
                 + ApplicationFormService.get_by_status(6)
             )
         else:
@@ -70,7 +76,9 @@ def get_by_status():
             application_forms = ApplicationFormService.get_by_status(status_id, financial_reviewer_id=user_id)
         elif role_name == "interview_employee" and status_id == "3":
             application_forms = ApplicationFormService.get_by_status(status_id)
-        elif role_name in ("backoffice_employee", "audit_employee") and status_id in ("5", "13", "6"):
+        elif role_name == "backoffice_employee" and status_id in ("5", "13", "6"):
+            application_forms = ApplicationFormService.get_by_status(status_id)
+        elif role_name == "audit_employee" and status_id in ("13", "6"):
             application_forms = ApplicationFormService.get_by_status(status_id)
         else:
             application_forms = []

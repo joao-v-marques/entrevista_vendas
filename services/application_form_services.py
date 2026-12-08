@@ -28,7 +28,8 @@ class ApplicationFormService:
 
     # Garante que o usuário logado pode acessar uma ficha específica: diretoria e administradores
     # acessam todas, vendas só as que lançou, o financeiro só as que analisou por último e o
-    # backoffice e a auditoria as aguardando cadastro (5), aguardando auditoria (13) e finalizadas (6)
+    # backoffice as aguardando cadastro (5), aguardando auditoria (13) e finalizadas (6). A auditoria
+    # só acessa as aguardando auditoria (13) e finalizadas (6)
     def check_access(application_form_id, user):
         try:
             role_name = (user.get("role_name") or "").lower()
@@ -44,7 +45,10 @@ class ApplicationFormService:
             if role_name == "sales_employee" and application_form.consultant_id == user.get("id"):
                 return True
 
-            if role_name in ("backoffice_employee", "audit_employee") and application_form.form_status_id in (5, 13, 6):
+            if role_name == "backoffice_employee" and application_form.form_status_id in (5, 13, 6):
+                return True
+
+            if role_name == "audit_employee" and application_form.form_status_id in (13, 6):
                 return True
 
             if role_name == "finance_employee":
