@@ -9,13 +9,13 @@ import {
     renderEmptySection,
     renderCommercialTags,
 } from "../utils/detailsView.js";
-import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
 import { createModalTabs } from "../utils/modalTabs.js";
 import { getStatusPillClass } from "../utils/statusPill.js";
 import { getDeclaredConditions } from "../utils/qualifyInterview.js";
 import { renderQualifyInterviewBody, renderInterviewObservations } from "../utils/qualifyInterviewView.js";
 import { getDocumentType } from "../utils/documentTypes.js";
+import { bindDocumentsHubModal, createDocumentsHub } from "../utils/documentsHub.js";
 import {
     textOrDash,
     renderRows,
@@ -51,11 +51,16 @@ const panels = {
     documents: document.getElementById("viewFormDocumentsContent"),
 };
 
-const { setActiveTab, setTabCount } = createModalTabs(tabList, modalBody);
+const tabs = createModalTabs(tabList, modalBody);
+const { setActiveTab, setTabCount } = tabs;
+
+// a aba Documentos é a única que altera a ficha; as demais são só leitura
+const documentsHub = createDocumentsHub({ container: panels.documents, onChanged: reloadDetails });
 
 // cada abertura do modal ganha um número; a resposta do /details só é aplicada se ainda for da
 // abertura atual, senão uma ficha lenta aberta antes sobrescreveria a que está na tela
 let openRequestId = 0;
+let currentApplicationFormId = null;
 
 // abrir um anexo e gerar o PDF da entrevista espelham o @role_required de
 // GET /application-form-documents/<id>/file e GET /application-form-interviews/<id>/document.
@@ -813,55 +818,6 @@ function renderHistoryTab(details) {
 }
 
 /* ============================================================
-   Aba: Documentos
-   ============================================================ */
-
-// o financeiro vê só os documentos da adesão: entrevista assinada e laudos são das etapas seguintes
-function renderDocumentsTab(details, canOpenFiles, isFinance) {
-    const documents = details.documents || [];
-    const formDocuments = documents.filter(document => !["laudo_medico", "entrevista_assinada"].includes(document.document_type));
-    const medicalReports = getMedicalReports(details);
-    const signedInterviewDocuments = getSignedInterviewDocuments(details);
-
-    const hint = canOpenFiles
-        ? `${documents.length} arquivo(s) anexado(s). Clique em um arquivo para abri-lo em outra aba.`
-        : `${documents.length} arquivo(s) anexado(s).`;
-
-    const toolbar = documents.length > 0
-        ? `
-            <div class="mgmt-toolbar">
-                <span class="approval-status-meta">${escapeHtml(hint)}</span>
-                <div class="mgmt-toolbar-actions">
-                    <button type="button" class="btn btn--outline btn--sm" data-download="all-documents" data-form-id="${details.form.id}">
-                        ${ICON_DOWNLOAD} Baixar todos (.zip)
-                    </button>
-                </div>
-            </div>
-        `
-        : "";
-
-    const inner = `
-        ${toolbar}
-        <div class="mgmt-document-group">
-            <p class="mgmt-document-group-title">Documentos da adesão</p>
-            ${renderDocumentList(formDocuments, "Nenhum documento da adesão anexado.", canOpenFiles)}
-        </div>
-        ${isFinance ? "" : `
-            <div class="mgmt-document-group">
-                <p class="mgmt-document-group-title">Entrevista assinada</p>
-                ${renderDocumentList(signedInterviewDocuments, "Nenhum documento assinado anexado.", canOpenFiles)}
-            </div>
-            <div class="mgmt-document-group">
-                <p class="mgmt-document-group-title">Laudos médicos (reanálises)</p>
-                ${renderDocumentList(medicalReports, "Nenhum laudo médico anexado.", canOpenFiles)}
-            </div>
-        `}
-    `;
-
-    return renderSection("Documentos Anexados", inner);
-}
-
-/* ============================================================
    Downloads
    ============================================================ */
 
@@ -978,7 +934,7 @@ function renderAllTabs(details, user) {
     });
     panels.plan.innerHTML = renderPlanTab(form);
     panels.financial.innerHTML = renderFinancialTab(details, canOpenFiles);
-    panels.documents.innerHTML = renderDocumentsTab(details, canOpenFiles, isFinance);
+    documentsHub.render(details, user);
 
     setTabCount("financial", getReanalyses(details, "financial").length);
     setTabCount("documents", (details.documents || []).length);
@@ -1015,11 +971,45 @@ function closeModal() {
     syncBodyScrollLock();
     // invalida uma resposta ainda pendente da ficha que acabou de ser fechada
     openRequestId += 1;
+    currentApplicationFormId = null;
+    documentsHub.reset();
+}
+
+async function fetchDetails(applicationFormId) {
+    const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${applicationFormId}/details`);
+
+    if (!response.ok) {
+        const errorJSON = await response.json().catch(() => null);
+        throw new Error(errorJSON?.message || "Erro ao carregar as informações do formulário");
+    }
+
+    return Promise.all([response.json(), userPromise]);
+}
+
+// recarrega a ficha aberta depois de uma alteração nos documentos, sem trocar de aba. A alteração já foi
+// gravada: se a recarga falhar, o conteúdo antigo sai da tela para não ser confundido com o atual
+async function reloadDetails() {
+    const requestId = openRequestId;
+
+    try {
+        const [details, user] = await fetchDetails(currentApplicationFormId);
+        if (requestId !== openRequestId) return;
+
+        renderAllTabs(details, user);
+    } catch (error) {
+        if (requestId !== openRequestId) return;
+
+        console.error(error);
+        documentsHub.reset();
+        renderLoadError("Não foi possível atualizar a ficha na tela. Feche e abra novamente.");
+    }
 }
 
 export async function openViewFormModal(applicationFormId) {
     openRequestId += 1;
     const requestId = openRequestId;
+    currentApplicationFormId = applicationFormId;
+    documentsHub.reset();
 
     idLabel.textContent = applicationFormId;
     subtitleLabel.textContent = "";
@@ -1033,14 +1023,7 @@ export async function openViewFormModal(applicationFormId) {
     syncBodyScrollLock();
 
     try {
-        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${applicationFormId}/details`);
-
-        if (!response.ok) {
-            const errorJSON = await response.json().catch(() => null);
-            throw new Error(errorJSON?.message || "Erro ao carregar as informações do formulário");
-        }
-
-        const [details, user] = await Promise.all([response.json(), userPromise]);
+        const [details, user] = await fetchDetails(applicationFormId);
         if (requestId !== openRequestId) return;
 
         renderAllTabs(details, user);
@@ -1052,9 +1035,4 @@ export async function openViewFormModal(applicationFormId) {
     }
 }
 
-closeButton.addEventListener("click", closeModal);
-cancelButton.addEventListener("click", closeModal);
-bindOverlayDismiss(overlay, closeModal);
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !overlay.hidden) closeModal();
-});
+bindDocumentsHubModal({ hub: documentsHub, overlay, tabs, closeButtons: [closeButton, cancelButton], closeModal });

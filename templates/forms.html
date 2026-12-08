@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/management_approval.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/financial_analysis.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/view_form_modal.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/documents_hub.css') }}" />
 </head>
 <body>
 
@@ -282,7 +283,7 @@
         <span>© 2026 Unimed SS Paraíso — Sistema de Fichas de Adesão</span>
     </footer>
 
-    <!-- ===== MODAL: VISUALIZAÇÃO DO FORMULÁRIO (somente leitura) ===== -->
+    <!-- ===== MODAL: VISUALIZAÇÃO DO FORMULÁRIO (somente leitura, exceto a aba Documentos) ===== -->
     <div class="modal-overlay" id="viewFormModalOverlay" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="viewFormModalTitle">
             <div class="modal-header">
@@ -422,7 +423,7 @@
                     </div>
                     <p class="edit-form-context-note">
                         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                        Esses dados e os documentos anexados não são alterados pela edição.
+                        Esses dados não são alterados pela edição. Os documentos são gerenciados na aba Documentos, em Visualizar.
                     </p>
                 </div>
 
