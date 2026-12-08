@@ -33,6 +33,7 @@ import {
     getDeclaredConditions,
 } from "../utils/qualifyInterview.js";
 import { renderQualifyInterviewBody, renderInterviewObservations } from "../utils/qualifyInterviewView.js";
+import { getDocumentType } from "../utils/documentTypes.js";
 
 const overlay = document.getElementById("analyzeManagementModalOverlay");
 const formIdLabel = document.getElementById("analyzeManagementModalFormId");
@@ -99,18 +100,14 @@ function renderDocumentLink(document) {
     const size = formatBytes(document.size_bytes);
     const uploadedAt = document.uploaded_at ? formatValue(document.uploaded_at, "datetime") : "";
     const meta = [size, uploadedAt].filter(Boolean).join(" · ");
-    const isMedicalReport = document.document_type === "laudo_medico";
-    const isSignedInterview = document.document_type === "entrevista_assinada";
-    const isProofOfResidence = document.document_type === "comprovante_residencia";
+    const { tag } = getDocumentType(document.document_type);
 
     return `
         <a class="document-item" href="/entrevista-adesao/application-form-documents/${document.id}/file"
            target="_blank" rel="noopener">
             ${ICON_DOCUMENT}
             <span class="document-item-name">${escapeHtml(document.original_filename || "documento")}</span>
-            ${isMedicalReport ? `<span class="pill pill--gray">Laudo médico</span>` : ""}
-            ${isSignedInterview ? `<span class="pill pill--gray">Entrevista assinada</span>` : ""}
-            ${isProofOfResidence ? `<span class="pill pill--gray">Comprovante de residência</span>` : ""}
+            ${tag ? `<span class="pill pill--gray">${escapeHtml(tag)}</span>` : ""}
             ${meta ? `<span class="document-item-size">${escapeHtml(meta)}</span>` : ""}
         </a>
     `;

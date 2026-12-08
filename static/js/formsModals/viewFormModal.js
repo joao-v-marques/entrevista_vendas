@@ -15,6 +15,7 @@ import { createModalTabs } from "../utils/modalTabs.js";
 import { getStatusPillClass } from "../utils/statusPill.js";
 import { getDeclaredConditions } from "../utils/qualifyInterview.js";
 import { renderQualifyInterviewBody, renderInterviewObservations } from "../utils/qualifyInterviewView.js";
+import { getDocumentType } from "../utils/documentTypes.js";
 import {
     textOrDash,
     renderRows,
@@ -141,16 +142,12 @@ function renderDocumentItem(document, canOpenFiles) {
     const size = formatBytes(document.size_bytes);
     const uploadedAt = document.uploaded_at ? formatValue(document.uploaded_at, "datetime") : "";
     const meta = [size, uploadedAt].filter(Boolean).join(" · ");
-    const isMedicalReport = document.document_type === "laudo_medico";
-    const isSignedInterview = document.document_type === "entrevista_assinada";
-    const isProofOfResidence = document.document_type === "comprovante_residencia";
+    const { tag } = getDocumentType(document.document_type);
 
     const inner = `
         ${ICON_DOCUMENT}
         <span class="document-item-name">${escapeHtml(document.original_filename || "documento")}</span>
-        ${isMedicalReport ? `<span class="pill pill--gray">Laudo médico</span>` : ""}
-        ${isSignedInterview ? `<span class="pill pill--gray">Entrevista assinada</span>` : ""}
-        ${isProofOfResidence ? `<span class="pill pill--gray">Comprovante de residência</span>` : ""}
+        ${tag ? `<span class="pill pill--gray">${escapeHtml(tag)}</span>` : ""}
         ${meta ? `<span class="document-item-size">${escapeHtml(meta)}</span>` : ""}
     `;
 
