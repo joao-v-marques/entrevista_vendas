@@ -11,7 +11,7 @@ let allForms = [];
 
 // quem conclui o cadastro no backoffice — espelha o @role_required de
 // POST /application-forms/<id>/finalize. Financeiro e Entrevistas só visualizam e baixam.
-const ROLES_FINALIZE = ["administrator", "director", "sales_employee", "backoffice_employee", "audit_employee"];
+const ROLES_FINALIZE = ["administrator", "director", "sales_employee", "backoffice_employee"];
 
 // quem confirma a auditoria do cadastro — espelha o @role_required de
 // POST /application-forms/<id>/confirm-audit

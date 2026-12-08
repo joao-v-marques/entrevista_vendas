@@ -313,7 +313,7 @@ def close_negotiation(application_form_id):
 # POST para concluir o cadastro no Backoffice (status 5 -> 13. Aguardando Auditoria do Cadastro)
 @bp_application_form.route("/application-forms/<int:application_form_id>/finalize", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_employee", "backoffice_employee")
 def finalize_registration(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
