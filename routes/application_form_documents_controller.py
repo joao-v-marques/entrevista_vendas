@@ -71,12 +71,16 @@ def download_file(document_id):
 
         ApplicationFormService.check_access(document.application_form_id, request.user)
 
-        return send_file(
+        # o tipo sai da extensão gravada: registros antigos guardam o que o navegador informou no envio
+        response = send_file(
             absolute_path,
-            mimetype=document.content_type,
+            mimetype=ApplicationFormDocumentService.get_content_type(document.stored_path),
             as_attachment=request.args.get("download") == "true",
             download_name=document.original_filename,
         )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+
+        return response
     except ForbiddenError as e:
         return jsonify({
             "message": str(e)

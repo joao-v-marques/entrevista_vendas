@@ -26,6 +26,15 @@ MAX_TOTAL_SIZE_BYTES = 20 * 1024 * 1024
 PROOF_OF_RESIDENCE_MAX_AGE_MONTHS = 3
 PROOF_OF_RESIDENCE_DOCUMENT_TYPE = "comprovante_residencia"
 
+# o tipo do conteúdo sai da extensão já validada, nunca do que o navegador informou no envio:
+# os arquivos são abertos dentro da página, e um "text/html" informado seria executado nela
+CONTENT_TYPES = {
+    ".pdf": "application/pdf",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+}
+
 class ApplicationFormDocumentService:
     # GET de todos os documentos cadastrados no sistema
     def get_all():
@@ -231,7 +240,7 @@ class ApplicationFormDocumentService:
 
                 documents.append(ApplicationFormDocument(
                     original_filename=file.filename,
-                    content_type=file.mimetype,
+                    content_type=ApplicationFormDocumentService.get_content_type(final_filename),
                     stored_path=stored_path,
                     size_bytes=size_bytes,
                     uploaded_at=uploaded_at,
@@ -243,6 +252,12 @@ class ApplicationFormDocumentService:
             raise
 
         return documents, saved_paths
+
+    @staticmethod
+    def get_content_type(filename):
+        extension = os.path.splitext(filename or "")[1].lower()
+
+        return CONTENT_TYPES.get(extension, "application/octet-stream")
 
     # Nome seguro para gravar em disco. O secure_filename descarta caracteres não ASCII e pode
     # devolver um nome vazio ou sem extensão (ex.: "日本.pdf" -> "pdf"); nesses casos usa
