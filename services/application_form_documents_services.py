@@ -39,6 +39,8 @@ DOCUMENT_TYPES = {
     PROOF_OF_RESIDENCE_DOCUMENT_TYPE: {"extensions": ALLOWED_EXTENSIONS, "max_files": 1},
     SIGNED_INTERVIEW_DOCUMENT_TYPE: {"extensions": (".pdf",), "max_files": 1},
     MEDICAL_REPORT_DOCUMENT_TYPE: {"extensions": ALLOWED_EXTENSIONS, "max_files": None},
+    # anexos específicos de um cliente, que não se encaixam nos demais tipos
+    "outros": {"extensions": ALLOWED_EXTENSIONS, "max_files": None},
 }
 
 # o tipo do conteúdo sai da extensão já validada, nunca do que o navegador informou no envio:

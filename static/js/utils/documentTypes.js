@@ -39,6 +39,15 @@ export const DOCUMENT_TYPES = [
         multiple: true,
         required: false,
     },
+    {
+        value: "outros",
+        label: "Outros documentos",
+        tag: "Outros",
+        hint: "Anexos específicos deste cliente. Laudos e exames vão em Laudos médicos.",
+        extensions: [".pdf", ".jpg", ".jpeg", ".png"],
+        multiple: true,
+        required: false,
+    },
 ];
 
 // mesmo limite do backend (MAX_TOTAL_SIZE_BYTES), somando os arquivos de um envio
