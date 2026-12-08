@@ -183,11 +183,6 @@
   margin-bottom: 1.1rem;
 }
 
-.approval-status-meta {
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
 /* ---------- Reanálise solicitada (histórico exibido na análise da gerência) ---------- */
 .empty-section {
   font-size: 14px;

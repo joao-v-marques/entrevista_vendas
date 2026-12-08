@@ -375,22 +375,6 @@
 
 /* ---------- Documentos ---------- */
 
-.mgmt-document-group + .mgmt-document-group {
-  margin-top: 1.25rem;
-}
-
-.mgmt-document-group-title {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--color-text-muted);
-}
-
-.mgmt-document-group .documents-list {
-  margin-top: 0.5rem;
-}
-
 .document-item-name {
   flex: 1;
   min-width: 0;
