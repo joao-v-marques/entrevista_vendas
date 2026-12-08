@@ -136,7 +136,7 @@ class ApplicationFormInterviewModel:
                     qi.id AS qualify_interview_id,
                     EXISTS (
                         SELECT 1 FROM application_form_documents d
-                        WHERE d.application_form_id = af.id AND d.document_type = 'entrevista_assinada'
+                        WHERE d.application_form_id = af.id AND d.document_type = 'entrevista_assinada' AND d.deleted_at IS NULL
                     ) AS has_signed_document
                 FROM application_form_interviews ai
                 INNER JOIN application_forms af ON af.id = ai.application_form_id
