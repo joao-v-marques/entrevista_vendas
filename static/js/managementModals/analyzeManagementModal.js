@@ -1,7 +1,6 @@
 import { fetchWithAuth, getLoggedUser } from "../utils/apiHelper.js";
 import { populateManagementApproveTable } from "../management_approval.js";
 import { getFormSubmitButton, setSubmitLoading } from "../utils/submitLoading.js";
-import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
 import {
     escapeHtml,
@@ -34,6 +33,7 @@ import {
 } from "../utils/qualifyInterview.js";
 import { renderQualifyInterviewBody, renderInterviewObservations } from "../utils/qualifyInterviewView.js";
 import { getDocumentType } from "../utils/documentTypes.js";
+import { bindDocumentsHubModal, createDocumentsHub } from "../utils/documentsHub.js";
 
 const overlay = document.getElementById("analyzeManagementModalOverlay");
 const formIdLabel = document.getElementById("analyzeManagementModalFormId");
@@ -58,11 +58,24 @@ const panels = {
     documents: document.getElementById("managementDocumentsContent"),
 };
 
-const { setActiveTab, getActiveTab, setTabCount } = createModalTabs(tabList, modalBody);
+const tabs = createModalTabs(tabList, modalBody);
+const { setActiveTab, getActiveTab, setTabCount } = tabs;
+
+const documentsHub = createDocumentsHub({ container: panels.documents, onChanged: reloadFormDetails });
+const { leaveHub } = bindDocumentsHubModal({
+    hub: documentsHub,
+    overlay,
+    tabs,
+    closeButtons: [closeButton, cancelButton],
+    closeModal,
+});
 
 // cada abertura do modal ganha um número; a resposta do /details só é aplicada se ainda for da
 // abertura atual, senão uma ficha lenta aberta antes sobrescreveria a que está na tela
 let openRequestId = 0;
+// ficha aberta (como veio da tabela) e usuário logado, usados também na recarga depois de mexer nos documentos
+let currentApplicationForm = null;
+let userPromise = null;
 
 const RESPONSIBLE_FIELDS = [
     { label: "Nome", key: "name" },
@@ -478,48 +491,6 @@ function renderHistoryTab(details) {
 }
 
 /* ============================================================
-   Aba: Documentos
-   ============================================================ */
-
-function renderDocumentsTab(details) {
-    const documents = details.documents || [];
-    const formDocuments = documents.filter(document => !["laudo_medico", "entrevista_assinada"].includes(document.document_type));
-    const medicalReports = getMedicalReports(details);
-    const signedInterviewDocuments = getSignedInterviewDocuments(details);
-
-    const toolbar = documents.length > 0
-        ? `
-            <div class="mgmt-toolbar">
-                <span class="approval-status-meta">${documents.length} arquivo(s) anexado(s). Clique em um arquivo para abri-lo em outra aba.</span>
-                <div class="mgmt-toolbar-actions">
-                    <button type="button" class="btn btn--outline btn--sm" data-download="all-documents" data-form-id="${details.form.id}">
-                        ${ICON_DOWNLOAD} Baixar todos (.zip)
-                    </button>
-                </div>
-            </div>
-        `
-        : "";
-
-    const inner = `
-        ${toolbar}
-        <div class="mgmt-document-group">
-            <p class="mgmt-document-group-title">Documentos da adesão</p>
-            ${renderDocumentList(formDocuments, "Nenhum documento da adesão anexado.")}
-        </div>
-        <div class="mgmt-document-group">
-            <p class="mgmt-document-group-title">Entrevista assinada</p>
-            ${renderDocumentList(signedInterviewDocuments, "Nenhum documento assinado anexado.")}
-        </div>
-        <div class="mgmt-document-group">
-            <p class="mgmt-document-group-title">Laudos médicos (reanálises)</p>
-            ${renderDocumentList(medicalReports, "Nenhum laudo médico anexado.")}
-        </div>
-    `;
-
-    return renderSection("Documentos Anexados", inner);
-}
-
-/* ============================================================
    Abas: controle
    ============================================================ */
 
@@ -603,7 +574,7 @@ modalBody.addEventListener("click", (event) => {
    Carregamento e abertura
    ============================================================ */
 
-function renderAllTabs(details) {
+function renderAllTabs(details, user) {
     const { form, responsibles, qualify_interview: qualify } = details;
 
     panels.summary.innerHTML = renderSummaryTab(details);
@@ -611,7 +582,7 @@ function renderAllTabs(details) {
     panels.contract.innerHTML = renderContractTab(form);
     panels.interview.innerHTML = renderInterviewTab(details);
     panels.history.innerHTML = renderHistoryTab(details);
-    panels.documents.innerHTML = renderDocumentsTab(details);
+    documentsHub.render(details, user);
 
     setTabCount("interview", getDeclaredConditions(qualify).length, true);
     setTabCount("history", getManagementReanalyses(details).length);
@@ -634,6 +605,7 @@ function renderLoadError(applicationForm) {
     panels.contract.innerHTML = renderContractTab(applicationForm);
     panels.interview.innerHTML = message;
     panels.history.innerHTML = message;
+    documentsHub.reset();
     panels.documents.innerHTML = message;
 }
 
@@ -643,10 +615,10 @@ async function loadFormDetails(applicationForm, requestId) {
 
         if (!response.ok) throw new Error("Erro ao carregar o histórico da ficha");
 
-        const details = await response.json();
+        const [details, user] = await Promise.all([response.json(), userPromise]);
         if (requestId !== openRequestId) return;
 
-        renderAllTabs(details);
+        renderAllTabs(details, user);
     } catch (error) {
         console.error(error);
         if (requestId !== openRequestId) return;
@@ -655,11 +627,19 @@ async function loadFormDetails(applicationForm, requestId) {
     }
 }
 
+// recarrega a ficha aberta depois de uma alteração nos documentos, sem trocar de aba. O formulário de decisão
+// fica fora dos painéis redesenhados, então o que já foi preenchido nele é mantido
+async function reloadFormDetails() {
+    if (currentApplicationForm) await loadFormDetails(currentApplicationForm, openRequestId);
+}
+
 function closeModal() {
     overlay.hidden = true;
     syncBodyScrollLock();
     // invalida uma resposta ainda pendente da ficha que acabou de ser fechada
     openRequestId += 1;
+    currentApplicationForm = null;
+    documentsHub.reset();
 }
 
 // hoje não existe análise anterior para carregar no formulário, então ele sempre abre limpo
@@ -671,6 +651,8 @@ function resetApprovalSection() {
 export function openAnalyzeManagementModal(applicationForm) {
     openRequestId += 1;
     const requestId = openRequestId;
+    currentApplicationForm = applicationForm;
+    userPromise = getLoggedUser();
 
     formIdLabel.textContent = applicationForm.id;
     subtitleLabel.textContent = applicationForm.beneficiary_name || "";
@@ -678,13 +660,14 @@ export function openAnalyzeManagementModal(applicationForm) {
     resetApprovalSection();
     resetTabCounts();
     setActiveTab("summary");
+    documentsHub.reset();
     renderLoading();
     loadFormDetails(applicationForm, requestId);
 
     // preenche os campos ocultos que vão junto no envio pro backend
     applicationFormIdInput.value = applicationForm.id;
     managerIdInput.value = "";
-    getLoggedUser().then(user => {
+    userPromise.then(user => {
         if (requestId === openRequestId) managerIdInput.value = user?.id ?? "";
     });
 
@@ -695,7 +678,15 @@ export function openAnalyzeManagementModal(applicationForm) {
 // o formulário de decisão mora na aba Resumo. Se o envio partir de outra aba, os campos obrigatórios
 // estariam em um painel oculto e a validação nativa falharia sem mostrar nada; o click roda antes da
 // validação, então basta voltar para o Resumo aqui
-submitButton.addEventListener("click", () => {
+submitButton.addEventListener("click", (event) => {
+    // o envio fecha o modal: com arquivos escolhidos e não enviados, pergunta antes e volta para o Resumo
+    // sem enviar, para a decisão ser confirmada à vista
+    if (!documentsHub.canClose()) {
+        event.preventDefault();
+        leaveHub(() => setActiveTab("summary"));
+        return;
+    }
+
     if (getActiveTab() !== "summary") setActiveTab("summary");
 });
 
@@ -749,13 +740,6 @@ function submitForm() {
         }
     });
 }
-
-closeButton.addEventListener("click", closeModal);
-cancelButton.addEventListener("click", closeModal);
-bindOverlayDismiss(overlay, closeModal);
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !overlay.hidden) closeModal();
-});
 
 document.addEventListener("DOMContentLoaded", () => {
     submitForm();
