@@ -33,7 +33,12 @@ def download_all(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
 
-        zip_bytes, zip_filename = ApplicationFormDocumentService.build_documents_zip(application_form_id)
+        # o financeiro não vê os anexos da entrevista e da gerência, a mesma regra do /details da ficha
+        excluded_types = ()
+        if request.user.get("role_name", "").lower() == "finance_employee":
+            excluded_types = ("laudo_medico", "entrevista_assinada")
+
+        zip_bytes, zip_filename = ApplicationFormDocumentService.build_documents_zip(application_form_id, excluded_types)
 
         return send_file(
             io.BytesIO(zip_bytes),

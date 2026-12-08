@@ -38,9 +38,14 @@ class ApplicationFormDocumentService:
 
     # Monta um .zip em memória com todos os documentos anexados a um form.
     # Retorna (zip_bytes, zip_filename) para o controller enviar como download.
-    def build_documents_zip(application_form_id):
+    # - excluded_types: tipos que o usuário logado não pode ver e por isso ficam fora do arquivo
+    def build_documents_zip(application_form_id, excluded_types=()):
         try:
-            documents = ApplicationFormDocumentModel.get_by_application_form_id(application_form_id)
+            documents = [
+                document
+                for document in ApplicationFormDocumentModel.get_by_application_form_id(application_form_id)
+                if document.document_type not in excluded_types
+            ]
 
             if not documents:
                 raise NotFoundError("Nenhum documento anexado foi encontrado para este formulário")
