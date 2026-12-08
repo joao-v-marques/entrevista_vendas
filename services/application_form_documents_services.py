@@ -3,14 +3,17 @@ import os
 import re
 import zipfile
 import unicodedata
+from contextlib import contextmanager
 from datetime import datetime
 from werkzeug.utils import secure_filename
+from database.connect_db import get_db_connection
 from utils.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError
 
 from models.application_form_documents import ApplicationFormDocumentModel, ApplicationFormDocument
 from models.application_form_interviews import ApplicationFormInterviewModel
 from models.application_form_models import ApplicationFormModel
-from utils.validations import to_id
+from models.application_form_reanalysis_request import ApplicationFormReanalysisRequestModel
+from utils.validations import required_text, to_id
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UPLOAD_ROOT = os.path.join(PROJECT_ROOT, "upload_docs")
@@ -46,6 +49,9 @@ CONTENT_TYPES = {
     ".jpeg": "image/jpeg",
     ".png": "image/png",
 }
+
+MAX_FILENAME_SIZE = 150
+MAX_DELETION_REASON_SIZE = 300
 
 class ApplicationFormDocumentService:
     # GET de todos os documentos cadastrados no sistema
@@ -189,14 +195,16 @@ class ApplicationFormDocumentService:
     # - mês futuro é recusado, pois não existe comprovante de um mês que ainda não chegou;
     # - aceita o mês atual e os 2 anteriores (em dez/2026, aceita 10/2026, 11/2026 e 12/2026);
     # - mais antigo que isso é recusado.
+    # A janela conta a partir de reference_date (padrão: hoje). Ao reclassificar um arquivo já anexado,
+    # ela é a data do envio: o comprovante precisava valer quando chegou, não no dia da correção.
     @staticmethod
-    def validate_proof_of_residence_validity(value):
+    def validate_proof_of_residence_validity(value, reference_date=None):
         match = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", (value or "").strip())
 
         if not match:
             raise ValidationError("Informe o mês/ano de referência do comprovante de residência")
 
-        today = datetime.now()
+        today = reference_date or datetime.now()
         current_index = today.year * 12 + today.month - 1
         months_ago = current_index - (int(match.group(1)) * 12 + int(match.group(2)) - 1)
 
@@ -326,6 +334,75 @@ class ApplicationFormDocumentService:
             except OSError:
                 pass
 
+    # ---------- Gestão de documentos (aba Documentos em /fichas) ----------
+
+    # Abre a transação de uma alteração de documentos com a ficha travada, para que o status não mude no meio
+    # e duas pessoas não alterem os mesmos documentos ao mesmo tempo. Confirma no fim do bloco e desfaz em erro.
+    @staticmethod
+    @contextmanager
+    def _locked_form_transaction(application_form_id):
+        conn = None
+        cursor = None
+        try:
+            conn, cursor = get_db_connection()
+
+            application_form = ApplicationFormModel.lock_for_update(cursor, application_form_id)
+
+            if not application_form:
+                raise NotFoundError("Ficha não encontrada")
+
+            # 8/10/12. Negociação Encerrada. A ficha finalizada (6) continua aceitando documentos
+            if application_form["form_status_id"] in (8, 10, 12):
+                raise ConflictError("Não é possível alterar os documentos de fichas com negociação encerrada")
+
+            yield cursor
+
+            conn.commit()
+        except Exception:
+            if conn:
+                conn.rollback()
+            raise
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
+
+    # Busca um documento pelo id, inclusive excluído, para o controller conferir o acesso à ficha dele
+    @staticmethod
+    def get_by_id(document_id):
+        document = ApplicationFormDocumentModel.get_by_id(document_id)
+
+        if not document:
+            raise NotFoundError("Documento não encontrado")
+
+        return document
+
+    # GET dos documentos excluídos de uma ficha
+    @staticmethod
+    def get_deleted(application_form_id):
+        return ApplicationFormDocumentModel.get_deleted_by_application_form_id(application_form_id)
+
+    # relê o documento com a ficha já travada: outra pessoa pode tê-lo excluído desde que a tela foi carregada
+    @staticmethod
+    def _get_active_document(cursor, document_id):
+        document = ApplicationFormDocumentModel.get_by_id_with_cursor(cursor, document_id)
+
+        if not document:
+            raise NotFoundError("Documento não encontrado")
+
+        if document.deleted_at:
+            raise ConflictError("Este documento já foi excluído")
+
+        return document
+
+    @staticmethod
+    def _validate_document_type(document_type):
+        if document_type not in DOCUMENT_TYPES:
+            raise ValidationError("O tipo de documento informado é inválido")
+
+        return document_type
+
     # A extensão sozinha não garante nada: confere o começo do arquivo para barrar os renomeados.
     # O PDF aceita alguns bytes antes do cabeçalho, como fazem os próprios leitores.
     @staticmethod
@@ -373,36 +450,215 @@ class ApplicationFormDocumentService:
         if not interview or not interview.interview_reviewed_at:
             raise ConflictError("A entrevista desta ficha ainda não foi analisada")
 
-    # POST de um ou mais documentos anexados a um form
-    def create(application_form_id, files):
+    # Regras que dependem da ficha, aplicadas quando um documento passa a ser deste tipo
+    @staticmethod
+    def _validate_type_requirements(application_form_id, document_type, proof_of_residence_validity, reference_date=None):
+        if document_type == PROOF_OF_RESIDENCE_DOCUMENT_TYPE:
+            ApplicationFormDocumentService.validate_proof_of_residence_validity(proof_of_residence_validity, reference_date)
+
+        if document_type == SIGNED_INTERVIEW_DOCUMENT_TYPE:
+            ApplicationFormDocumentService.validate_interview_reviewed(application_form_id)
+
+    # Só o laudo médico tem vínculo com a reanálise, e ele é opcional. A reanálise precisa ser da
+    # própria ficha e da gerência: as do financeiro não recebem laudo.
+    @staticmethod
+    def _resolve_reanalysis_request_id(application_form_id, document_type, reanalysis_request_id):
+        if document_type != MEDICAL_REPORT_DOCUMENT_TYPE or not reanalysis_request_id:
+            return None
+
+        reanalysis_request_id = to_id(reanalysis_request_id, "reanálise")
+        reanalysis_requests = ApplicationFormReanalysisRequestModel.get_by_application_form_id(application_form_id)
+
+        if not any(
+            request.id == reanalysis_request_id and request.stage == "management"
+            for request in reanalysis_requests
+        ):
+            raise ValidationError("A reanálise informada não pertence a esta ficha")
+
+        return reanalysis_request_id
+
+    # Monta o novo nome exibido. A extensão é sempre a atual: ela diz como o arquivo é aberto
+    @staticmethod
+    def _build_display_name(new_name, current_filename):
+        extension = os.path.splitext(current_filename)[1]
+        name = str(new_name or "").strip()
+
+        if extension and name.lower().endswith(extension.lower()):
+            name = name[:-len(extension)]
+
+        name = required_text(name, "nome do documento", MAX_FILENAME_SIZE)
+
+        # caracteres que não podem existir em nome de arquivo no Windows e quebrariam o .zip
+        if re.search(r'[\\/:*?"<>|\x00-\x1f]', name):
+            raise ValidationError('O nome do documento não pode conter os caracteres \\ / : * ? " < > |')
+
+        return f"{name}{extension}"
+
+    # POST de um ou mais documentos, todos do mesmo tipo
+    @staticmethod
+    def create(application_form_id, files, uploaded_by, document_type="adesao", proof_of_residence_validity=None, reanalysis_request_id=None):
         saved_paths = []
         try:
             application_form_id = to_id(application_form_id, "formulário")
+            document_type = ApplicationFormDocumentService._validate_document_type(document_type)
 
             application_form = ApplicationFormModel.get_by_id(application_form_id)
 
             if not application_form:
                 raise NotFoundError("Ficha não encontrada")
 
-            valid_files = ApplicationFormDocumentService.validate_files(
-                files, max_total_size_bytes=MAX_TOTAL_SIZE_BYTES
-            )
+            valid_files = ApplicationFormDocumentService.validate_files_for_type(files, document_type)
 
             if not valid_files:
                 raise ValidationError("É necessário anexar ao menos um documento")
 
-            new_application_form_documents, saved_paths = ApplicationFormDocumentService.save_files(
-                application_form_id, application_form.beneficiary_name, valid_files
+            ApplicationFormDocumentService._validate_type_requirements(
+                application_form_id, document_type, proof_of_residence_validity
+            )
+            reanalysis_request_id = ApplicationFormDocumentService._resolve_reanalysis_request_id(
+                application_form_id, document_type, reanalysis_request_id
             )
 
-            created_application_form_documents = ApplicationFormDocumentModel.create(new_application_form_documents)
+            with ApplicationFormDocumentService._locked_form_transaction(application_form_id) as cursor:
+                documents, saved_paths = ApplicationFormDocumentService.save_files(
+                    application_form_id, application_form.beneficiary_name, valid_files,
+                    document_type=document_type, uploaded_by=uploaded_by,
+                )
 
-            return created_application_form_documents
+                for document in documents:
+                    document.reanalysis_request_id = reanalysis_request_id
+                    ApplicationFormDocumentModel.insert(cursor, document)
+
+            return documents
         except AppError:
             ApplicationFormDocumentService.delete_files(saved_paths)
             raise
         except Exception as e:
             ApplicationFormDocumentService.delete_files(saved_paths)
+            raise Exception(str(e))
+
+    # PUT do nome, do tipo e do vínculo com a reanálise. As exigências do tipo só são cobradas quando ele
+    # muda, para que renomear um comprovante antigo não peça o mês de referência de novo.
+    @staticmethod
+    def update(document_id, data, updated_by):
+        try:
+            data = data or {}
+            application_form_id = ApplicationFormDocumentService.get_by_id(document_id).application_form_id
+            document_type = ApplicationFormDocumentService._validate_document_type(data.get("document_type"))
+
+            with ApplicationFormDocumentService._locked_form_transaction(application_form_id) as cursor:
+                document = ApplicationFormDocumentService._get_active_document(cursor, document_id)
+
+                original_filename = ApplicationFormDocumentService._build_display_name(
+                    data.get("original_filename"), document.original_filename
+                )
+
+                if document_type != document.document_type:
+                    extension = os.path.splitext(document.stored_path)[1].lower()
+                    allowed_extensions = DOCUMENT_TYPES[document_type]["extensions"]
+
+                    if extension not in allowed_extensions:
+                        raise ValidationError(f"Este tipo de documento aceita apenas arquivos {', '.join(allowed_extensions)}")
+
+                    ApplicationFormDocumentService._validate_type_requirements(
+                        application_form_id, document_type, data.get("proof_of_residence_validity"),
+                        reference_date=document.uploaded_at,
+                    )
+
+                reanalysis_request_id = ApplicationFormDocumentService._resolve_reanalysis_request_id(
+                    application_form_id, document_type, data.get("reanalysis_request_id")
+                )
+
+                ApplicationFormDocumentModel.update_with_cursor(
+                    cursor, document_id, original_filename, document_type, reanalysis_request_id, updated_by
+                )
+
+            return ApplicationFormDocumentModel.get_by_id(document_id)
+        except AppError:
+            raise
+        except Exception as e:
+            raise Exception(str(e))
+
+    # Troca o arquivo de um documento: o novo entra com o mesmo tipo e vínculo, e o antigo vai para os
+    # excluídos, de onde pode ser restaurado. As duas coisas acontecem na mesma transação.
+    @staticmethod
+    def replace(document_id, files, replaced_by, proof_of_residence_validity=None):
+        saved_paths = []
+        try:
+            current_document = ApplicationFormDocumentService.get_by_id(document_id)
+            application_form_id = current_document.application_form_id
+            application_form = ApplicationFormModel.get_by_id(application_form_id)
+
+            with ApplicationFormDocumentService._locked_form_transaction(application_form_id) as cursor:
+                # o tipo é lido com a ficha travada: ele decide quais regras valem para o arquivo novo
+                document = ApplicationFormDocumentService._get_active_document(cursor, document_id)
+                document_type = ApplicationFormDocumentService._validate_document_type(document.document_type)
+
+                valid_files = ApplicationFormDocumentService.validate_files_for_type(files, document_type)
+
+                if len(valid_files) != 1:
+                    raise ValidationError("Envie um único arquivo para substituir o documento")
+
+                ApplicationFormDocumentService._validate_type_requirements(
+                    application_form_id, document_type, proof_of_residence_validity
+                )
+
+                new_documents, saved_paths = ApplicationFormDocumentService.save_files(
+                    application_form_id, application_form.beneficiary_name, valid_files,
+                    document_type=document_type, uploaded_by=replaced_by,
+                )
+
+                new_document = new_documents[0]
+                new_document.reanalysis_request_id = document.reanalysis_request_id
+                ApplicationFormDocumentModel.insert(cursor, new_document)
+
+                ApplicationFormDocumentModel.soft_delete_with_cursor(
+                    cursor, document_id, replaced_by, f'Substituído por "{new_document.original_filename}"'
+                )
+
+            return new_document
+        except AppError:
+            ApplicationFormDocumentService.delete_files(saved_paths)
+            raise
+        except Exception as e:
+            ApplicationFormDocumentService.delete_files(saved_paths)
+            raise Exception(str(e))
+
+    # Exclusão reversível: o documento sai das listas e do .zip, mas o registro e o arquivo continuam guardados
+    @staticmethod
+    def delete(document_id, deletion_reason, deleted_by):
+        try:
+            application_form_id = ApplicationFormDocumentService.get_by_id(document_id).application_form_id
+            deletion_reason = required_text(deletion_reason, "motivo da exclusão", MAX_DELETION_REASON_SIZE)
+
+            with ApplicationFormDocumentService._locked_form_transaction(application_form_id) as cursor:
+                ApplicationFormDocumentService._get_active_document(cursor, document_id)
+                ApplicationFormDocumentModel.soft_delete_with_cursor(cursor, document_id, deleted_by, deletion_reason)
+
+            return True
+        except AppError:
+            raise
+        except Exception as e:
+            raise Exception(str(e))
+
+    # Desfaz a exclusão: o documento volta para a lista com o mesmo tipo e vínculo
+    @staticmethod
+    def restore(document_id, restored_by):
+        try:
+            application_form_id = ApplicationFormDocumentService.get_by_id(document_id).application_form_id
+
+            with ApplicationFormDocumentService._locked_form_transaction(application_form_id) as cursor:
+                document = ApplicationFormDocumentModel.get_by_id_with_cursor(cursor, document_id)
+
+                if not document.deleted_at:
+                    raise ConflictError("Este documento já foi restaurado")
+
+                ApplicationFormDocumentModel.restore_with_cursor(cursor, document_id, restored_by)
+
+            return ApplicationFormDocumentModel.get_by_id(document_id)
+        except AppError:
+            raise
+        except Exception as e:
             raise Exception(str(e))
 
     # monta o nome da subpasta: nome_do_beneficiario_id_do_form_uploaded_at
