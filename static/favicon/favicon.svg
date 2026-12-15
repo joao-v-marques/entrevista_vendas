@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Balão de fala (a entrevista): canto inferior esquerdo vivo -->
+  <path d="M7 0h18a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H0V7a7 7 0 0 1 7-7z" fill="#1a7a3c"/>
+  <!-- Pulso que termina em check: a entrevista de saúde levando à adesão aprovada -->
+  <path d="M5 18h4.6l2.8-7 3.8 12 10.6-14.6" fill="none" stroke="#b1d34b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
