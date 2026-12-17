@@ -474,9 +474,14 @@ form.addEventListener("submit", async (event) => {
         payload.append("proof_of_residence", proofOfResidence);
         payload.append("proof_of_residence_validity", proofOfResidenceValidity);
 
-        await postForm("/entrevista-adesao/application-forms/complete", payload);
+        const created = await postForm("/entrevista-adesao/application-forms/complete", payload);
 
-        notyf.success("Ficha cadastrada com sucesso");
+        // algumas opções de carência pulam as aprovações e vão direto para o status 5
+        if (String(created?.form?.form_status_id) === "5") {
+            notyf.success("Ficha cadastrada e enviada direto para cadastro no Backoffice");
+        } else {
+            notyf.success("Ficha cadastrada com sucesso");
+        }
         resetNewForm();
         // libera o botão antes da pergunta, já que o envio terminou
         setSubmitting(false);
