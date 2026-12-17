@@ -447,6 +447,16 @@
                                 </select>
                             </div>
 
+                            <!-- Troca de Plano: marcado, a troca é para um novo contrato e pede o documento do contratante -->
+                            <div class="form-group" id="edit_is_new_contract_group" hidden>
+                                <span class="form-label">Contrato de destino</span>
+                                <label class="toggle-check" for="edit_is_new_contract">
+                                    <input id="edit_is_new_contract" type="checkbox" name="is_new_contract" value="true" aria-describedby="edit_is_new_contract_hint">
+                                    <span>É novo contrato?</span>
+                                </label>
+                                <span class="edit-form-hint" id="edit_is_new_contract_hint">Deixe desmarcado se a troca for para um contrato existente.</span>
+                            </div>
+
                             <div class="form-group" id="edit_previous_plan_group" hidden>
                                 <label for="edit_previous_plan" class="form-label required">Plano anterior</label>
                                 <input id="edit_previous_plan" class="input" name="previous_plan" type="text" placeholder="00/0000" inputmode="numeric" maxlength="7" pattern="\d{2}\/\d{4}" title="Informe o plano anterior no formato 00/0000" required>

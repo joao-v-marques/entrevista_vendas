@@ -2234,6 +2234,49 @@
   color: var(--color-text-muted);
 }
 
+/* "É novo contrato?" (Troca de Plano): checkbox com a mesma caixa de um input, ao lado do Tipo de inclusão.
+   Mesmo componente do cadastro (new_form.css), repetido aqui porque esta página não carrega aquele CSS. */
+#editFormModalOverlay .toggle-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 9px 13px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: normal; /* mesma altura do .input/.select ao lado */
+  color: var(--color-text);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+
+#editFormModalOverlay .toggle-check:hover {
+  border-color: var(--green-400);
+}
+
+#editFormModalOverlay .toggle-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--green-600);
+  cursor: pointer;
+}
+
+#editFormModalOverlay .toggle-check:has(input:focus-visible) {
+  border-color: var(--green-500);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+#editFormModalOverlay .toggle-check:has(input:checked) {
+  border-color: var(--green-500);
+  background: var(--green-50);
+  color: var(--green-700);
+}
+
 /* bloco de desconto dentro de "Plano e inclusão" */
 .edit-form-subsection {
   grid-column: 1 / -1;

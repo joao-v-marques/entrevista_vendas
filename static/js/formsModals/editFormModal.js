@@ -33,6 +33,8 @@ const isDiscountSelect = field("is_discount");
 const isPortabilitySelect = field("is_portability");
 // sem name: não vai no payload, só decide se o campo visível é o CNPJ ou o CAEPF
 const documentTypeSelect = document.getElementById("edit_document_type");
+// Troca de Plano para novo contrato: segue as regras do Novo Contrato
+const isNewContractCheckbox = field("is_new_contract");
 
 // estado da edição aberta
 let currentFormId = null;
@@ -183,20 +185,25 @@ function setRequired(input, required) {
     input.closest(".form-group").querySelector(".form-label")?.classList.toggle("required", required);
 }
 
+// "Novo Contrato" ou "Troca de Plano" para um novo contrato: os dois pedem o documento do contratante
+function isNewContractFlow() {
+    return inclusionTypeSelect.value === "Novo Contrato"
+        || (inclusionTypeSelect.value === "Troca de Plano" && isNewContractCheckbox.checked);
+}
+
 function applyInclusionTypeRules() {
     const type = inclusionTypeSelect.value;
-    const isNewContract = type === "Novo Contrato";
     const isPlanChange = type === "Troca de Plano";
     const isExisting = type === "Existente";
 
-    setGroupVisible("edit_document_type_group", isNewContract);
-    applyDocumentTypeRules();
+    // o checkbox só existe em Troca de Plano; fora dela fica desmarcado e fora do payload
+    document.getElementById("edit_is_new_contract_group").hidden = !isPlanChange;
+    isNewContractCheckbox.disabled = !isPlanChange;
+    if (!isPlanChange) isNewContractCheckbox.checked = false;
+
     setGroupVisible("edit_previous_plan_group", isPlanChange);
     setGroupVisible("edit_previous_plan_cancellation_date_group", isPlanChange);
-
-    // Mod./Prop.: some em Novo Contrato e é opcional em Troca de Plano
-    setGroupVisible("edit_model_proposal_group", !isNewContract);
-    setRequired(field("model_proposal"), !isPlanChange && !isNewContract);
+    applyNewContractRules();
 
     // Existente não possui desconto: trava em NÃO (o valor é forçado no payload)
     if (isExisting) isDiscountSelect.value = "false";
@@ -208,9 +215,21 @@ function applyInclusionTypeRules() {
     responsiblesContainer.querySelectorAll(".edit-responsible").forEach(applyExistingRuleToResponsible);
 }
 
-// Novo Contrato pede CNPJ ou CAEPF, nunca os dois: só o escolhido fica visível (e é enviado)
+// campos que dependem de ser novo contrato (Novo Contrato ou Troca de Plano marcada)
+function applyNewContractRules() {
+    const isNewContract = isNewContractFlow();
+
+    setGroupVisible("edit_document_type_group", isNewContract);
+    applyDocumentTypeRules();
+
+    // Mod./Prop.: some em novo contrato e é opcional em Troca de Plano
+    setGroupVisible("edit_model_proposal_group", !isNewContract);
+    setRequired(field("model_proposal"), inclusionTypeSelect.value === "Existente");
+}
+
+// novo contrato pede CNPJ ou CAEPF, nunca os dois: só o escolhido fica visível (e é enviado)
 function applyDocumentTypeRules() {
-    const isNewContract = inclusionTypeSelect.value === "Novo Contrato";
+    const isNewContract = isNewContractFlow();
 
     setGroupVisible("edit_cnpj_group", isNewContract && documentTypeSelect.value === "CNPJ");
     setGroupVisible("edit_caepf_group", isNewContract && documentTypeSelect.value === "CAEPF");
@@ -241,6 +260,7 @@ function applyBeneficiaryTypeRules() {
 
 inclusionTypeSelect.addEventListener("change", applyInclusionTypeRules);
 documentTypeSelect.addEventListener("change", applyDocumentTypeRules);
+isNewContractCheckbox.addEventListener("change", applyNewContractRules);
 isDiscountSelect.addEventListener("change", applyDiscountRules);
 isPortabilitySelect.addEventListener("change", applyPortabilityRules);
 
@@ -327,6 +347,7 @@ function fillForm(applicationForm, responsibles) {
     // primeiro os campos que controlam a visibilidade, depois as regras e só então os
     // dependentes, senão as regras limpariam os valores recém-preenchidos
     inclusionTypeSelect.value = applicationForm.inclusion_type || "Existente";
+    isNewContractCheckbox.checked = Boolean(applicationForm.is_new_contract);
     documentTypeSelect.value = applicationForm.caepf ? "CAEPF" : "CNPJ";
     isDiscountSelect.value = toBoolValue(applicationForm.is_discount);
     isPortabilitySelect.value = toBoolValue(applicationForm.is_portability);
