@@ -161,8 +161,12 @@ class ApplicationFormService:
         cnpj = form_data.get("cnpj") or None
         caepf = form_data.get("caepf") or None
 
-        # Novo Contrato aceita no máximo um documento do contratante: CNPJ ou CAEPF (o CNPJ é opcional)
-        if form_data.get("inclusion_type") == "Novo Contrato":
+        # Troca de Plano pode ser para um contrato existente ou para um novo contrato; a marcação só vale nela
+        is_new_contract = form_data.get("inclusion_type") == "Troca de Plano" and to_bool(form_data.get("is_new_contract"))
+
+        # Novo Contrato (ou Troca de Plano para novo contrato) aceita no máximo um documento do
+        # contratante: CNPJ ou CAEPF (o CNPJ é opcional)
+        if form_data.get("inclusion_type") == "Novo Contrato" or is_new_contract:
             if cnpj and caepf:
                 raise ValidationError("Informe apenas o CNPJ ou o CAEPF, não os dois")
         else:
@@ -172,6 +176,7 @@ class ApplicationFormService:
             "inclusion_type": form_data.get("inclusion_type"),
             "cnpj": cnpj,
             "caepf": caepf,
+            "is_new_contract": is_new_contract,
             "previous_plan": form_data.get("previous_plan"),
             "previous_plan_cancellation_date": form_data.get("previous_plan_cancellation_date") or None,
             "inclusion_date": form_data.get("inclusion_date"),
