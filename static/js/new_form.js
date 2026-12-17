@@ -267,7 +267,7 @@ let activeDependentPrefill = null;
 
 function buildDependentPrefill(applicationFormData, responsaveisInclusao) {
     const prefillFields = [
-        "inclusion_type", "previous_plan", "previous_plan_cancellation_date", "cnpj", "caepf",
+        "inclusion_type", "is_new_contract", "previous_plan", "previous_plan_cancellation_date", "cnpj", "caepf",
         "inclusion_date", "contract_type", "model_proposal", "plan_type", "expiration_month",
         "is_pa_digital", "is_aeromedic", "is_discount", "discount_percentage", "discount_observation",
         "billing_email", "is_portability", "portability_accepted", "portability_accepted_date",
@@ -297,6 +297,12 @@ function applyDependentPrefill(data) {
 
     // 1. tipo de inclusão (roda todos os toggles ligados a ele, inclusive a trava de desconto)
     setSelectAndNotify(tipoInclusaoSelect, data.inclusion_type);
+
+    // 1.1 Troca de Plano para novo contrato (o checkbox só fica habilitado em Troca de Plano)
+    if (!novoContratoTrocaCheckbox.disabled && data.is_new_contract === "true") {
+        novoContratoTrocaCheckbox.checked = true;
+        novoContratoTrocaCheckbox.dispatchEvent(new Event("change"));
+    }
 
     // 2. documento do contratante: CNPJ ou CAEPF
     setSelectAndNotify(documentoContratanteSelect, data.caepf ? "CAEPF" : "CNPJ");

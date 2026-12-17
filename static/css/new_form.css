@@ -380,6 +380,72 @@ body {
   accent-color: var(--green-600);
 }
 
+/* ---------- Checkbox com a mesma altura de um input ----------
+   Fica na grade ao lado de um select (ex.: "É novo contrato?" ao lado do Tipo de inclusão),
+   por isso imita a caixa do .input; marcado, ganha o verde dos cards de carência. */
+.toggle-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 9px 13px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: normal; /* mesma altura do .input/.select ao lado */
+  color: var(--color-text);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+
+.toggle-check:hover {
+  border-color: var(--green-400);
+}
+
+.toggle-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--green-600);
+  cursor: pointer;
+}
+
+.toggle-check:has(input:focus-visible) {
+  border-color: var(--green-500);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.toggle-check:has(input:checked) {
+  border-color: var(--green-500);
+  background: var(--green-50);
+  color: var(--green-700);
+}
+
+/* Campo que acabou de aparecer por causa de uma escolha do usuário */
+.form-group.is-revealing {
+  animation: form-group-reveal 0.22s ease-out;
+}
+
+@keyframes form-group-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-group.is-revealing {
+    animation: none;
+  }
+}
+
 /* ---------- Opções de carência ---------- */
 .option-card-group {
   display: grid;

@@ -318,6 +318,17 @@
                                 </select>
                             </div>
 
+                            <!-- Destino da troca: só aparece em Troca de Plano. Marcado, a troca é para um novo contrato e
+                                 pede o documento do contratante (CNPJ ou CAEPF); desmarcado, é para um contrato existente -->
+                            <div class="form-group" id="novo_contrato_troca_group" hidden>
+                                <span class="form-label" id="novo_contrato_troca_label">Contrato de destino</span>
+                                <label class="toggle-check" for="novo_contrato_troca">
+                                    <input id="novo_contrato_troca" type="checkbox" name="is_new_contract" value="true" aria-describedby="novo_contrato_troca_hint" disabled>
+                                    <span class="toggle-check-text">É novo contrato?</span>
+                                </label>
+                                <span id="novo_contrato_troca_hint" class="form-hint">Deixe desmarcado se a troca for para um contrato existente.</span>
+                            </div>
+
                             <!-- Campo de plano anterior: só aparece se Tipo de inclusão for Troca de Plano -->
                             <div class="form-group" id="plano_anterior_group" hidden>
                                 <label for="plano_anterior" class="form-label">Plano anterior</label>
@@ -370,7 +381,7 @@
                                 </select>
                             </div>
 
-                            <!-- Modelo/Proposta. Não é obrigatório quando o Tipo de Inclusão for Troca de Plano e some quando for Novo Contrato -->
+                            <!-- Modelo/Proposta. Não é obrigatório quando o Tipo de Inclusão for Troca de Plano e some quando for Novo Contrato (ou Troca de Plano para novo contrato) -->
                             <div class="form-group" id="modelo_proposta_group">
                                 <label for="modelo_proposta" class="form-label">Mod./Prop.</label>
                                 <input id="modelo_proposta" class="input" name="model_proposal" type="text" placeholder="00/0000" inputmode="numeric" maxlength="7" pattern="\d{2}\/\d{4}" title="Informe o modelo/proposta no formato 00/0000" required>

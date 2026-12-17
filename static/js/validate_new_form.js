@@ -42,8 +42,49 @@ form.addEventListener(
     true // captura, pois o evento "invalid" não borbulha
 );
 
-// ! ========== Validação: CNPJ ou CAEPF só aparecem para "Novo Contrato", nunca os dois juntos ==========
+// Mostra um grupo que estava oculto com uma entrada curta, para o usuário notar o que apareceu
+// por causa da escolha que acabou de fazer (o CSS desliga a animação em prefers-reduced-motion)
+function revealGroup(group, visible) {
+    const wasHidden = group.hidden;
+    group.hidden = !visible;
+
+    if (visible && wasHidden) {
+        group.classList.remove("is-revealing");
+        void group.offsetWidth; // reinicia a animação se o grupo reaparecer em seguida
+        group.classList.add("is-revealing");
+    }
+}
+
+// ! ========== Troca de Plano: destino em contrato existente ou em novo contrato ==========
+// Marcado, a Troca de Plano segue as regras do "Novo Contrato" (documento do contratante, Mod./Prop. oculto)
+// e mantém o plano anterior e a data de cancelamento. Este bloco vem antes dos demais toggles
+// do tipo de inclusão porque eles leem o estado do checkbox já atualizado.
 const tipoInclusaoSelect = document.getElementById("tipo_inclusao");
+const novoContratoTrocaGroup = document.getElementById("novo_contrato_troca_group");
+const novoContratoTrocaCheckbox = document.getElementById("novo_contrato_troca");
+
+function toggleNovoContratoTrocaField() {
+    const isTrocaDePlano = tipoInclusaoSelect.value === "Troca de Plano";
+
+    revealGroup(novoContratoTrocaGroup, isTrocaDePlano);
+    // checkbox desabilitado não entra no FormData; desmarcado também não, e o backend entende como FALSE
+    novoContratoTrocaCheckbox.disabled = !isTrocaDePlano;
+
+    if (!isTrocaDePlano) {
+        novoContratoTrocaCheckbox.checked = false;
+    }
+}
+
+// "Novo Contrato" ou "Troca de Plano" para um novo contrato: os dois pedem o documento do contratante
+function isFluxoNovoContrato() {
+    return tipoInclusaoSelect.value === "Novo Contrato"
+        || (tipoInclusaoSelect.value === "Troca de Plano" && novoContratoTrocaCheckbox.checked);
+}
+
+tipoInclusaoSelect.addEventListener("change", toggleNovoContratoTrocaField);
+toggleNovoContratoTrocaField();
+
+// ! ========== Validação: CNPJ ou CAEPF só aparecem para novo contrato, nunca os dois juntos ==========
 const documentoContratanteGroup = document.getElementById("documento_contratante_group");
 const documentoContratanteSelect = document.getElementById("documento_contratante");
 const cnpjGroup = document.getElementById("cnpj_empresa_group");
@@ -52,9 +93,9 @@ const caepfGroup = document.getElementById("caepf_group");
 const caepfInput = document.getElementById("caepf");
 
 function toggleDocumentoContratanteFields() {
-    const isNovoContrato = tipoInclusaoSelect.value === "Novo Contrato";
+    const isNovoContrato = isFluxoNovoContrato();
 
-    documentoContratanteGroup.hidden = !isNovoContrato;
+    revealGroup(documentoContratanteGroup, isNovoContrato);
     if (!isNovoContrato) {
         documentoContratanteSelect.value = "CNPJ";
     }
@@ -62,8 +103,8 @@ function toggleDocumentoContratanteFields() {
     const usaCnpj = isNovoContrato && documentoContratanteSelect.value === "CNPJ";
     const usaCaepf = isNovoContrato && documentoContratanteSelect.value === "CAEPF";
 
-    cnpjGroup.hidden = !usaCnpj;
-    caepfGroup.hidden = !usaCaepf;
+    revealGroup(cnpjGroup, usaCnpj);
+    revealGroup(caepfGroup, usaCaepf);
     // campo desabilitado não é incluído no FormData, então não é enviado ao backend
     cnpjInput.disabled = !usaCnpj;
     caepfInput.disabled = !usaCaepf;
@@ -77,6 +118,7 @@ function toggleDocumentoContratanteFields() {
 }
 
 tipoInclusaoSelect.addEventListener("change", toggleDocumentoContratanteFields);
+novoContratoTrocaCheckbox.addEventListener("change", toggleDocumentoContratanteFields);
 documentoContratanteSelect.addEventListener("change", toggleDocumentoContratanteFields);
 toggleDocumentoContratanteFields();
 
@@ -154,12 +196,13 @@ modeloPropostaInput.addEventListener("input", () => {
     modeloPropostaInput.value = maskPlanoAnterior(digits);
 });
 
-// ! ========== Validação: Mod./Prop. opcional para "Troca de Plano" e oculto para "Novo Contrato" ==========
+// ! ========== Validação: Mod./Prop. opcional para "Troca de Plano" e oculto para novo contrato ==========
+// (inclusive na Troca de Plano para novo contrato, que ainda não tem modelo/proposta)
 const modeloPropostaGroup = document.getElementById("modelo_proposta_group");
 
 function toggleModeloPropostaField() {
     const isTrocaDePlano = tipoInclusaoSelect.value === "Troca de Plano";
-    const isNovoContrato = tipoInclusaoSelect.value === "Novo Contrato";
+    const isNovoContrato = isFluxoNovoContrato();
 
     modeloPropostaGroup.hidden = isNovoContrato;
     // campo desabilitado não é incluído no FormData, então não é enviado ao backend
@@ -172,6 +215,7 @@ function toggleModeloPropostaField() {
 }
 
 tipoInclusaoSelect.addEventListener("change", toggleModeloPropostaField);
+novoContratoTrocaCheckbox.addEventListener("change", toggleModeloPropostaField);
 toggleModeloPropostaField();
 
 // ! ========== Máscara: Fone / Celular no padrão (00) 00000-0000, sem permitir mais ou menos dígitos ==========
