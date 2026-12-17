@@ -1,5 +1,5 @@
 ## 1
-Aguardando aprovação financeira	O formulário foi enviado e está em análise pelo setor financeiro, que avalia a viabilidade financeira do cadastro antes de prosseguir para as próximas etapas.
+Aguardando aprovação financeira	O formulário foi enviado e está em análise pelo setor financeiro, que avalia a viabilidade financeira do cadastro antes de prosseguir para as próximas etapas. Fichas lançadas com as opções de carência 3, 5, 6 ou 8 (seção 5) não passam por aqui: vão direto para o status 5.
 
 ## 2
 Aguardando Agendamento de Entrevista	A aprovação financeira foi concluída e o cadastro aguarda a marcação de uma data/horário para a entrevista com o titular ou dependente. 
@@ -11,7 +11,7 @@ Aguardando Aprovação da Entrevista	A entrevista já foi realizada e o resultad
 Aguardando Aprovação da Gerência	O formulário foi aprovado nas etapas anteriores e aguarda a validação final da gerência responsável. Recebe os formulários com preexistências e os de beneficiários que recusaram perícia ou exames.
 
 ## 5
-Aguardando Cadastro no Backoffice	O formulário foi aprovado pela gerência, ou dispensado dessa etapa por não ter preexistências, e está na fila para efetivação do cadastro definitivo pela equipe de Backoffice.
+Aguardando Cadastro no Backoffice	O formulário foi aprovado pela gerência, ou dispensado dessa etapa por não ter preexistências, ou lançado direto aqui pelas opções de carência 3, 5, 6 ou 8 (sem aprovação financeira, entrevista qualificada e gerência), e está na fila para efetivação do cadastro definitivo pela equipe de Backoffice.
 
 ## 6
 Finalizado	O processo foi concluído com sucesso: o cadastro foi efetivado, a auditoria foi confirmada e não há mais pendências.
