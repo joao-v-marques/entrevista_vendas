@@ -16,6 +16,16 @@ from services.application_form_documents_services import (
 from utils.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError
 from utils.validations import to_id, to_bool, to_number
 
+# Opções de carência (seção 5) que dispensam a aprovação financeira, a entrevista qualificada e a
+# aprovação da gerência: a ficha é lançada direto no status 5 (Aguardando Cadastro no Backoffice).
+# Os textos precisam casar com o value dos radios grace_option do new_form.html
+GRACE_OPTIONS_SKIP_TO_BACKOFFICE = (
+    "Incluir s/carências conforme regra de port. - RN 438/2018",
+    "Incluir Sem Carências, Criança nasceu pela Unimed",
+    "Incluir sem carências, beneficiário inscrito dentro dos 30 dias de contratação.",
+    "Incluir conforme regra de RN, titular com mais de 180 dias de plano",
+)
+
 class ApplicationFormService:
     # GET de todos cadastrados no sistema, opcionalmente filtrados pelo colaborador
     def get_all(consultant_id=None, financial_reviewer_id=None):
@@ -257,6 +267,11 @@ class ApplicationFormService:
             form_status_id = form_data.get("form_status_id")
             if form_status_id != "1":
                 raise ValidationError("O status do formulário está incorreto. Entre em contato com o suporte.")
+
+            # o front sempre envia o status 1; algumas opções de carência pulam direto para o backoffice (5).
+            # A regra vale só no lançamento: editar a opção depois não mexe no status
+            if form_data.get("grace_option") in GRACE_OPTIONS_SKIP_TO_BACKOFFICE:
+                form_status_id = "5"
 
             new_application_form = ApplicationForm(
                 beneficiary_type=form_data.get("beneficiary_type"),
