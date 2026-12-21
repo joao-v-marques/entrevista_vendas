@@ -27,6 +27,7 @@ from routes.roles_controller import bp_roles
 from routes.qualify_interview_controller import bp_qualify_interview
 from routes.application_form_withdrawals_controller import bp_application_form_withdrawals
 from routes.withdrawal_reasons_controller import bp_withdrawal_reasons
+from routes.application_form_audit_returns_controller import bp_application_form_audit_returns
 from routes.audit_return_reasons_controller import bp_audit_return_reasons
 
 prefix = "/entrevista-adesao"
@@ -66,4 +67,5 @@ def config_bps(app):
     app.register_blueprint(bp_qualify_interview, url_prefix=prefix)
     app.register_blueprint(bp_application_form_withdrawals, url_prefix=prefix)
     app.register_blueprint(bp_withdrawal_reasons, url_prefix=prefix)
+    app.register_blueprint(bp_application_form_audit_returns, url_prefix=prefix)
     app.register_blueprint(bp_audit_return_reasons, url_prefix=prefix)
