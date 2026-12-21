@@ -2,6 +2,7 @@ import { initUsersSection } from "./configsSections/usersSection.js";
 import { initSectorsSection } from "./configsSections/sectorsSection.js";
 import { initRolesSection } from "./configsSections/rolesSection.js";
 import { initWithdrawalReasonsSection } from "./configsSections/withdrawalReasonsSection.js";
+import { initAuditReturnReasonsSection } from "./configsSections/auditReturnReasonsSection.js";
 
 // Cada seção da página registra aqui o seu inicializador. A chave é o data-section
 // usado tanto no botão da sidebar quanto no painel correspondente.
@@ -10,6 +11,7 @@ const SECTION_INITIALIZERS = {
     setores: initSectorsSection,
     cargos: initRolesSection,
     "motivos-desistencia": initWithdrawalReasonsSection,
+    "motivos-devolucao": initAuditReturnReasonsSection,
 };
 
 document.addEventListener("DOMContentLoaded", () => {

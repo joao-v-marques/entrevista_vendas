@@ -243,6 +243,12 @@
                                     Motivos de desistência
                                 </button>
                             </li>
+                            <li>
+                                <button type="button" class="configs-nav-link" data-section="motivos-devolucao">
+                                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.5 3L2.5 6l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 6h6.7a3.5 3.5 0 0 1 0 7H7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    Motivos de devolução
+                                </button>
+                            </li>
                         </ul>
                     </nav>
                 </aside>
@@ -473,6 +479,60 @@
                                         </tr>
                                     </thead>
                                     <tbody id="tbodyReasons">
+                                        <tr class="forms-empty-row"><td colspan="3">Carregando motivos...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ===== SEÇÃO: MOTIVOS DE DEVOLUÇÃO ===== -->
+                    <section class="configs-section" data-section="motivos-devolucao" hidden>
+                        <div class="form-card">
+                            <div class="form-card-header configs-card-header">
+                                <div class="users-header-text">
+                                    <h2 class="form-card-title">Motivos de devolução</h2>
+                                    <p class="form-card-description">
+                                        Categorias das pendências que a auditoria aponta ao devolver uma ficha para correção. Motivos desativados saem da lista, mas continuam no histórico.
+                                        <span class="users-count" id="auditReasonsCount"></span>
+                                    </p>
+                                </div>
+                                <div class="users-header-actions">
+                                    <button type="button" class="btn btn--primary" id="btnOpenCreateAuditReason">
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                        Novo motivo
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Filtros -->
+                            <div class="forms-filters">
+                                <div class="forms-filter-field forms-filter-field--grow">
+                                    <label for="filterAuditReasonName">Buscar</label>
+                                    <input type="text" id="filterAuditReasonName" class="input" placeholder="Buscar pelo nome do motivo..." autocomplete="off" />
+                                </div>
+                                <div class="forms-filter-field">
+                                    <label for="filterAuditReasonStatus">Status</label>
+                                    <select id="filterAuditReasonStatus" class="select">
+                                        <option value="">Todos</option>
+                                        <option value="1">Ativos</option>
+                                        <option value="0">Inativos</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn btn--ghost forms-filter-clear" id="filterAuditReasonClear">Limpar</button>
+                            </div>
+
+                            <!-- Tabela de motivos -->
+                            <div class="fichas-list fichas-list--scroll">
+                                <table class="fichas-table configs-table sectors-table reasons-table audit-reasons-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="sectors-col-sector is-sortable" data-sort="name" aria-sort="ascending">Motivo<span class="sort-indicator" aria-hidden="true"></span></th>
+                                            <th class="status-column is-sortable" data-sort="status" aria-sort="none">Status<span class="sort-indicator" aria-hidden="true"></span></th>
+                                            <th class="actions-column">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyAuditReasons">
                                         <tr class="forms-empty-row"><td colspan="3">Carregando motivos...</td></tr>
                                     </tbody>
                                 </table>
@@ -853,6 +913,87 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn--ghost" id="toggleReasonCancel">Cancelar</button>
                 <button type="button" class="btn btn--danger" id="toggleReasonConfirm">Desativar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: CADASTRAR MOTIVO DE DEVOLUÇÃO ===== -->
+    <div class="modal-overlay" id="createAuditReasonModalOverlay" hidden>
+        <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="createAuditReasonModalTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="createAuditReasonModalTitle">Novo motivo de devolução</h2>
+                <button type="button" class="modal-close" id="createAuditReasonModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+
+            <form id="createAuditReasonForm" novalidate>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label required" for="createAuditReasonName">Motivo</label>
+                        <input type="text" id="createAuditReasonName" name="name" class="input" placeholder="Ex.: Telefone divergente" maxlength="255" autocomplete="off" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="reset" class="btn btn--ghost">Limpar</button>
+                    <button type="submit" class="btn btn--primary" id="btnCreateReason">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        Cadastrar motivo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: EDITAR MOTIVO DE DEVOLUÇÃO ===== -->
+    <div class="modal-overlay" id="editAuditReasonModalOverlay" hidden>
+        <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="editAuditReasonModalTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="editAuditReasonModalTitle">Editar motivo de devolução</h2>
+                <button type="button" class="modal-close" id="editAuditReasonModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+
+            <form id="editAuditReasonForm" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="editAuditReasonId" name="id" />
+                    <div class="form-group">
+                        <label class="form-label required" for="editAuditReasonNameInput">Motivo</label>
+                        <input type="text" id="editAuditReasonNameInput" name="name" class="input" maxlength="255" autocomplete="off" />
+                        <span class="form-hint">O novo nome também aparece nas devoluções que já usaram este motivo.</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="editAuditReasonStatus">Status</label>
+                        <select id="editAuditReasonStatus" name="is_active" class="select">
+                            <option value="1">Ativo</option>
+                            <option value="0">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn--ghost" id="editAuditReasonCancel">Cancelar</button>
+                    <button type="submit" class="btn btn--primary">Salvar alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: ATIVAR / DESATIVAR MOTIVO DE DEVOLUÇÃO ===== -->
+    <div class="modal-overlay" id="toggleAuditReasonModalOverlay" hidden>
+        <div class="modal modal--confirm" role="dialog" aria-modal="true" aria-labelledby="toggleAuditReasonTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="toggleAuditReasonTitle">Desativar motivo</h2>
+                <button type="button" class="modal-close" id="toggleAuditReasonModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="toggleAuditReasonText"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--ghost" id="toggleAuditReasonCancel">Cancelar</button>
+                <button type="button" class="btn btn--danger" id="toggleAuditReasonConfirm">Desativar</button>
             </div>
         </div>
     </div>
