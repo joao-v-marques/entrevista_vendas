@@ -125,6 +125,14 @@ button.is-loading {
   --indigo-500: #5457e5;
   --indigo-700: #2b3490;
 
+  /* Ameixa — desistência do beneficiário (pausada, pode ser retomada).
+     Fica longe do vermelho dos reprovados para não ler como erro */
+  --plum-50:  #fbf3f7;
+  --plum-100: #f3dfea;
+  --plum-300: #d9a5c1;
+  --plum-500: #b0477f;
+  --plum-700: #7d2457;
+
   /* Neutros — cinza quente neutro (substitui o bege pastel Pantone 7527c).
      Os degraus 50, 200 e 700 são os valores do padrão; o 900 vem do rgba da
      sombra; os demais são interpolados no mesmo matiz. O 500 é a exceção:
@@ -245,6 +253,12 @@ button.is-loading {
 
   --indigo-100: #232a55;
   --indigo-700: #b3bdfa;
+
+  --plum-50:  #2a1722;
+  --plum-100: #3d1f30;
+  --plum-300: #7a4161;
+  --plum-500: #e07fb2;
+  --plum-700: #f2b6d5;
 
   --color-bg-surface:   #1f1f1c;
   --color-border-light: #2e2d29;
@@ -428,6 +442,15 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--indigo-700);
 }
 .pill--indigo::before { background: var(--indigo-500); }
+
+/* Desistência: borda tracejada sinaliza "pausada" — a ficha pode ser retomada */
+.pill--withdrawn {
+  background: var(--plum-100);
+  color: var(--plum-700);
+  outline: 1px dashed var(--plum-500);
+  outline-offset: -1px;
+}
+.pill--withdrawn::before { background: var(--plum-500); }
 
 /* ---------- Inputs compartilhados ---------- */
 .input,

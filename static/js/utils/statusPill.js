@@ -19,6 +19,8 @@ export const STATUS_PILL_CLASSES = {
     "Negociação Encerrada Entrevista": "pill--gray",
     "Reprovado pela Gerência": "pill--red",
     "Negociação Encerrada Gerência": "pill--gray",
+    // pausada pelo beneficiário: cor própria, longe do vermelho dos reprovados (ver .pill--withdrawn)
+    "Desistência do Beneficiário": "pill--withdrawn",
 };
 
 export function getStatusPillClass(statusName) {
