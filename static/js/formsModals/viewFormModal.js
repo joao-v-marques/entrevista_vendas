@@ -29,6 +29,8 @@ import {
     renderBeneficiaryTab,
     renderPlanTab,
 } from "../utils/formCardsView.js";
+import { canWithdraw, getStage, renderStageTrail, formatTimeAgo, WITHDRAWABLE_STATUS_IDS, WITHDRAWN_STATUS_ID } from "../utils/formStages.js";
+import { openWithdrawModal, openResumeModal } from "../withdrawalModals/withdrawalModals.js";
 
 const overlay = document.getElementById("viewFormModalOverlay");
 const idLabel = document.getElementById("viewFormModalId");
@@ -38,6 +40,7 @@ const modalBody = document.getElementById("viewFormModalBody");
 const tabList = document.getElementById("viewFormTabs");
 const closeButton = document.getElementById("viewFormModalClose");
 const cancelButton = document.getElementById("viewFormModalCancel");
+const footerActions = document.getElementById("viewFormModalActions");
 
 // um container por aba; todas são preenchidas de uma vez quando o /details chega
 const panels = {
@@ -61,6 +64,10 @@ const documentsHub = createDocumentsHub({ container: panels.documents, onChanged
 // abertura atual, senão uma ficha lenta aberta antes sobrescreveria a que está na tela
 let openRequestId = 0;
 let currentApplicationFormId = null;
+// a ficha como chegou no último /details e quem abriu o modal, avisado quando a ficha muda por aqui
+// (desistência/retomada), para a lista por trás refletir o novo status
+let currentDetails = null;
+let onChangedCallback = null;
 
 // abrir um anexo e gerar o PDF da entrevista espelham o @role_required de
 // GET /application-form-documents/<id>/file e GET /application-form-interviews/<id>/document.
@@ -105,6 +112,8 @@ const EVENT_ICONS = {
     calendar: `<rect x="2" y="2.8" width="12" height="11" rx="1.3" stroke="currentColor" stroke-width="1.6"/><path d="M2 6.2h12" stroke="currentColor" stroke-width="1.6"/>`,
     refresh: `<path d="M13.2 6.5A5.3 5.3 0 0 0 3.4 5M2.8 9.5a5.3 5.3 0 0 0 9.8 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.2 2.3v2.9h2.9M12.8 13.7v-2.9H9.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
     skipped: `<path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    paused: `<path d="M5.8 3.5v9M10.2 3.5v9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`,
+    resumed: `<path d="M5 3.2v9.6L12.5 8 5 3.2z" fill="currentColor"/>`,
     current: `<circle cx="8" cy="8" r="3" fill="currentColor"/>`,
 };
 
@@ -358,6 +367,37 @@ function renderSummaryHeader(form, allText) {
     `;
 }
 
+// desistência ainda não retomada (só existe uma por vez, garantido no banco)
+function getActiveWithdrawal(details) {
+    return (details.withdrawals || []).find(withdrawal => !withdrawal.reverted_at) || null;
+}
+
+// no topo do Resumo: por que a ficha está parada, desde quando e onde ela parou
+function renderWithdrawnBanner(details) {
+    if (details.form.form_status_id !== WITHDRAWN_STATUS_ID) return "";
+
+    const withdrawal = getActiveWithdrawal(details);
+    if (!withdrawal) return "";
+
+    const stage = getStage(withdrawal.previous_form_status_id);
+    const timeAgo = formatTimeAgo(withdrawal.registered_at);
+    const observation = (withdrawal.observations || "").trim();
+
+    return `
+        <section class="vf-withdrawn-banner" aria-label="Desistência do beneficiário">
+            <div class="vf-withdrawn-banner-text">
+                <p class="vf-withdrawn-banner-title">Beneficiário desistiu: ${escapeHtml(withdrawal.withdrawal_reason_name || "motivo não informado")}</p>
+                <p class="vf-withdrawn-banner-meta">
+                    Registrada por <strong>${escapeHtml(withdrawal.registered_by_name || "—")}</strong>
+                    em ${escapeHtml(formatValue(withdrawal.registered_at, "datetime"))}${timeAgo ? ` (${escapeHtml(timeAgo)})` : ""}.
+                    Parou em <strong>${escapeHtml(stage?.name || withdrawal.previous_form_status_name || "—")}</strong>.
+                </p>
+                ${observation ? `<blockquote class="wd-summary-quote">${escapeHtml(observation)}</blockquote>` : ""}
+            </div>
+            ${renderStageTrail(withdrawal.previous_form_status_id, { caption: "Parou aqui" })}
+        </section>`;
+}
+
 function renderSummaryTab(details) {
     const sections = buildSummarySections(details);
     const allText = sections
@@ -366,6 +406,7 @@ function renderSummaryTab(details) {
         .join("\n\n");
 
     return [
+        renderWithdrawnBanner(details),
         renderSummaryHeader(details.form, allText),
         `<p class="vf-copy-hint">Clique no ícone ao lado de um campo para copiar só o valor, ou em "Copiar seção" para levar o bloco inteiro.</p>`,
         `<div class="vf-copy-blocks">${sections.map(renderSummaryBlock).join("")}</div>`,
@@ -763,6 +804,32 @@ function buildEvents(details) {
         });
     }
 
+    // cada desistência gera um evento e, se a ficha foi retomada, outro para a retomada
+    (details.withdrawals || []).forEach(withdrawal => {
+        const stage = getStage(withdrawal.previous_form_status_id);
+        const stageName = stage?.name || withdrawal.previous_form_status_name || "—";
+
+        events.push({
+            at: withdrawal.registered_at,
+            kind: "withdrawn",
+            icon: "paused",
+            title: `Beneficiário desistiu: ${withdrawal.withdrawal_reason_name || "motivo não informado"}`,
+            meta: `Registrada por: ${formatValue(withdrawal.registered_by_name)} · Parou em: ${stageName}`,
+            text: withdrawal.observations,
+        });
+
+        if (withdrawal.reverted_at) {
+            events.push({
+                at: withdrawal.reverted_at,
+                kind: "approved",
+                icon: "resumed",
+                title: "Ficha retomada",
+                meta: `Retomada por: ${formatValue(withdrawal.reverted_by_name)} · Voltou para: ${stageName}`,
+                text: withdrawal.reversal_observation,
+            });
+        }
+    });
+
     // eventos sem data válida vão para o fim, mantendo a ordem em que foram montados
     const timeOf = event => {
         const time = new Date(event.at).getTime();
@@ -916,8 +983,59 @@ function renderFinalizedBy(form) {
     }
 }
 
+// registrar desistência (etapas em andamento) ou retomar (14), para quem tem permissão
+function renderFooterActions(form, user) {
+    if (!canWithdraw(user)) {
+        footerActions.innerHTML = "";
+        return;
+    }
+
+    if (WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) {
+        footerActions.innerHTML = `
+            <button type="button" class="btn btn--ghost vf-withdraw-action" data-withdrawal-action="withdraw">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Registrar desistência
+            </button>`;
+        return;
+    }
+
+    if (form.form_status_id === WITHDRAWN_STATUS_ID) {
+        footerActions.innerHTML = `
+            <button type="button" class="btn btn--primary" data-withdrawal-action="resume">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                Retomar ficha
+            </button>`;
+        return;
+    }
+
+    footerActions.innerHTML = "";
+}
+
+// depois de desistir/retomar por aqui: atualiza a ficha aberta e a lista de quem abriu o modal
+async function handleWithdrawalChanged() {
+    await reloadDetails();
+    await onChangedCallback?.();
+}
+
+footerActions.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-withdrawal-action]");
+    if (!button || !currentDetails) return;
+
+    const form = currentDetails.form;
+
+    if (button.dataset.withdrawalAction === "withdraw") {
+        openWithdrawModal(form, { onDone: handleWithdrawalChanged });
+        return;
+    }
+
+    openResumeModal(form, { withdrawal: getActiveWithdrawal(currentDetails), onDone: handleWithdrawalChanged });
+});
+
 function renderAllTabs(details, user) {
     const { form, responsibles, qualify_interview: qualify } = details;
+
+    currentDetails = details;
+    renderFooterActions(form, user);
 
     // espelha o @role_required de /application-form-documents/<id>/file e
     // /application-form-interviews/<id>/document
@@ -972,6 +1090,9 @@ function closeModal() {
     // invalida uma resposta ainda pendente da ficha que acabou de ser fechada
     openRequestId += 1;
     currentApplicationFormId = null;
+    currentDetails = null;
+    onChangedCallback = null;
+    footerActions.innerHTML = "";
     documentsHub.reset();
 }
 
@@ -1001,14 +1122,19 @@ async function reloadDetails() {
 
         console.error(error);
         documentsHub.reset();
+        currentDetails = null;
+        footerActions.innerHTML = "";
         renderLoadError("Não foi possível atualizar a ficha na tela. Feche e abra novamente.");
     }
 }
 
-export async function openViewFormModal(applicationFormId) {
+export async function openViewFormModal(applicationFormId, { onChanged } = {}) {
     openRequestId += 1;
     const requestId = openRequestId;
     currentApplicationFormId = applicationFormId;
+    currentDetails = null;
+    onChangedCallback = onChanged || null;
+    footerActions.innerHTML = "";
     documentsHub.reset();
 
     idLabel.textContent = applicationFormId;

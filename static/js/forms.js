@@ -5,6 +5,8 @@ import { openViewFormModal } from "./formsModals/viewFormModal.js";
 import { openEditFormModal } from "./formsModals/editFormModal.js";
 import { openFinalizeFormModal, openAuditFormModal } from "./formsModals/finalizeFormModal.js";
 import { getStatusPillClass } from "./utils/statusPill.js";
+import { canWithdraw, WITHDRAWABLE_STATUS_IDS, WITHDRAWN_STATUS_ID } from "./utils/formStages.js";
+import { openWithdrawModal, openResumeModal } from "./withdrawalModals/withdrawalModals.js";
 
 // guarda a lista completa carregada do backend; os filtros atuam sobre ela sem novo request
 let allForms = [];
@@ -24,6 +26,7 @@ const ROLES_EDIT = ["administrator", "director"];
 let canFinalize = false;
 let canAudit = false;
 let canEdit = false;
+let canManageWithdrawal = false;
 
 // ordenação atual da tabela: a mais recente primeiro, que é o que se espera de uma
 // listagem de fichas. O desempate cai no id, que segue a ordem de inclusão.
@@ -231,9 +234,20 @@ function renderFormsTable(forms, filters) {
                         <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>` : "";
 
+        // desistência: registrar nas etapas em andamento, retomar na ficha em desistência (14)
+        const withdrawButton = (canManageWithdrawal && WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) ? `
+                    <button class="icon-btn icon-btn--withdraw btn-withdraw" data-id="${form.id}" title="Registrar desistência" aria-label="Registrar desistência">
+                        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </button>` : "";
+
+        const resumeButton = (canManageWithdrawal && form.form_status_id === WITHDRAWN_STATUS_ID) ? `
+                    <button class="icon-btn icon-btn--primary btn-resume" data-id="${form.id}" title="Retomar ficha" aria-label="Retomar ficha">
+                        <svg viewBox="0 0 16 16" fill="none"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                    </button>` : "";
+
         // edição só para quem tem permissão e fora dos status em que o backend a bloqueia
-        // (6. Finalizado e 8/10/12. Negociação Encerrada)
-        const editButton = (canEdit && ![6, 8, 10, 12].includes(form.form_status_id)) ? `
+        // (6. Finalizado, 8/10/12. Negociação Encerrada e 14. Desistência do Beneficiário)
+        const editButton = (canEdit && ![6, 8, 10, 12, 14].includes(form.form_status_id)) ? `
                     <button class="icon-btn btn-edit-form" data-id="${form.id}" title="Editar formulário" aria-label="Editar formulário">
                         <svg viewBox="0 0 16 16" fill="none"><path d="M10.8 2.7a1.6 1.6 0 012.3 2.3L5.6 12.5l-3.1.8.8-3.1 7.5-7.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 4l2.5 2.5" stroke="currentColor" stroke-width="1.4"/></svg>
                     </button>` : "";
@@ -260,7 +274,7 @@ function renderFormsTable(forms, filters) {
                     </button>${editButton}
                     <button class="icon-btn btn-download-docs" data-id="${form.id}" title="Baixar documentos" aria-label="Baixar documentos">
                         <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5v8.5M8 10l-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 12v1.3a1 1 0 001 1h9a1 1 0 001-1V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>${finalizeButton}${auditButton}
+                    </button>${finalizeButton}${auditButton}${resumeButton}${withdrawButton}
                 </div>
             </td>
         `;
@@ -360,6 +374,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     canFinalize = ROLES_FINALIZE.includes(user?.role_name);
     canAudit = ROLES_AUDIT.includes(user?.role_name);
     canEdit = ROLES_EDIT.includes(user?.role_name);
+    canManageWithdrawal = canWithdraw(user);
 
     populateFormsTable();
 
@@ -427,7 +442,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     tbodyForms.addEventListener("click", (event) => {
         const viewButton = event.target.closest(".btn-view-form");
         if (viewButton) {
-            openViewFormModal(viewButton.dataset.id);
+            openViewFormModal(viewButton.dataset.id, { onChanged: populateFormsTable });
+            return;
+        }
+
+        const withdrawButton = event.target.closest(".btn-withdraw");
+        if (withdrawButton) {
+            const form = allForms.find(item => String(item.id) === withdrawButton.dataset.id);
+            if (form) openWithdrawModal(form, { onDone: populateFormsTable });
+            return;
+        }
+
+        const resumeButton = event.target.closest(".btn-resume");
+        if (resumeButton) {
+            const form = allForms.find(item => String(item.id) === resumeButton.dataset.id);
+            if (form) openResumeModal(form, { onDone: populateFormsTable });
             return;
         }
 
@@ -470,7 +499,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (event.target.closest(".table-actions")) return;
 
         const row = event.target.closest("tr[data-id]");
-        if (row) openViewFormModal(row.dataset.id);
+        if (row) openViewFormModal(row.dataset.id, { onChanged: populateFormsTable });
     });
 
     // as linhas são focáveis, então Enter também abre a visualização
@@ -478,6 +507,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (event.key !== "Enter") return;
 
         const row = event.target.closest("tr[data-id]");
-        if (row && event.target === row) openViewFormModal(row.dataset.id);
+        if (row && event.target === row) openViewFormModal(row.dataset.id, { onChanged: populateFormsTable });
     });
 })

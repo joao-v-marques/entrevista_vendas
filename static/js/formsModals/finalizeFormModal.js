@@ -301,8 +301,10 @@ content.addEventListener("click", (event) => {
     if (!event.target.closest("[data-action='view-form']")) return;
 
     const applicationFormId = currentApplicationFormId;
+    const callback = onConfirmedCallback;
     closeModal();
-    openViewFormModal(applicationFormId);
+    // a ficha pode mudar pela visualização (desistência): quem abriu este modal recarrega a lista
+    openViewFormModal(applicationFormId, { onChanged: callback });
 });
 
 closeButton.addEventListener("click", closeModal);

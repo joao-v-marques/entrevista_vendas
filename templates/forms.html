@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/financial_analysis.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/view_form_modal.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/documents_hub.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/withdrawal_modals.css') }}" />
 </head>
 <body>
 
@@ -375,6 +376,8 @@
             </div>
 
             <div class="modal-footer">
+                <!-- ação de desistência cabível no status atual; preenchida por formsModals/viewFormModal.js -->
+                <div class="vf-footer-actions" id="viewFormModalActions"></div>
                 <button type="button" class="btn btn--ghost" id="viewFormModalCancel">Fechar</button>
             </div>
         </div>
