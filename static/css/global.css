@@ -133,6 +133,14 @@ button.is-loading {
   --plum-500: #b0477f;
   --plum-700: #7d2457;
 
+  /* Ferrugem — ficha devolvida pela auditoria para correção (status 15). Perto do laranja da marca,
+     longe do âmbar da gerência e do vermelho dos reprovados: devolver não é reprovar */
+  --rust-50:  #fdf3ec;
+  --rust-100: #fbe1cf;
+  --rust-300: #f0a877;
+  --rust-500: #e0661c;
+  --rust-700: #8f3b0c;
+
   /* Neutros — cinza quente neutro (substitui o bege pastel Pantone 7527c).
      Os degraus 50, 200 e 700 são os valores do padrão; o 900 vem do rgba da
      sombra; os demais são interpolados no mesmo matiz. O 500 é a exceção:
@@ -259,6 +267,12 @@ button.is-loading {
   --plum-300: #7a4161;
   --plum-500: #e07fb2;
   --plum-700: #f2b6d5;
+
+  --rust-50:  #2b1a0f;
+  --rust-100: #432512;
+  --rust-300: #8a4a22;
+  --rust-500: #f08a45;
+  --rust-700: #fbc39c;
 
   --color-bg-surface:   #1f1f1c;
   --color-border-light: #2e2d29;
@@ -451,6 +465,21 @@ h1, h2, h3, h4, h5, h6 {
   outline-offset: -1px;
 }
 .pill--withdrawn::before { background: var(--plum-500); }
+
+/* Devolvida pela auditoria: no lugar do ponto, uma seta de retorno — a ficha "voltou" para correção
+   e vai voltar para a auditoria, diferente do tracejado "pausada" da desistência */
+.pill--returned {
+  background: var(--rust-100);
+  color: var(--rust-700);
+}
+.pill--returned::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--rust-500);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3.6 1.6L1.4 3.8l2.2 2.2M1.6 3.8h4.3a2.3 2.3 0 0 1 0 4.6H4.2' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3.6 1.6L1.4 3.8l2.2 2.2M1.6 3.8h4.3a2.3 2.3 0 0 1 0 4.6H4.2' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 /* ---------- Inputs compartilhados ---------- */
 .input,
