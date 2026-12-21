@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Entrevista de Adesão - Devoluções da auditoria</title>
+
+    <link rel="icon" href="{{ url_for('static', filename='favicon/favicon.ico') }}" sizes="32x32" />
+    <link rel="icon" href="{{ url_for('static', filename='favicon/favicon.svg') }}" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon/apple-touch-icon.png') }}" />
+    <link rel="manifest" href="{{ url_for('static', filename='favicon/site.webmanifest') }}" />
+    <meta name="theme-color" content="#1a7a3c" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global.css') }}" />
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/approve_form.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qualify_interview_view.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/management_approval.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/financial_analysis.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/view_form_modal.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/documents_hub.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/withdrawal_modals.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/audit_returns.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/withdrawals.css') }}" />
+</head>
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+  <nav class="navbar" id="navbar">
+    <div class="navbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2.5l6.5 2.6v4.4c0 4-2.7 7.1-6.5 8-3.8-.9-6.5-4-6.5-8V5.1L10 2.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 7v6M7 10h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+        <div class="brand-info">
+            <span class="brand-name">Formulário de Adesão</span>
+            <span class="brand-sub">Unimed São Sebastião do Paraiso</span>
+        </div>
+    </div>
+
+    <button type="button" class="navbar-toggle" id="navbarToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="navbarRight">
+        <span></span><span></span><span></span>
+    </button>
+
+    <div class="navbar-right" id="navbarRight">
+    <ul class="navbar-links" id="navLinks">
+        <li>
+            <a href="{{ url_for('bp_render_home.render_home') }}" class="nav-link" data-page="home">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 6.5L8 2l6 4.5V14a1 1 0 01-1 1H3a1 1 0 01-1-1V6.5z" stroke="currentColor" stroke-width="1.4"/></svg>
+                Início
+            </a>
+        </li>
+        <li class="nav-dropdown" data-dropdown>
+            <button type="button" class="nav-link nav-dropdown-toggle" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                Vendas
+                <svg class="nav-dropdown-caret" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <ul class="nav-dropdown-menu" data-dropdown-menu>
+                <li>
+                    <a href="{{ url_for('bp_render_new_form.render_nova_ficha') }}" class="nav-dropdown-link" data-page="nova">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        Novo formulário
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_forms.render_fichas') }}" class="nav-dropdown-link" data-page="pendentes">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5l2.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                        Formulários
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_withdrawals.render_desistencias') }}" class="nav-dropdown-link" data-page="desistencias">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        Desistências
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_audit_returns.render_devolucoes') }}" class="nav-dropdown-link active" data-page="devolucoes">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.5 3L2.5 6l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 6h6.7a3.5 3.5 0 0 1 0 7H7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Devoluções
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_dashboard.render_dashboard') }}" class="nav-dropdown-link" data-page="dashboard">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 14V2M2 14h12M5 11V8M8 11V5M11 11V6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                        Dashboard
+                    </a>
+                </li>
+            </ul>
+        </li>
+        <li class="nav-dropdown" data-dropdown>
+            <button type="button" class="nav-link nav-dropdown-toggle" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11.3 3.3H6.3a2.3 2.3 0 0 0 0 4.7h3.3a2.3 2.3 0 0 1 0 4.7H4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Financeiro
+                <svg class="nav-dropdown-caret" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <ul class="nav-dropdown-menu" data-dropdown-menu>
+                <li>
+                    <a href="{{ url_for('bp_render_approve_form.render_aprovar_ficha') }}" class="nav-dropdown-link" data-page="aprovar-ficha">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Aprovar formulário
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_rejected_forms.render_fichas_reprovadas') }}" class="nav-dropdown-link" data-page="fichas-reprovadas">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        Formulários Reprovados
+                    </a>
+                </li>            </ul>
+        </li>
+        <li class="nav-dropdown" data-dropdown>
+            <button type="button" class="nav-link nav-dropdown-toggle" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h12v7H6l-3 3v-3H2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                Entrevistas
+                <svg class="nav-dropdown-caret" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <ul class="nav-dropdown-menu" data-dropdown-menu>
+                <li>
+                    <a href="{{ url_for('bp_render_schedule_interview.render_agendar_entrevista') }}" class="nav-dropdown-link" data-page="agendar-entrevista">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="12" height="11" rx="1.3" stroke="currentColor" stroke-width="1.4"/><path d="M2 6h12" stroke="currentColor" stroke-width="1.4"/><path d="M5 1.5v2M11 1.5v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                        Agendar Entrevista
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_analyze_interview.render_analisar_entrevista') }}" class="nav-dropdown-link" data-page="analisar-entrevista">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10l4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                        Analisar Entrevista
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_completed_interviews.render_entrevistas_realizadas') }}"
+                        class="nav-dropdown-link" data-page="entrevistas-realizadas">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                            <path d="M3 2.5h10v11H3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                            <path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                        </svg>
+                        Entrevistas Realizadas
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_rejected_interview_forms.render_fichas_reprovadas_entrevista') }}" class="nav-dropdown-link" data-page="fichas-reprovadas-entrevista">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        Formulários Reprovados
+                    </a>
+                </li>
+            </ul>
+        </li>
+        <li class="nav-dropdown" data-dropdown>
+            <button type="button" class="nav-link nav-dropdown-toggle" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v3.8c0 3.2-2.3 5.9-5.5 6.7-3.2-.8-5.5-3.5-5.5-6.7V3.5l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                Gerência
+                <svg class="nav-dropdown-caret" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <ul class="nav-dropdown-menu" data-dropdown-menu>
+                <li>
+                    <a href="{{ url_for('bp_render_management_approval.render_aprovar_gerencia') }}" class="nav-dropdown-link" data-page="aprovar-gerencia">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Aprovar formulário
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bp_render_rejected_management_forms.render_fichas_reprovadas_gerencia') }}" class="nav-dropdown-link" data-page="fichas-reprovadas-gerencia">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        Formulários Reprovados
+                    </a>
+                </li>
+            </ul>
+        </li>
+    </ul>
+
+      <div class="navbar-user nav-dropdown" id="navbarUser" data-dropdown>
+        <button type="button" class="navbar-user-toggle" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+          <span class="navbar-avatar" id="navbarAvatar" aria-hidden="true"></span>
+          <span class="navbar-user-info">
+            <span class="navbar-user-name" id="navbarUserName">Carregando...</span>
+            <span class="navbar-user-role" id="navbarUserRole">Carregando...</span>
+          </span>
+          <svg class="nav-dropdown-caret" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="nav-dropdown-menu" data-dropdown-menu>
+          <li>
+            <a href="{{ url_for('bp_render_configs.render_config') }}" class="nav-dropdown-link" data-page="configuracoes">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M12.5 3.5l-1.4 1.4M4.9 11.1l-1.4 1.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Configurações
+            </a>
+          </li>
+          <li>
+            <button type="button" class="nav-dropdown-link nav-dropdown-link--button" id="btnToggleTheme" aria-pressed="false">
+              <svg class="theme-toggle-icon theme-toggle-icon--moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 016.4 2.5a5.8 5.8 0 107.1 7.1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              <svg class="theme-toggle-icon theme-toggle-icon--sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              <span class="theme-toggle-label">Modo escuro</span>
+              <span class="theme-switch" aria-hidden="true"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-dropdown-link nav-dropdown-link--button" id="btnOpenOwnPassword">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              Alterar senha
+            </button>
+          </li>
+          <li class="nav-dropdown-divider" aria-hidden="true"></li>
+          <li>
+            <button type="button" class="nav-dropdown-link nav-dropdown-link--button" id="btnLogout">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11.5L14 8l-3.5-3.5M14 8H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Sair
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+    <main class="main-content main-content--xwide">
+        <section class="section">
+            <div class="form-card wdp arp">
+                <div class="form-card-header forms-page-header">
+                    <div class="forms-header-text">
+                        <h2 class="form-card-title">Devoluções da auditoria</h2>
+                        <p class="form-card-description">
+                            Fichas que a auditoria devolveu para correção. Corrija o que foi pedido em cada pendência e reenvie: a ficha volta para a fila da auditoria.
+                        </p>
+                    </div>
+                    <span class="forms-count" id="auditReturnsCount"></span>
+                </div>
+
+                <!-- Por que devolvem e quem precisa corrigir: renderizados por audit_returns.js; clicar filtra a lista -->
+                <div class="wdp-insights arp-insights">
+                    <section class="wdp-panel" aria-labelledby="arpReasonsTitle">
+                        <div class="wdp-panel-head">
+                            <h3 class="wdp-panel-title" id="arpReasonsTitle">Por que devolvem</h3>
+                            <p class="wdp-panel-desc">Motivo de cada pendência. Clique num motivo para filtrar.</p>
+                        </div>
+                        <ul class="wdp-reasons" id="arpReasons"></ul>
+                    </section>
+                    <section class="wdp-panel" aria-labelledby="arpRolesTitle">
+                        <div class="wdp-panel-head">
+                            <h3 class="wdp-panel-title" id="arpRolesTitle">Quem precisa corrigir</h3>
+                            <p class="wdp-panel-desc">Perfil indicado em cada pendência. Clique num perfil para filtrar.</p>
+                        </div>
+                        <ul class="wdp-reasons" id="arpRoles"></ul>
+                    </section>
+                </div>
+
+                <!-- Em correção x Reenviadas, e o recorte do próprio perfil -->
+                <div class="arp-toolbar">
+                    <div class="wdp-switch" role="group" aria-label="Quais devoluções mostrar">
+                        <button type="button" class="wdp-switch-button is-active" data-view-switch="open" aria-pressed="true">
+                            Em correção <span class="wdp-switch-count">0</span>
+                        </button>
+                        <button type="button" class="wdp-switch-button" data-view-switch="resolved" aria-pressed="false">
+                            Reenviadas <span class="wdp-switch-count">0</span>
+                        </button>
+                    </div>
+                    <label class="arp-mine" id="arpMineLabel">
+                        <input type="checkbox" id="filterAuditReturnMine" />
+                        <span class="arp-mine-switch" aria-hidden="true"></span>
+                        <span>Só as do meu perfil <span class="arp-mine-hint" id="arpMineHint"></span></span>
+                    </label>
+                </div>
+
+                <!-- Filtros -->
+                <div class="forms-filters-panel">
+                    <div class="forms-filters-panel-head">
+                        <span class="forms-filters-title">
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 3.5h12l-4.6 5.2v3.6l-2.8 1.4V8.7L2 3.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                            Filtros
+                            <span class="wdp-result" id="auditReturnsResult" aria-live="polite"></span>
+                        </span>
+                        <button type="button" class="btn btn--ghost btn--sm forms-filters-clear is-hidden" id="filterAuditReturnClear">
+                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                            Limpar filtros
+                        </button>
+                    </div>
+
+                    <div class="forms-filters">
+                        <div class="forms-filter-field forms-filter-field--grow">
+                            <label for="filterAuditReturnSearch">Buscar</label>
+                            <div class="forms-search">
+                                <svg class="forms-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                <input type="text" id="filterAuditReturnSearch" class="input forms-search-input" placeholder="Nome, CPF, número da ficha ou texto da pendência..." autocomplete="off" />
+                            </div>
+                        </div>
+                        <div class="forms-filter-field">
+                            <label for="filterAuditReturnReason">Motivo</label>
+                            <select id="filterAuditReturnReason" class="select"><option value="">Todos</option></select>
+                        </div>
+                        <div class="forms-filter-field">
+                            <label for="filterAuditReturnRole">Quem corrige</label>
+                            <select id="filterAuditReturnRole" class="select"><option value="">Todos</option></select>
+                        </div>
+                        <div class="forms-filter-field">
+                            <label for="filterAuditReturnConsultant">Consultor</label>
+                            <select id="filterAuditReturnConsultant" class="select"><option value="">Todos</option></select>
+                        </div>
+                        <div class="forms-filter-field">
+                            <label for="filterAuditReturnAuditor">Devolvida por</label>
+                            <select id="filterAuditReturnAuditor" class="select"><option value="">Todos</option></select>
+                        </div>
+                        <div class="forms-filter-field forms-filter-field--range">
+                            <label for="filterAuditReturnDateFrom">Data da devolução</label>
+                            <div class="forms-date-range">
+                                <input type="date" id="filterAuditReturnDateFrom" class="input" aria-label="Data da devolução inicial" />
+                                <span class="forms-date-range-sep">até</span>
+                                <input type="date" id="filterAuditReturnDateTo" class="input" aria-label="Data da devolução final" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista -->
+                <div class="fichas-list forms-list">
+                    <table class="fichas-table forms-table wdp-table arp-table">
+                        <thead id="auditReturnsHead"></thead>
+                        <tbody id="auditReturnsBody">
+                            <tr class="forms-empty-row"><td colspan="6">Carregando devoluções...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
+        <span>© 2026 Unimed SS Paraíso — Sistema de Fichas de Adesão</span>
+    </footer>
+
+    <!-- ===== MODAL: VISUALIZAÇÃO DO FORMULÁRIO (somente leitura, exceto a aba Documentos) ===== -->
+    <div class="modal-overlay" id="viewFormModalOverlay" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="viewFormModalTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="viewFormModalTitle">
+                    Formulário #<span id="viewFormModalId"></span>
+                    <span class="pill pill--green vf-finalized-by" id="viewFormModalFinalizedBy" hidden></span>
+                    <span class="mgmt-modal-subtitle" id="viewFormModalSubtitle"></span>
+                </h2>
+                <button type="button" class="modal-close" id="viewFormModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6"
+                            stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Abas: Resumo, dados da ficha, uma aba por etapa e, por fim, linha do tempo e documentos -->
+            <div class="mgmt-tabs" role="tablist" aria-label="Seções do formulário" id="viewFormTabs">
+                <button type="button" class="mgmt-tab is-active" role="tab" data-tab="summary" id="vf-tab-summary" aria-controls="vf-panel-summary" aria-selected="true">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                    Resumo
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="beneficiary" id="vf-tab-beneficiary" aria-controls="vf-panel-beneficiary" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.8" stroke="currentColor" stroke-width="1.3"/><path d="M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    Beneficiário
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="plan" id="vf-tab-plan" aria-controls="vf-panel-plan" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M4 1.5h5L13 5.5V14a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 3 14V2a.5.5 0 0 1 .5-.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 8.5h5M5.5 11h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    Plano e Contrato
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="financial" id="vf-tab-financial" aria-controls="vf-panel-financial" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11.3 3.3H6.3a2.3 2.3 0 0 0 0 4.7h3.3a2.3 2.3 0 0 1 0 4.7H4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Aprovação do Financeiro
+                    <span class="mgmt-tab-count" data-tab-count="financial" hidden></span>
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="interview" id="vf-tab-interview" aria-controls="vf-panel-interview" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h12v7H6l-3 3v-3H2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                    Entrevista
+                    <span class="mgmt-tab-count" data-tab-count="interview" hidden></span>
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="management" id="vf-tab-management" aria-controls="vf-panel-management" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v3.8c0 3.2-2.3 5.9-5.5 6.7-3.2-.8-5.5-3.5-5.5-6.7V3.5l5.5-2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                    Aprovação da Gerência
+                    <span class="mgmt-tab-count" data-tab-count="management" hidden></span>
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="audit" id="vf-tab-audit" aria-controls="vf-panel-audit" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Auditoria
+                    <span class="mgmt-tab-count" data-tab-count="audit" hidden></span>
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="history" id="vf-tab-history" aria-controls="vf-panel-history" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.2 1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Linha do Tempo
+                </button>
+                <button type="button" class="mgmt-tab" role="tab" data-tab="documents" id="vf-tab-documents" aria-controls="vf-panel-documents" aria-selected="false" tabindex="-1">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M13.5 7.6l-5.2 5.2a3.2 3.2 0 0 1-4.5-4.5l5.4-5.4a2.1 2.1 0 0 1 3 3L6.9 11.2a1 1 0 0 1-1.5-1.5l4.9-4.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Documentos
+                    <span class="mgmt-tab-count" data-tab-count="documents" hidden></span>
+                </button>
+            </div>
+
+            <!-- o conteúdo de cada aba é renderizado pelo formsModals/viewFormModal.js quando o /details chega -->
+            <div class="modal-body" id="viewFormModalBody">
+                <section class="mgmt-panel" role="tabpanel" data-tab="summary" id="vf-panel-summary" aria-labelledby="vf-tab-summary">
+                    <div class="mgmt-panel-content" id="viewFormSummaryContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="beneficiary" id="vf-panel-beneficiary" aria-labelledby="vf-tab-beneficiary" hidden>
+                    <div class="mgmt-panel-content" id="viewFormBeneficiaryContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="plan" id="vf-panel-plan" aria-labelledby="vf-tab-plan" hidden>
+                    <div class="mgmt-panel-content" id="viewFormPlanContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="financial" id="vf-panel-financial" aria-labelledby="vf-tab-financial" hidden>
+                    <div class="mgmt-panel-content" id="viewFormFinancialContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="interview" id="vf-panel-interview" aria-labelledby="vf-tab-interview" hidden>
+                    <div class="mgmt-panel-content" id="viewFormInterviewContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="management" id="vf-panel-management" aria-labelledby="vf-tab-management" hidden>
+                    <div class="mgmt-panel-content" id="viewFormManagementContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="audit" id="vf-panel-audit" aria-labelledby="vf-tab-audit" hidden>
+                    <div class="mgmt-panel-content" id="viewFormAuditContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="history" id="vf-panel-history" aria-labelledby="vf-tab-history" hidden>
+                    <div class="mgmt-panel-content" id="viewFormHistoryContent"></div>
+                </section>
+                <section class="mgmt-panel" role="tabpanel" data-tab="documents" id="vf-panel-documents" aria-labelledby="vf-tab-documents" hidden>
+                    <div class="mgmt-panel-content" id="viewFormDocumentsContent"></div>
+                </section>
+            </div>
+
+            <div class="modal-footer">
+                <!-- ações cabíveis no status atual (desistência, devolução pela auditoria); preenchidas por formsModals/viewFormModal.js -->
+                <div class="vf-footer-actions" id="viewFormModalActions"></div>
+                <button type="button" class="btn btn--ghost" id="viewFormModalCancel">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js"></script>
+    <script src="{{ url_for('static', filename='js/utils/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/audit_returns.js') }}"></script>
+</body>
+</html>
