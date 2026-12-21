@@ -23,7 +23,7 @@ export function grid(inner) {
    KPI
    ============================================================ */
 
-// accent: total | done | active | lost | conv | neutral (define a barra lateral colorida)
+// accent: total | done | active | lost | conv | neutral | withdrawn (define a barra lateral colorida)
 export function kpiCard({ id, label, foot = "", accent = "total" }) {
     return `
         <div class="kpi-card kpi-card--${accent}">

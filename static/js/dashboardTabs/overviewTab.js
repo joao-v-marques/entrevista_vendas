@@ -5,7 +5,7 @@
 import { escapeHtml } from "../utils/detailsView.js";
 import { loadForms, loadInterviews } from "./dashboardData.js";
 import {
-    FINALIZED_ID, isActive, isFinalized, isRejected, isClosed,
+    FINALIZED_ID, WITHDRAWN_ID, isActive, isFinalized, isRejected, isClosed, isWithdrawn,
     parseDate, bucketDates, keyOfDate, dayKey, filterByPeriod,
     percentOf, countBy, groupBy, sortedEntries, ageInDays, formatDays,
 } from "./aggregations.js";
@@ -25,6 +25,7 @@ export function init(panel) {
             kpiCard({ id: "ovActive", label: "Em andamento", foot: "no pipeline", accent: "active" }),
             kpiCard({ id: "ovRejected", label: "Reprovados", foot: "aguardando reanálise ou encerramento", accent: "lost" }),
             kpiCard({ id: "ovClosed", label: "Encerrados", foot: "negociação encerrada", accent: "neutral" }),
+            kpiCard({ id: "ovWithdrawn", label: "Desistências", foot: "pausadas, podem ser retomadas", accent: "withdrawn" }),
             kpiCard({ id: "ovConv", label: "Taxa de conversão", foot: "finalizados / total", accent: "conv" }),
         ])}
 
@@ -71,12 +72,14 @@ function renderKpis(panel, forms) {
     const active = forms.filter(isActive).length;
     const rejected = forms.filter(isRejected).length;
     const closed = forms.filter(isClosed).length;
+    const withdrawn = forms.filter(isWithdrawn).length;
 
     setText(panel, "ovTotal", total);
     setText(panel, "ovDone", done);
     setText(panel, "ovActive", active);
     setText(panel, "ovRejected", rejected);
     setText(panel, "ovClosed", closed);
+    setText(panel, "ovWithdrawn", withdrawn);
     setText(panel, "ovConv", percentOf(done, total));
 }
 
@@ -121,6 +124,7 @@ function renderAlerts(panel, allForms, allInterviews) {
         { label: "Aguardando agendamento", value: countStatus(2) },
         { label: "Fila do backoffice", value: countStatus(5) },
         { label: "Aguardando auditoria", value: countStatus(13) },
+        { label: "Em desistência", value: countStatus(WITHDRAWN_ID) },
         { label: "Ativo mais antigo (no sistema)", value: formatDays(oldest) },
     ]);
 }
@@ -168,7 +172,7 @@ function renderTrend(panel, forms) {
             datasets: [
                 { label: "Em andamento", data: series("active"), backgroundColor: "#f59e0b", ...BAR_STYLE },
                 { label: "Finalizados", data: series("done"), backgroundColor: "#22a04e", ...BAR_STYLE },
-                { label: "Reprov./encerrados", data: series("lost"), backgroundColor: "#ef4444", ...BAR_STYLE },
+                { label: "Reprov./encerr./desist.", data: series("lost"), backgroundColor: "#ef4444", ...BAR_STYLE },
             ],
         },
         options: barOptions({ stacked: true, legend: true }),
@@ -223,10 +227,11 @@ function renderFunnel(panel, forms) {
     const inSet = (ids) => forms.filter((form) => ids.includes(form.form_status_id)).length;
 
     // aproximação por status atual: um formulário numa etapa avançada passou pelas anteriores. A gerência
-    // é a exceção (sem preexistências ela é dispensada), por isso a etapa conta os liberados para o backoffice
+    // é a exceção (sem preexistências ela é dispensada), por isso a etapa conta os liberados para o backoffice.
+    // A desistência (14) não diz pela listagem em que etapa parou, então sai das etapas depois de "recebidos"
     const stages = [
         { label: "Formulários recebidos", count: forms.length },
-        { label: "Aprovados no financeiro", count: forms.filter((form) => ![1, 7, 8].includes(form.form_status_id)).length },
+        { label: "Aprovados no financeiro", count: forms.filter((form) => ![1, 7, 8, WITHDRAWN_ID].includes(form.form_status_id)).length },
         { label: "Aprovados na entrevista", count: inSet([4, 5, 13, 6, 11, 12]) },
         { label: "Liberados para o backoffice", count: inSet([5, 13, 6]) },
         { label: "Cadastrados no backoffice", count: inSet([13, 6]) },

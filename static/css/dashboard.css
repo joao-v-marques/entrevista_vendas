@@ -201,7 +201,7 @@
 
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
     gap: 10px;
     margin-bottom: 10px;
 }
@@ -235,6 +235,7 @@
 .kpi-card--lost { --kpi-accent: var(--red-500); }
 .kpi-card--conv { --kpi-accent: var(--purple-500); }
 .kpi-card--neutral { --kpi-accent: var(--gray-300); }
+.kpi-card--withdrawn { --kpi-accent: var(--plum-500); }
 
 .kpi-label {
     font-size: 11px;

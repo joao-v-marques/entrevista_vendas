@@ -21,17 +21,20 @@ export const STATUS_NAMES = {
     11: "Reprovado pela Gerência",
     12: "Negociação Encerrada Gerência",
     13: "Aguardando Auditoria do Cadastro",
+    14: "Desistência do Beneficiário",
 };
 
 export const ACTIVE_IDS = [1, 2, 3, 4, 5, 13]; // ainda no funil (13 vem entre o 5 e o 6)
 export const FINALIZED_ID = 6;
 export const REJECTED_IDS = [7, 9, 11];      // reprovado, ainda pode virar reanálise
 export const CLOSED_IDS = [8, 10, 12];       // negociação encerrada pelo consultor
+export const WITHDRAWN_ID = 14;              // beneficiário desistiu; pausada, pode ser retomada
 
 export const isActive = (form) => ACTIVE_IDS.includes(form?.form_status_id);
 export const isFinalized = (form) => form?.form_status_id === FINALIZED_ID;
 export const isRejected = (form) => REJECTED_IDS.includes(form?.form_status_id);
 export const isClosed = (form) => CLOSED_IDS.includes(form?.form_status_id);
+export const isWithdrawn = (form) => form?.form_status_id === WITHDRAWN_ID;
 
 /* ============================================================
    Datas
