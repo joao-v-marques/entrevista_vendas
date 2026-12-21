@@ -1,0 +1,568 @@
+/* ============================================================
+   Desistência do beneficiário — peças compartilhadas
+   (trilha da ficha, modais de registrar/retomar e banner do modal de visualização).
+   Usado em /fichas e /desistencias. Depende de global.css e do .modal de approve_form.css.
+   ============================================================ */
+
+/* ---------- Trilha em pontos (linha de tabela) ---------- */
+.stage-dots {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stage-dots-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gray-200);
+}
+
+/* o traço entre os pontos é a própria trilha: cumprida em verde, o resto em cinza */
+.stage-dots-dot + .stage-dots-dot {
+  margin-left: 9px;
+  position: relative;
+}
+
+.stage-dots-dot + .stage-dots-dot::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 9px;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: var(--gray-200);
+}
+
+.stage-dots-dot.is-passed {
+  background: var(--green-500);
+}
+
+.stage-dots-dot.is-passed + .stage-dots-dot::before {
+  background: var(--green-200);
+}
+
+.stage-dots-dot.is-current {
+  width: 11px;
+  height: 11px;
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 2.5px var(--plum-500);
+}
+
+/* ---------- Trilha com nomes (modais) ---------- */
+.stage-trail {
+  --trail-accent: var(--plum-500);
+  --trail-accent-soft: var(--plum-100);
+  --trail-accent-text: var(--plum-700);
+
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* retomar: a mesma trilha, mas a etapa marcada é o destino (verde da marca) */
+.stage-trail--resume {
+  --trail-accent: var(--color-brand);
+  --trail-accent-soft: var(--green-100);
+  --trail-accent-text: var(--green-700);
+}
+
+.stage-trail-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+/* ligação com a etapa anterior */
+.stage-trail-step + .stage-trail-step::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--gray-200);
+  z-index: 0;
+}
+
+.stage-trail-step.is-passed + .stage-trail-step::before,
+.stage-trail-step.is-passed + .stage-trail-step.is-current::before {
+  background: var(--green-200);
+}
+
+/* daqui em diante a trilha "para": tracejado */
+.stage-trail-step.is-next::before {
+  background: repeating-linear-gradient(90deg, var(--gray-300) 0 4px, transparent 4px 8px) !important;
+}
+
+.stage-trail-node {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  border: 2px solid var(--gray-300);
+  color: var(--color-text-muted);
+}
+
+.stage-trail-step.is-passed .stage-trail-node {
+  background: var(--green-100);
+  border-color: var(--green-500);
+  color: var(--green-700);
+}
+
+.stage-trail-step.is-current .stage-trail-node {
+  width: 28px;
+  height: 28px;
+  margin-top: -2px;
+  background: var(--trail-accent);
+  border-color: var(--trail-accent);
+  color: var(--color-bg-surface);
+  box-shadow: 0 0 0 4px var(--trail-accent-soft);
+}
+
+.stage-trail-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.stage-trail-step.is-next .stage-trail-label {
+  color: var(--color-text-hint);
+}
+
+.stage-trail-step.is-current .stage-trail-label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.stage-trail-caption {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--trail-accent-text);
+  white-space: nowrap;
+}
+
+/* ---------- Modais ---------- */
+.modal--withdrawal {
+  max-width: 600px;
+}
+
+/* .modal-body é flex: o [hidden] perderia para o display */
+.wd-overlay [hidden] {
+  display: none !important;
+}
+
+.wd-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wd-subtitle {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.wd-body {
+  gap: 1.4rem;
+}
+
+.wd-who {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wd-who-name {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  color: var(--green-800);
+  overflow-wrap: anywhere;
+}
+
+.wd-who-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.wd-who-meta strong {
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.wd-block-title {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.wd-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.wd-hint strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* motivos: opções grandes, fáceis de escanear e de acertar no toque */
+.wd-reasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wd-reason {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0.6rem 0.85rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.wd-reason:hover {
+  border-color: var(--plum-300);
+}
+
+.wd-reason input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wd-reason-mark {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gray-400);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.wd-reason:has(input:checked) {
+  border-color: var(--plum-500);
+  background: var(--plum-50);
+}
+
+.wd-reason:has(input:checked) .wd-reason-mark {
+  border-color: var(--plum-500);
+  box-shadow: inset 0 0 0 3.5px var(--color-bg-surface), inset 0 0 0 8px var(--plum-500);
+}
+
+.wd-reason:has(input:focus-visible) {
+  outline: 2px solid var(--plum-500);
+  outline-offset: 2px;
+}
+
+.wd-reasons-status {
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.wd-reasons-status--error {
+  border-style: solid;
+  border-color: var(--red-100);
+  background: var(--red-50);
+  color: var(--red-700);
+}
+
+.wd-observation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wd-observation-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wd-observation .textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.wd-counter {
+  font-size: 12px;
+  color: var(--color-text-hint);
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-counter.is-near-limit {
+  color: var(--red-500);
+}
+
+/* avisos: auditoria (perigo, com ciência) e retomada para auditoria (atenção) */
+.wd-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.wd-alert--danger {
+  border: 1px solid var(--red-100);
+  border-left: 3px solid var(--red-500);
+  background: var(--red-50);
+  color: var(--red-700);
+}
+
+.wd-alert--warning {
+  border: 1px solid var(--amber-200);
+  border-left: 3px solid var(--amber-500);
+  background: var(--amber-50);
+  color: var(--amber-700);
+}
+
+.wd-alert-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.wd-alert-head svg {
+  flex-shrink: 0;
+}
+
+.wd-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 0.25rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--red-100);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.wd-ack:has(input:checked) {
+  border-color: var(--red-500);
+}
+
+.wd-ack input {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--red-500);
+  cursor: pointer;
+}
+
+/* resumo da desistência (retomar e banner do modal de visualização) */
+.wd-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--plum-300);
+  border-radius: var(--radius-md);
+  background: var(--plum-50);
+}
+
+.wd-summary-reason {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--plum-700);
+}
+
+.wd-summary-meta {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.wd-summary-meta strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.wd-summary-quote {
+  margin: 6px 0 0;
+  padding: 0 0 0 0.75rem;
+  border-left: 2px solid var(--plum-300);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* o .btn não tem estado desabilitado próprio */
+#withdrawModalConfirm:disabled:not(.is-loading),
+#resumeModalConfirm:disabled:not(.is-loading) {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+/* ---------- Botões de linha (tabela de fichas e de desistências) ---------- */
+.icon-btn--withdraw {
+  color: var(--plum-500);
+}
+
+.icon-btn--withdraw:hover {
+  background: var(--plum-50);
+  color: var(--plum-700);
+  border-color: var(--plum-300);
+}
+
+/* ---------- Banner da ficha em desistência (modal de visualização) ---------- */
+.vf-withdrawn-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1px dashed var(--plum-300);
+  border-radius: var(--radius-lg);
+  background: var(--plum-50);
+}
+
+.vf-withdrawn-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vf-withdrawn-banner-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--plum-700);
+}
+
+.vf-withdrawn-banner-meta {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.vf-withdrawn-banner-meta strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.vf-withdrawn-banner .wd-summary-quote {
+  margin-top: 4px;
+}
+
+.vf-withdrawn-banner .stage-trail {
+  grid-column: 1 / -1;
+  margin-top: 0.4rem;
+}
+
+#viewFormModalOverlay .vf-withdraw-action {
+  color: var(--plum-700);
+  border-color: var(--plum-300);
+}
+
+#viewFormModalOverlay .vf-withdraw-action:hover {
+  background: var(--plum-50);
+  color: var(--plum-700);
+}
+
+#viewFormModalOverlay .modal-footer {
+  align-items: center;
+}
+
+#viewFormModalOverlay .vf-footer-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-right: auto;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 560px) {
+  .wd-reasons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* com 6 etapas em tela estreita, só a etapa marcada mantém o nome */
+  .stage-trail-step:not(.is-current) .stage-trail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* o nome da etapa marcada transborda a coluna estreita em vez de quebrar no meio da palavra */
+  .stage-trail-step.is-current .stage-trail-label {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  .wd-overlay .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .wd-overlay .modal-footer .btn {
+    justify-content: center;
+  }
+
+  .vf-withdrawn-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-reason,
+  .wd-reason-mark {
+    transition: none;
+  }
+}
