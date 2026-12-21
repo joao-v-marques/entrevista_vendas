@@ -8,9 +8,11 @@ from utils.exceptions import ConflictError, NotFoundError, ValidationError
 bp_roles = Blueprint("bp_roles", __name__)
 
 
+# GET de todos os perfis. Além do administrador, liberado para quem devolve fichas na auditoria (os mesmos do
+# confirm-audit), que precisa da lista para escolher o perfil responsável por cada pendência da devolução
 @bp_roles.route("/roles", methods=["GET"])
 @token_required
-@role_required("administrator")
+@role_required("administrator", "director", "audit_employee")
 def get_all():
     try:
         return jsonify([role.to_dict() for role in RoleService.get_all()]), 200
