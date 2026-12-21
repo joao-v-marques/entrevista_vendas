@@ -9,6 +9,7 @@ from models.application_form_management import ApplicationFormManagementModel
 from models.application_form_documents import ApplicationFormDocumentModel
 from models.application_form_reanalysis_request import ApplicationFormReanalysisRequestModel, ApplicationFormReanalysisRequest
 from models.application_form_withdrawals import ApplicationFormWithdrawalModel
+from models.application_form_audit_returns import ApplicationFormAuditReturnModel
 from services.application_form_documents_services import (
     ApplicationFormDocumentService,
     MAX_TOTAL_SIZE_BYTES,
@@ -93,6 +94,7 @@ class ApplicationFormService:
             reanalysis_requests = ApplicationFormReanalysisRequestModel.get_by_application_form_id(application_form_id)
             documents = ApplicationFormDocumentModel.get_by_application_form_id(application_form_id)
             withdrawals = ApplicationFormWithdrawalModel.get_by_application_form_id(application_form_id)
+            audit_returns = ApplicationFormAuditReturnModel.get_by_application_form_id(application_form_id)
 
             # a entrevista qualificada pende da entrevista, não da ficha: só existe se a
             # entrevista já foi analisada (as duas são gravadas na mesma transação)
@@ -114,6 +116,7 @@ class ApplicationFormService:
                 ],
                 "documents": [document.to_dict() for document in documents],
                 "withdrawals": [withdrawal.to_dict() for withdrawal in withdrawals],
+                "audit_returns": [audit_return.to_dict() for audit_return in audit_returns],
             }
         except AppError:
             raise

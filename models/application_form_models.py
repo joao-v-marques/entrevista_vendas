@@ -1,7 +1,7 @@
 from database.connect_db import get_db_connection
 
 class ApplicationForm:
-    def __init__(self, beneficiary_type, inclusion_type, inclusion_date, contract_type, plan_type, model_proposal, expiration_month, is_pa_digital, is_aeromedic, is_discount, beneficiary_name, beneficiary_birth_date, beneficiary_phone, beneficiary_email, beneficiary_marital_state, billing_email, is_portability, especial_observations, form_status_id, form_status_name, created_at=None, portability_accepted=None, portability_accepted_date=None, portability_observation=None, grace_option=None, beneficiary_cpf=None, secondary_beneficiary_primary_name=None, secondary_beneficiary_kinship=None,  discount_percentage=None, discount_observation=None, consultant_id=None, consultant_name=None, consultant_cpf=None, id=None, cnpj=None, caepf=None, is_new_contract=False, previous_plan=None, previous_plan_cancellation_date=None, interview_date=None, schedule_observation=None, interviewer_name=None, finalized_by=None, finalized_by_name=None, finalized_at=None, audited_by=None, audited_by_name=None, audited_at=None):
+    def __init__(self, beneficiary_type, inclusion_type, inclusion_date, contract_type, plan_type, model_proposal, expiration_month, is_pa_digital, is_aeromedic, is_discount, beneficiary_name, beneficiary_birth_date, beneficiary_phone, beneficiary_email, beneficiary_marital_state, billing_email, is_portability, especial_observations, form_status_id, form_status_name, created_at=None, portability_accepted=None, portability_accepted_date=None, portability_observation=None, grace_option=None, beneficiary_cpf=None, secondary_beneficiary_primary_name=None, secondary_beneficiary_kinship=None,  discount_percentage=None, discount_observation=None, consultant_id=None, consultant_name=None, consultant_cpf=None, id=None, cnpj=None, caepf=None, is_new_contract=False, previous_plan=None, previous_plan_cancellation_date=None, interview_date=None, schedule_observation=None, interviewer_name=None, finalized_by=None, finalized_by_name=None, finalized_at=None, audited_by=None, audited_by_name=None, audited_at=None, audit_returns_count=0):
         self.beneficiary_type = beneficiary_type
         self.inclusion_type = inclusion_type
         self.inclusion_date = inclusion_date
@@ -50,6 +50,9 @@ class ApplicationForm:
         self.audited_by = audited_by
         self.audited_by_name = audited_by_name
         self.audited_at = audited_at
+        # quantas vezes a ficha já foi devolvida pela auditoria (13 -> 15), para o front sinalizar
+        # uma ficha que voltou para o 13 depois de corrigida
+        self.audit_returns_count = audit_returns_count
 
     def to_dict(self):
         return {
@@ -101,6 +104,7 @@ class ApplicationForm:
             "audited_by": self.audited_by,
             "audited_by_name": self.audited_by_name,
             "audited_at": self.audited_at,
+            "audit_returns_count": self.audit_returns_count,
         }
     
 class ApplicationFormModel:
@@ -176,7 +180,12 @@ class ApplicationFormModel:
                     af.especial_observations,
                     af.created_at,
                     af.form_status_id,
-                    fs.name AS form_status_name
+                    fs.name AS form_status_name,
+                    (
+                        SELECT COUNT(*)
+                        FROM application_form_audit_returns ar
+                        WHERE ar.application_form_id = af.id
+                    ) AS audit_returns_count
                 FROM application_forms af
                 INNER JOIN users u ON u.id = af.consultant_id
                 INNER JOIN form_status fs ON fs.id = af.form_status_id
@@ -253,7 +262,12 @@ class ApplicationFormModel:
                     fs.name AS form_status_name,
                     ai.interview_date,
                     ai.schedule_observation,
-                    iu.name AS interviewer_name
+                    iu.name AS interviewer_name,
+                    (
+                        SELECT COUNT(*)
+                        FROM application_form_audit_returns ar
+                        WHERE ar.application_form_id = af.id
+                    ) AS audit_returns_count
                 FROM application_forms af
                 INNER JOIN users u ON u.id = af.consultant_id
                 INNER JOIN form_status fs ON fs.id = af.form_status_id
@@ -550,7 +564,12 @@ class ApplicationFormModel:
                     af.finalized_at,
                     af.audited_by,
                     au.name AS audited_by_name,
-                    af.audited_at
+                    af.audited_at,
+                    (
+                        SELECT COUNT(*)
+                        FROM application_form_audit_returns ar
+                        WHERE ar.application_form_id = af.id
+                    ) AS audit_returns_count
                 FROM application_forms af
                 INNER JOIN users u ON u.id = af.consultant_id
                 INNER JOIN form_status fs ON fs.id = af.form_status_id
