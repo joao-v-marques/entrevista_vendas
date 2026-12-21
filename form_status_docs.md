@@ -36,3 +36,6 @@ Negociação Encerrada Gerência	A negociação foi encerrada pelo consultor ap�
 
 ## 13
 Aguardando Auditoria do Cadastro	Após pré-cadastro do formulário pelo backoffice, deve ser realizado uma auditoria para validar e garantir os dados inseridos no sistema principal (TOTVS). Fica entre os status 5 e 6.
+
+## 14
+Desistência do Beneficiário	O beneficiário desistiu de seguir com o formulário. Pode ser registrada pelo consultor dono da ficha, diretoria ou administração a partir dos status 1, 2, 3, 4, 5 ou 13, informando o motivo (cadastrado nas configurações) e uma observação opcional; fica gravado quem registrou, quando e em qual status a ficha estava. Enquanto estiver neste status a ficha não pode ser editada, mas os documentos continuam liberados. A ficha pode ser retomada pelos mesmos perfis e volta exatamente para o status em que estava ao desistir, gravando quem retomou, quando e uma observação opcional. Desistindo na auditoria (13), o cadastro já feito no TOTVS precisa ser desfeito manualmente.
