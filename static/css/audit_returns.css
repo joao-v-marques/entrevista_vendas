@@ -1,0 +1,835 @@
+/* ============================================================
+   Devolução pela auditoria do cadastro (status 15) — peças compartilhadas
+   Cartão de pendência, rodadas de devolução, modais de devolver/reenviar, banner e aba do modal de
+   visualização, selos da listagem e a tela /devolucoes.
+   Depende de global.css, do .modal de approve_form.css e das peças wd-* de withdrawal_modals.css.
+
+   O elemento que carrega a identidade é o cartão de pendência (.ar-item): a faixa lateral tem a cor
+   do perfil que deve corrigir, a mesma do pill de cargo, para "quem age" saltar aos olhos.
+   ============================================================ */
+
+/* ---------- Cartão de pendência ---------- */
+.ar-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ar-item {
+  --ar-tone: var(--gray-500);
+  --ar-tone-soft: var(--gray-100);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 0.8rem 1rem 0.85rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--ar-tone);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.ar-item[data-tone="green"]  { --ar-tone: var(--green-500);  --ar-tone-soft: var(--green-100); }
+.ar-item[data-tone="blue"]   { --ar-tone: var(--blue-500);   --ar-tone-soft: var(--blue-100); }
+.ar-item[data-tone="amber"]  { --ar-tone: var(--amber-500);  --ar-tone-soft: var(--amber-100); }
+.ar-item[data-tone="purple"] { --ar-tone: var(--purple-500); --ar-tone-soft: var(--purple-100); }
+.ar-item[data-tone="teal"]   { --ar-tone: var(--teal-500);   --ar-tone-soft: var(--teal-100); }
+.ar-item[data-tone="indigo"] { --ar-tone: var(--indigo-500); --ar-tone-soft: var(--indigo-100); }
+
+/* a ordem em que a auditoria listou as pendências */
+.ar-item-num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ar-tone-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ar-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ar-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-height: 24px;
+}
+
+.ar-item-reason {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.ar-item-role {
+  flex-shrink: 0;
+}
+
+.ar-item-desc {
+  max-width: 72ch;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ar-empty {
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.ar-quote {
+  margin: 0;
+  padding: 0 0 0 0.75rem;
+  border-left: 2px solid var(--rust-300);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ar-quote--resolution {
+  margin-top: 6px;
+  border-left-color: var(--green-200);
+}
+
+/* ---------- Rodada de devolução ---------- */
+.ar-round {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+}
+
+.ar-round.is-open {
+  border-color: var(--rust-300);
+  background: var(--rust-50);
+}
+
+.ar-round + .ar-round {
+  margin-top: 1rem;
+}
+
+.ar-round-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.ar-round-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--green-800);
+}
+
+.ar-round.is-open .ar-round-title {
+  color: var(--rust-700);
+}
+
+.ar-round-count {
+  margin-left: 6px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.ar-round-meta {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.ar-round-meta strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ar-round-resolution {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.ar-round-resolution-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+.ar-round-resolution-meta {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.ar-round-resolution-meta strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* ---------- Modais: devolver e reenviar ---------- */
+.modal--audit-return {
+  max-width: 700px;
+}
+
+.arb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* uma pendência em edição: número, motivo, quem corrige e remover na primeira linha; descrição abaixo */
+.arb-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 10px;
+  padding: 0.8rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--rust-300);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.arb-row:focus-within {
+  border-left-color: var(--rust-500);
+}
+
+.arb-row-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 26px;
+  border-radius: 50%;
+  background: var(--rust-100);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rust-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.arb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.arb-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.arb-field--desc {
+  grid-column: 2 / -1;
+}
+
+.arb-field--desc .textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.arb-desc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arb-suggestion {
+  font-size: 12px;
+  color: var(--rust-700);
+}
+
+.arb-remove {
+  margin-top: 22px;
+}
+
+.arb-remove:disabled {
+  visibility: hidden;
+}
+
+.arb-add-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.arb-limit {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.arb-limit.is-full {
+  color: var(--rust-700);
+  font-weight: 600;
+}
+
+/* o que falta para liberar o botão: dito com palavras, não só com o botão apagado */
+.arb-missing {
+  margin-right: auto;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.arb-missing:empty {
+  display: none;
+}
+
+.wd-alert--rust {
+  border: 1px solid var(--rust-100);
+  border-left: 3px solid var(--rust-500);
+  background: var(--rust-50);
+  color: var(--rust-700);
+}
+
+.btn--rust {
+  background: var(--rust-500);
+  border-color: var(--rust-500);
+  color: #fff;
+}
+
+.btn--rust:hover {
+  background: var(--rust-700);
+  border-color: var(--rust-700);
+}
+
+[data-theme="dark"] .btn--rust {
+  color: #2b1a0f;
+}
+
+[data-theme="dark"] .btn--rust:hover {
+  background: var(--rust-300);
+  border-color: var(--rust-300);
+  color: #fff;
+}
+
+#auditReturnModalConfirm:disabled:not(.is-loading),
+#auditResubmitModalConfirm:disabled:not(.is-loading) {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+/* reenvio: cada pendência vira um item para marcar */
+.arc-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.arc-progress-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--gray-100);
+  overflow: hidden;
+}
+
+.arc-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-brand);
+  transition: width var(--transition);
+}
+
+.arc-progress.is-done {
+  color: var(--green-700);
+}
+
+.arc-list .ar-item {
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.arc-check {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 0.8rem 1rem 0.85rem 0.9rem;
+  cursor: pointer;
+}
+
+.arc-check input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--color-brand);
+  cursor: pointer;
+}
+
+.arc-list .ar-item:has(input:checked) {
+  border-color: var(--green-200);
+  border-left-color: var(--green-500);
+  background: var(--green-50);
+}
+
+.arc-list .ar-item:has(input:checked) .ar-item-reason {
+  color: var(--green-700);
+}
+
+.arc-list .ar-item:has(input:focus-visible) {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* ---------- Integração no modal "Confirmar auditoria" ---------- */
+.finalize-footer-start {
+  margin-right: auto;
+}
+
+.finalize-recheck {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.finalize-recheck-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rust-700);
+}
+
+.finalize-recheck-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Listagem de formulários ---------- */
+.icon-btn--return {
+  color: var(--rust-500);
+}
+
+.icon-btn--return:hover {
+  background: var(--rust-50);
+  color: var(--rust-700);
+  border-color: var(--rust-300);
+}
+
+/* selo sob o pill: há quanto tempo está em correção, ou que é uma reconferência */
+.status-cell-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.ar-status-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ar-status-note.is-late {
+  color: var(--rust-700);
+  font-weight: 600;
+}
+
+.ar-status-note--recheck {
+  color: var(--rust-700);
+}
+
+/* ---------- Modal de visualização ---------- */
+.vf-returned-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.15rem 1.15rem;
+  border: 1px solid var(--rust-300);
+  border-left: 4px solid var(--rust-500);
+  border-radius: var(--radius-lg);
+  background: var(--rust-50);
+}
+
+.vf-returned-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.vf-returned-banner-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rust-700);
+}
+
+.vf-returned-banner-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.vf-returned-banner-meta strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.vf-returned-banner-roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+#viewFormModalOverlay .vf-event--returned .vf-event-dot { background: var(--rust-100); color: var(--rust-700); }
+
+.vf-audit-rounds {
+  display: flex;
+  flex-direction: column;
+}
+
+.vf-audit-intro {
+  margin-bottom: 1rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Tela de devoluções (/devolucoes) ---------- */
+/* reaproveita a estrutura da tela de desistências (wdp-*), trocando o ameixa pela ferrugem */
+.arp .wdp-reason:focus-visible { outline-color: var(--rust-500); }
+.arp .wdp-reason.is-active { border-color: var(--rust-300); background: var(--rust-50); }
+.arp .wdp-reason-bar > span { background: var(--rust-300); }
+.arp .wdp-reason.is-active .wdp-reason-bar > span,
+.arp .wdp-reason.is-peak .wdp-reason-bar > span { background: var(--rust-500); }
+.arp .wdp-switch-button.is-active .wdp-switch-count { background: var(--rust-100); color: var(--rust-700); }
+
+.arp-insights {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.arp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 1rem;
+}
+
+.arp-toolbar .wdp-switch {
+  margin-bottom: 0;
+}
+
+/* "Só as do meu perfil": um interruptor, porque liga/desliga um recorte da lista */
+.arp-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.arp-mine input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arp-mine-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--gray-300);
+  transition: background var(--transition);
+}
+
+.arp-mine-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  transition: transform var(--transition);
+}
+
+.arp-mine input:checked + .arp-mine-switch {
+  background: var(--rust-500);
+}
+
+.arp-mine input:checked + .arp-mine-switch::after {
+  transform: translateX(14px);
+}
+
+.arp-mine input:focus-visible + .arp-mine-switch {
+  outline: 2px solid var(--rust-500);
+  outline-offset: 2px;
+}
+
+.arp-mine-hint {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.arp-table .arp-col-beneficiary { width: auto; }
+.arp-table .arp-col-items       { width: 300px; }
+.arp-table .arp-col-roles       { width: 200px; }
+.arp-table .arp-col-date        { width: 180px; }
+.arp-table .arp-col-days        { width: 120px; }
+.arp-table .status-column       { width: 220px; }
+.arp-table .actions-column      { width: 170px; }
+
+.arp-items-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.arp-items-count {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--rust-700);
+}
+
+.arp-items-reasons {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.arp-roles-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.arp-round-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--rust-100);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--rust-700);
+  vertical-align: 1px;
+}
+
+.arp-days {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.arp-days-unit {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.arp-days.is-late {
+  color: var(--rust-700);
+}
+
+/* linha expandida com os cartões de pendência */
+.arp-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.arp-toggle svg {
+  transition: transform var(--transition);
+}
+
+.arp-detail-row > td {
+  padding: 0 1rem 1rem !important;
+  background: var(--color-bg-page);
+}
+
+.arp-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  text-align: left; /* as células da tabela centralizam no celular */
+}
+
+.arp-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+tr.is-expanded > td {
+  border-bottom-color: transparent;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1100px) {
+  .arp-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* celular: sem as larguras fixas e sem as colunas secundárias, que continuam na linha expandida */
+@media (max-width: 768px) {
+  /* forms.css (carregado depois) força display: table-cell em todas as células nesse breakpoint */
+  .forms-table.arp-table th[data-hide-mobile],
+  .forms-table.arp-table td[data-hide-mobile] {
+    display: none;
+  }
+
+  .arp-table .arp-col-beneficiary,
+  .arp-table .arp-col-items,
+  .arp-table .arp-col-days,
+  .arp-table .status-column,
+  .arp-table .actions-column {
+    width: auto;
+  }
+
+  .arp-resubmit-label {
+    display: none;
+  }
+
+  /* a tabela ainda rola para o lado; a linha expandida fica presa à área visível da lista,
+     senão as pendências ficariam cortadas na largura da tabela inteira */
+  .fichas-list:has(> .arp-table) {
+    container-type: inline-size;
+  }
+
+  .arp-detail {
+    position: sticky;
+    left: 1rem;
+    width: calc(100cqw - 2rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .arb-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .arb-row-num,
+  .arb-remove {
+    margin-top: 0;
+    grid-row: 1;
+  }
+
+  .arb-row-num { grid-column: 1; }
+  .arb-remove  { grid-column: 3; }
+
+  .arb-field--reason,
+  .arb-field--role,
+  .arb-field--desc {
+    grid-column: 1 / -1;
+  }
+
+  .arb-field--reason { grid-row: 2; }
+  .arb-field--role   { grid-row: 3; }
+  .arb-field--desc   { grid-row: 4; }
+
+  .ar-item {
+    padding: 0.75rem 0.8rem;
+  }
+
+  .arp-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-progress-bar > span,
+  .arc-list .ar-item,
+  .arp-mine-switch,
+  .arp-mine-switch::after,
+  .arp-toggle svg {
+    transition: none;
+  }
+}
+
+/* cabeçalho da aba Auditoria quando a ficha está devolvida: o mesmo .fin-hero, no tom do status 15 */
+#viewFormModalOverlay .vf-audit-hero--returned .fin-hero {
+  border-color: var(--rust-100);
+  background: linear-gradient(135deg, var(--rust-50), var(--color-bg-surface) 70%);
+}
+
+#viewFormModalOverlay .vf-audit-hero--returned .fin-hero-icon {
+  background: var(--rust-100);
+  color: var(--rust-700);
+}
+
+#viewFormModalOverlay .vf-audit-hero--returned .fin-hero-eyebrow,
+#viewFormModalOverlay .vf-audit-hero--returned .fin-hero-title {
+  color: var(--rust-700);
+}
