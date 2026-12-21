@@ -95,6 +95,7 @@ flowchart TD
     S4["4 · Aguardando aprovação da gerência"]
     S5["5 · Aguardando cadastro no backoffice"]
     S13["13 · Aguardando auditoria do cadastro"]
+    S15["15 · Devolvido pela auditoria"]
     S6(["6 · Finalizado"])
 
     S7["7 · Reprovado pelo financeiro"]
@@ -125,6 +126,8 @@ flowchart TD
 
     S5 -->|cadastro efetivado| S13
     S13 -->|auditoria confirmada| S6
+    S13 -->|devolvida| S15
+    S15 -->|corrigida e reenviada| S13
 
     style S6 fill:#16a34a,stroke:#15803d,color:#fff
     style S8 fill:#64748b,stroke:#475569,color:#fff
@@ -133,6 +136,7 @@ flowchart TD
     style S7 fill:#dc2626,stroke:#b91c1c,color:#fff
     style S9 fill:#dc2626,stroke:#b91c1c,color:#fff
     style S11 fill:#dc2626,stroke:#b91c1c,color:#fff
+    style S15 fill:#ea580c,stroke:#c2410c,color:#fff
 ```
 
 Cada transição de status é validada no *service* antes de ser aplicada — não é possível, por
@@ -222,7 +226,7 @@ api_entrevista_vendas/
 | Tabela | Papel |
 | --- | --- |
 | `users`, `roles`, `sectors` | Usuários do sistema, seus cargos e setores |
-| `form_status` | Os 13 status possíveis de uma ficha |
+| `form_status` | Os 15 status possíveis de uma ficha |
 | `application_forms` | Tabela central — dados do plano, do beneficiário, portabilidade e desconto |
 | `inclusion_responsibles` | Responsáveis pela inclusão (N por ficha) |
 | `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`, `outros`), caminho em disco, quem enviou e alterou, e a exclusão reversível (`deleted_at`, `deleted_by`, `deletion_reason`); o arquivo excluído continua em disco |
@@ -231,6 +235,9 @@ api_entrevista_vendas/
 | `application_form_management` | Parecer da gerência (não existe nas fichas sem preexistências, que pulam a etapa) |
 | `application_form_reanalysis_requests` | Histórico de solicitações de reanálise, com a etapa de origem (`stage`: `financial` ou `management`) |
 | `qualify_interview` | Declaração de saúde estruturada, com mais de 140 itens de resposta |
+| `audit_return_reasons` | Motivos (categorias) das pendências da devolução pela auditoria, configuráveis e desativáveis |
+| `application_form_audit_returns` | Histórico de devoluções pela auditoria (13 → 15): quem devolveu, observação geral e a resolução (quem reenviou, quando e o que foi corrigido). No máximo uma aberta por ficha |
+| `application_form_audit_return_items` | Pendências de cada devolução: motivo, descrição e perfil responsável pela correção (`responsible_role_id`, FK de `roles`); é uma indicação, não uma trava |
 
 ---
 
@@ -376,6 +383,27 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | `POST` | `/application-forms/{id}/close-negotiation` | Encerra a negociação após reprovação financeira (status 8) |
 | `POST` | `/application-forms/{id}/finalize` | Efetiva o cadastro no backoffice: status 5 avança para 13 |
 | `POST` | `/application-forms/{id}/confirm-audit` | Confirma a auditoria do cadastro: status 13 avança para 6 |
+
+### Devolução pela auditoria
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/application-forms/{id}/return-audit` | Devolve a ficha para correção: status 13 vai para 15. JSON com `general_observation` (opcional) e `items` (1 a 20) com `audit_return_reason_id`, `description` e `responsible_role_id` (perfil ativo de `roles`). Administração, diretoria e auditoria |
+| `POST` | `/application-forms/{id}/resubmit-audit` | Reenvia a ficha corrigida para a auditoria: status 15 volta para 13. JSON com `resolution_observation` (obrigatória). Administração, diretoria, backoffice, auditoria e o consultor dono da ficha |
+| `GET` | `/application-forms/{id}/audit-returns` | Histórico de devoluções da ficha, com as pendências |
+| `GET` | `/application-form-audit-returns` | Todas as devoluções com as pendências e os dados da ficha; vendas vê só as das fichas que lançou |
+
+### Motivos de devolução da auditoria
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/audit-return-reasons` | Lista todos os motivos, ativos e inativos. Administração |
+| `GET` | `/audit-return-reasons/active` | Lista os motivos ativos, para o select das pendências. Administração, diretoria e auditoria |
+| `GET` | `/audit-return-reasons/{id}` | Busca por ID. Administração |
+| `POST` | `/audit-return-reasons` | Cadastra um motivo (nome obrigatório e único). Administração |
+| `PUT` | `/audit-return-reasons/{id}` | Altera o nome e o `is_active`. Administração |
+| `DELETE` | `/audit-return-reasons/{id}/deactivate` | Desativa o motivo sem apagar o histórico. Administração |
+| `PATCH` | `/audit-return-reasons/{id}/reactivate` | Reativa o motivo. Administração |
 
 ### Responsáveis pela inclusão
 
