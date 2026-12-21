@@ -365,9 +365,9 @@ class ApplicationFormService:
             if not application_form:
                 raise NotFoundError("Formulário não encontrado")
 
-            # 6. Finalizado, 8/10/12. Negociação Encerrada
-            if application_form["form_status_id"] in (6, 8, 10, 12):
-                raise ConflictError("Não é possível editar formulários finalizados ou com negociação encerrada")
+            # 6. Finalizado, 8/10/12. Negociação Encerrada, 14. Desistência do Beneficiário (volta a ser editável ao retomar)
+            if application_form["form_status_id"] in (6, 8, 10, 12, 14):
+                raise ConflictError("Não é possível editar formulários finalizados, com negociação encerrada ou com desistência do beneficiário")
 
             # 1. ficha
             ApplicationFormModel.update_form(cursor, application_form_id, fields)
