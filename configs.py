@@ -12,6 +12,7 @@ from routes.render_pages.bp_render_management_approval import bp_render_manageme
 from routes.render_pages.bp_render_rejected_management_forms import bp_render_rejected_management_forms
 from routes.render_pages.bp_render_login import bp_render_login
 from routes.render_pages.bp_render_configs import bp_render_configs
+from routes.render_pages.bp_render_withdrawals import bp_render_withdrawals
 
 from routes.users_controller import bp_users
 from routes.application_form_controller import bp_application_form
@@ -48,6 +49,7 @@ def config_bps(app):
     app.register_blueprint(bp_render_rejected_management_forms, url_prefix=prefix)
     app.register_blueprint(bp_render_login, url_prefix=prefix)
     app.register_blueprint(bp_render_configs, url_prefix=prefix)
+    app.register_blueprint(bp_render_withdrawals, url_prefix=prefix)
 
     # registro de endpoints
     app.register_blueprint(bp_users, url_prefix=prefix)

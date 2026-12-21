@@ -1,0 +1,461 @@
+/* ============================================================
+   Tela de desistências (/desistencias)
+   Reaproveita a listagem de forms.css (filtros, tabela, célula de beneficiário).
+   O destaque da tela é a trilha "Onde desistem": as etapas do fluxo com o nó
+   proporcional ao número de desistências — o gargalo aparece sem precisar ler números.
+   ============================================================ */
+
+/* ---------- Painéis do topo ---------- */
+.wdp-insights {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.wdp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+}
+
+.wdp-panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wdp-panel-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--green-800);
+}
+
+.wdp-panel-desc {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Onde desistem (trilha com contagem) ---------- */
+.stage-funnel {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-funnel-step {
+  --weight: 0;
+  position: relative;
+  min-width: 0;
+}
+
+/* trilha ligando os nós, na altura do centro deles */
+.stage-funnel-step + .stage-funnel-step::before {
+  content: '';
+  position: absolute;
+  top: calc(2.4rem + 16px);
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--gray-200);
+}
+
+.stage-funnel-button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0 2px 6px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-family: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.stage-funnel-button:focus-visible {
+  outline: 2px solid var(--plum-500);
+  outline-offset: 2px;
+}
+
+.stage-funnel-count {
+  height: 2.4rem;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2rem;
+  line-height: 2.4rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-text);
+  transition: color var(--transition);
+}
+
+/* caixa fixa de 32px: o nó cresce dentro dela e a trilha continua alinhada */
+.stage-funnel-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.stage-funnel-node::after {
+  content: '';
+  width: calc(10px + 22px * var(--weight));
+  height: calc(10px + 22px * var(--weight));
+  border-radius: 50%;
+  background: var(--plum-300);
+  box-shadow: 0 0 0 3px var(--color-bg-page);
+  transition: background var(--transition), transform var(--transition);
+}
+
+.stage-funnel-label {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.stage-funnel-share {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a etapa com mais desistências */
+.stage-funnel-step.is-peak .stage-funnel-count {
+  color: var(--plum-700);
+}
+
+.stage-funnel-step.is-peak .stage-funnel-node::after {
+  background: var(--plum-500);
+}
+
+/* etapa sem desistência: some para o fundo */
+.stage-funnel-step.is-empty .stage-funnel-count,
+.stage-funnel-step.is-empty .stage-funnel-label {
+  color: var(--color-text-hint);
+}
+
+.stage-funnel-step.is-empty .stage-funnel-node::after {
+  background: var(--color-bg-page);
+  box-shadow: inset 0 0 0 2px var(--gray-300), 0 0 0 3px var(--color-bg-page);
+}
+
+.stage-funnel-button:hover .stage-funnel-node::after {
+  transform: scale(1.12);
+}
+
+/* filtro ativo: o rótulo vira um marcador */
+.stage-funnel-step.is-active .stage-funnel-label {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--plum-500);
+  color: var(--color-bg-surface);
+}
+
+.stage-funnel-step.is-active .stage-funnel-node::after {
+  background: var(--plum-500);
+}
+
+/* ---------- Por que desistem (barras por motivo) ---------- */
+.wdp-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wdp-reason {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.wdp-reason:hover {
+  background: var(--color-bg-surface);
+}
+
+.wdp-reason:focus-visible {
+  outline: 2px solid var(--plum-500);
+  outline-offset: 1px;
+}
+
+.wdp-reason.is-active {
+  border-color: var(--plum-300);
+  background: var(--plum-50);
+}
+
+.wdp-reason-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.wdp-reason-count {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wdp-reason-share {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.wdp-reason-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--gray-100);
+  overflow: hidden;
+}
+
+.wdp-reason-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--plum-300);
+}
+
+.wdp-reason.is-active .wdp-reason-bar > span,
+.wdp-reason.is-peak .wdp-reason-bar > span {
+  background: var(--plum-500);
+}
+
+.wdp-reasons-empty {
+  padding: 0.75rem 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Em desistência x Retomadas ---------- */
+.wdp-switch {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 1rem;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.wdp-switch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), box-shadow var(--transition);
+}
+
+.wdp-switch-button:hover {
+  color: var(--color-text);
+}
+
+.wdp-switch-button.is-active {
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.wdp-switch-button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.wdp-switch-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--gray-200);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wdp-switch-button.is-active .wdp-switch-count {
+  background: var(--plum-100);
+  color: var(--plum-700);
+}
+
+.wdp-result {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Tabela ---------- */
+.wdp-table .wdp-col-beneficiary { width: auto; }
+.wdp-table .wdp-col-stage       { width: 230px; }
+.wdp-table .wdp-col-reason      { width: 260px; }
+.wdp-table .wdp-col-date        { width: 190px; }
+.wdp-table .status-column       { width: 260px; }
+.wdp-table .actions-column      { width: 150px; }
+
+.wdp-stage-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.wdp-reason-cell,
+.wdp-when-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wdp-reason-cell-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--plum-700);
+}
+
+/* observação: duas linhas no máximo; o texto inteiro fica no title e no modal */
+.wdp-reason-cell-note {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.wdp-when-date {
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wdp-when-ago {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.wdp-when-by {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.wdp-resume {
+  white-space: nowrap;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1100px) {
+  .wdp-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .wdp-panel {
+    padding: 1rem;
+  }
+
+  /* seis etapas não cabem lado a lado: a trilha vira vertical, nó à esquerda e contagem à direita */
+  .stage-funnel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage-funnel-step + .stage-funnel-step::before {
+    top: -50%;
+    right: auto;
+    left: 17px;
+    width: 2px;
+    height: 100%;
+  }
+
+  .stage-funnel-button {
+    flex-direction: row;
+    gap: 12px;
+    padding: 4px 2px;
+    text-align: left;
+  }
+
+  .stage-funnel-node {
+    order: 1;
+    flex-shrink: 0;
+  }
+
+  .stage-funnel-label {
+    order: 2;
+    margin-top: 0;
+    font-size: 14px;
+    overflow-wrap: normal;
+  }
+
+  .stage-funnel-share {
+    order: 3;
+  }
+
+  .stage-funnel-count {
+    order: 4;
+    height: auto;
+    margin-left: auto;
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .wdp-switch {
+    display: flex;
+  }
+
+  .wdp-switch-button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-funnel-count,
+  .stage-funnel-node::after,
+  .wdp-reason,
+  .wdp-switch-button {
+    transition: none;
+  }
+}
