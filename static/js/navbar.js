@@ -129,6 +129,7 @@
     'home': ['administrator', 'director', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee'],
     'nova': ['administrator', 'director', 'sales_employee'],
     'pendentes': ['administrator', 'director', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee'],
+    'desistencias': ['administrator', 'director', 'sales_employee'],
     'dashboard': ['administrator', 'director'],
     'aprovar-ficha': ['administrator', 'director', 'finance_employee', 'sales_employee'],
     'fichas-reprovadas': ['administrator', 'director', 'finance_employee', 'sales_employee'],
