@@ -225,6 +225,12 @@
                                     Cargos
                                 </button>
                             </li>
+                            <li>
+                                <button type="button" class="configs-nav-link" data-section="motivos-desistencia">
+                                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                    Motivos de desistência
+                                </button>
+                            </li>
                         </ul>
                     </nav>
                 </aside>
@@ -402,6 +408,60 @@
                                     </thead>
                                     <tbody id="tbodyRoles">
                                         <tr class="forms-empty-row"><td colspan="4">Carregando cargos...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ===== SEÇÃO: MOTIVOS DE DESISTÊNCIA ===== -->
+                    <section class="configs-section" data-section="motivos-desistencia" hidden>
+                        <div class="form-card">
+                            <div class="form-card-header configs-card-header">
+                                <div class="users-header-text">
+                                    <h2 class="form-card-title">Motivos de desistência</h2>
+                                    <p class="form-card-description">
+                                        Opções exibidas ao registrar a desistência do beneficiário. Motivos desativados saem da lista, mas continuam no histórico.
+                                        <span class="users-count" id="reasonsCount"></span>
+                                    </p>
+                                </div>
+                                <div class="users-header-actions">
+                                    <button type="button" class="btn btn--primary" id="btnOpenCreateReason">
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                        Novo motivo
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Filtros -->
+                            <div class="forms-filters">
+                                <div class="forms-filter-field forms-filter-field--grow">
+                                    <label for="filterReasonName">Buscar</label>
+                                    <input type="text" id="filterReasonName" class="input" placeholder="Buscar pelo nome do motivo..." autocomplete="off" />
+                                </div>
+                                <div class="forms-filter-field">
+                                    <label for="filterReasonStatus">Status</label>
+                                    <select id="filterReasonStatus" class="select">
+                                        <option value="">Todos</option>
+                                        <option value="1">Ativos</option>
+                                        <option value="0">Inativos</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn btn--ghost forms-filter-clear" id="filterReasonClear">Limpar</button>
+                            </div>
+
+                            <!-- Tabela de motivos -->
+                            <div class="fichas-list fichas-list--scroll">
+                                <table class="fichas-table configs-table sectors-table reasons-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="sectors-col-sector is-sortable" data-sort="name" aria-sort="ascending">Motivo<span class="sort-indicator" aria-hidden="true"></span></th>
+                                            <th class="status-column is-sortable" data-sort="status" aria-sort="none">Status<span class="sort-indicator" aria-hidden="true"></span></th>
+                                            <th class="actions-column">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyReasons">
+                                        <tr class="forms-empty-row"><td colspan="3">Carregando motivos...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -700,6 +760,87 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn--ghost" id="toggleSectorCancel">Cancelar</button>
                 <button type="button" class="btn btn--danger" id="toggleSectorConfirm">Desativar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: CADASTRAR MOTIVO DE DESISTÊNCIA ===== -->
+    <div class="modal-overlay" id="createReasonModalOverlay" hidden>
+        <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="createReasonModalTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="createReasonModalTitle">Novo motivo de desistência</h2>
+                <button type="button" class="modal-close" id="createReasonModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+
+            <form id="createReasonForm" novalidate>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label required" for="createReasonName">Motivo</label>
+                        <input type="text" id="createReasonName" name="name" class="input" placeholder="Ex.: Mudou de cidade" maxlength="255" autocomplete="off" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="reset" class="btn btn--ghost">Limpar</button>
+                    <button type="submit" class="btn btn--primary" id="btnCreateReason">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        Cadastrar motivo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: EDITAR MOTIVO DE DESISTÊNCIA ===== -->
+    <div class="modal-overlay" id="editReasonModalOverlay" hidden>
+        <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="editReasonModalTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="editReasonModalTitle">Editar motivo de desistência</h2>
+                <button type="button" class="modal-close" id="editReasonModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+
+            <form id="editReasonForm" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="editReasonId" name="id" />
+                    <div class="form-group">
+                        <label class="form-label required" for="editReasonNameInput">Motivo</label>
+                        <input type="text" id="editReasonNameInput" name="name" class="input" maxlength="255" autocomplete="off" />
+                        <span class="form-hint">O novo nome também aparece nas desistências que já usaram este motivo.</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="editReasonStatus">Status</label>
+                        <select id="editReasonStatus" name="is_active" class="select">
+                            <option value="1">Ativo</option>
+                            <option value="0">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn--ghost" id="editReasonCancel">Cancelar</button>
+                    <button type="submit" class="btn btn--primary">Salvar alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: ATIVAR / DESATIVAR MOTIVO DE DESISTÊNCIA ===== -->
+    <div class="modal-overlay" id="toggleReasonModalOverlay" hidden>
+        <div class="modal modal--confirm" role="dialog" aria-modal="true" aria-labelledby="toggleReasonTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="toggleReasonTitle">Desativar motivo</h2>
+                <button type="button" class="modal-close" id="toggleReasonModalClose" aria-label="Fechar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="toggleReasonText"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--ghost" id="toggleReasonCancel">Cancelar</button>
+                <button type="button" class="btn btn--danger" id="toggleReasonConfirm">Desativar</button>
             </div>
         </div>
     </div>
