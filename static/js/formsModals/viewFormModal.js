@@ -31,6 +31,11 @@ import {
 } from "../utils/formCardsView.js";
 import { canWithdraw, getStage, renderStageTrail, formatTimeAgo, WITHDRAWABLE_STATUS_IDS, WITHDRAWN_STATUS_ID } from "../utils/formStages.js";
 import { openWithdrawModal, openResumeModal } from "../withdrawalModals/withdrawalModals.js";
+import {
+    AUDIT_STATUS_ID, RETURNED_STATUS_ID, canReturn, canResubmit, getOpenReturn, ordinal,
+    renderReturnedMeta, renderResponsibleRoles, renderReturnItems, renderReturnHistory,
+} from "../utils/auditReturns.js";
+import { openReturnModal, openResubmitModal, ICON_RETURN, ICON_RESUBMIT } from "../auditReturnModals/auditReturnModals.js";
 
 const overlay = document.getElementById("viewFormModalOverlay");
 const idLabel = document.getElementById("viewFormModalId");
@@ -50,6 +55,7 @@ const panels = {
     financial: document.getElementById("viewFormFinancialContent"),
     interview: document.getElementById("viewFormInterviewContent"),
     management: document.getElementById("viewFormManagementContent"),
+    audit: document.getElementById("viewFormAuditContent"),
     history: document.getElementById("viewFormHistoryContent"),
     documents: document.getElementById("viewFormDocumentsContent"),
 };
@@ -79,7 +85,7 @@ const userPromise = getLoggedUser();
 function hideFinanceRestrictedTabs(user) {
     if (user?.role_name !== "finance_employee") return;
 
-    ["interview", "management", "history"].forEach(tabName => {
+    ["interview", "management", "audit", "history"].forEach(tabName => {
         document.getElementById(`vf-tab-${tabName}`).hidden = true;
         document.getElementById(`vf-panel-${tabName}`).hidden = true;
     });
@@ -114,6 +120,8 @@ const EVENT_ICONS = {
     skipped: `<path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
     paused: `<path d="M5.8 3.5v9M10.2 3.5v9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`,
     resumed: `<path d="M5 3.2v9.6L12.5 8 5 3.2z" fill="currentColor"/>`,
+    returned: `<path d="M5.5 3L2.5 6l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 6h6.7a3.5 3.5 0 0 1 0 7H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    resubmitted: `<path d="M2.2 8.2L13.6 2.6 10.4 13.8 7.6 9 2.2 8.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`,
     current: `<circle cx="8" cy="8" r="3" fill="currentColor"/>`,
 };
 
@@ -130,7 +138,7 @@ function getReanalyses(details, stage) {
 const WAIVED_MANAGEMENT_MESSAGE = "Sem preexistências na entrevista: a ficha seguiu direto para o backoffice.";
 
 function isManagementWaived({ form, management }) {
-    return !management && [5, 13, 6].includes(form.form_status_id);
+    return !management && [5, 13, 15, 6].includes(form.form_status_id);
 }
 
 function getMedicalReports(details) {
@@ -398,6 +406,33 @@ function renderWithdrawnBanner(details) {
         </section>`;
 }
 
+// no topo do Resumo: a ficha está em correção — o que a auditoria pediu, quem deve corrigir e desde quando
+// o botão de reenviar fica só no rodapé, que aparece em todas as abas
+function renderReturnedBanner(details) {
+    if (details.form.form_status_id !== RETURNED_STATUS_ID) return "";
+
+    const auditReturns = details.audit_returns || [];
+    const open = getOpenReturn(auditReturns);
+    if (!open) return "";
+
+    const items = open.items || [];
+    const general = (open.general_observation || "").trim();
+    const round = auditReturns.length > 1 ? ` · ${ordinal(auditReturns.length)} devolução` : "";
+
+    return `
+        <section class="vf-returned-banner" aria-label="Devolução pela auditoria">
+            <div class="vf-returned-banner-head">
+                <div>
+                    <p class="vf-returned-banner-title">Devolvida pela auditoria com ${items.length} ${items.length === 1 ? "pendência" : "pendências"}</p>
+                    <p class="vf-returned-banner-meta">${renderReturnedMeta(open)}${escapeHtml(round)}</p>
+                </div>
+            </div>
+            <div class="vf-returned-banner-roles">Quem corrige: ${renderResponsibleRoles(items)}</div>
+            ${general ? `<blockquote class="ar-quote">${escapeHtml(general)}</blockquote>` : ""}
+            ${renderReturnItems(items)}
+        </section>`;
+}
+
 function renderSummaryTab(details) {
     const sections = buildSummarySections(details);
     const allText = sections
@@ -407,6 +442,7 @@ function renderSummaryTab(details) {
 
     return [
         renderWithdrawnBanner(details),
+        renderReturnedBanner(details),
         renderSummaryHeader(details.form, allText),
         `<p class="vf-copy-hint">Clique no ícone ao lado de um campo para copiar só o valor, ou em "Copiar seção" para levar o bloco inteiro.</p>`,
         `<div class="vf-copy-blocks">${sections.map(renderSummaryBlock).join("")}</div>`,
@@ -701,6 +737,74 @@ function renderInterviewTab(details, canDownloadInterview) {
 }
 
 /* ============================================================
+   Aba: Auditoria (devoluções e reenvios)
+   ============================================================ */
+
+function renderAuditHero(details) {
+    const { form } = details;
+    const auditReturns = details.audit_returns || [];
+    const open = getOpenReturn(auditReturns);
+    const rounds = auditReturns.length;
+
+    if (form.form_status_id === RETURNED_STATUS_ID && open) {
+        // mesmo cabeçalho das outras abas, no tom ferrugem do status 15
+        return `<div class="vf-audit-hero--returned">${renderDetailHero({
+            visual: renderHeroIcon("shield"),
+            eyebrow: "Auditoria do cadastro",
+            title: "Devolvida para correção",
+            meta: `<span>${renderReturnedMeta(open)}</span>`,
+            tags: `<span class="pill pill--returned">Em correção</span>`,
+        })}</div>`;
+    }
+
+    if (form.audited_at) {
+        return renderDetailHero({
+            visual: renderHeroIcon("shield"),
+            eyebrow: "Auditoria do cadastro",
+            title: "Auditoria confirmada",
+            meta: `Auditado por <strong>${textOrDash(form.audited_by_name)}</strong> em <strong>${textOrDash(form.audited_at, "datetime")}</strong>`,
+            tags: renderDecisionPill(true),
+        });
+    }
+
+    if (form.form_status_id === AUDIT_STATUS_ID) {
+        return renderDetailHero({
+            visual: renderHeroIcon("shield"),
+            eyebrow: "Auditoria do cadastro",
+            title: rounds > 0 ? `Aguardando a ${ordinal(rounds + 1)} conferência` : "Aguardando conferência",
+            meta: rounds > 0 ? "A ficha foi corrigida e reenviada. Confira o que foi pedido na última devolução." : "",
+            tags: `<span class="pill pill--indigo">Na fila da auditoria</span>`,
+        });
+    }
+
+    return renderDetailHero({
+        visual: renderHeroIcon("shield"),
+        eyebrow: "Auditoria do cadastro",
+        title: "Etapa ainda não realizada",
+        tags: renderDecisionPill(null),
+    });
+}
+
+function renderAuditTab(details) {
+    const auditReturns = details.audit_returns || [];
+
+    const body = auditReturns.length === 0
+        ? renderCard({
+            title: "Devoluções",
+            icon: "refresh",
+            body: renderCardEmpty(details.form.audited_at
+                ? "A auditoria confirmou o cadastro sem devolver a ficha."
+                : "Nenhuma devolução registrada."),
+            full: true,
+        })
+        : `<p class="vf-audit-intro">Cada devolução lista o que a auditoria pediu e quem deveria corrigir; quando a ficha
+            é reenviada, a correção aparece logo abaixo. Da mais recente para a mais antiga.</p>
+           <div class="vf-audit-rounds">${renderReturnHistory(auditReturns)}</div>`;
+
+    return `${renderAuditHero(details)}${auditReturns.length ? body : `<div class="fin-cards">${body}</div>`}`;
+}
+
+/* ============================================================
    Aba: Linha do tempo
    ============================================================ */
 
@@ -803,6 +907,32 @@ function buildEvents(details) {
             meta: `Auditado por: ${formatValue(form.audited_by_name)}`,
         });
     }
+
+    // cada devolução gera um evento e, se a ficha foi reenviada, outro para o reenvio
+    (details.audit_returns || []).forEach(auditReturn => {
+        const items = auditReturn.items || [];
+        const reasons = [...new Set(items.map(item => item.audit_return_reason_name).filter(Boolean))].join(", ");
+
+        events.push({
+            at: auditReturn.returned_at,
+            kind: "returned",
+            icon: "returned",
+            title: `Devolvida pela auditoria (${items.length} ${items.length === 1 ? "pendência" : "pendências"})`,
+            meta: `Devolvida por: ${formatValue(auditReturn.returned_by_name)}${reasons ? ` · ${reasons}` : ""}`,
+            text: auditReturn.general_observation,
+        });
+
+        if (auditReturn.resolved_at) {
+            events.push({
+                at: auditReturn.resolved_at,
+                kind: "info",
+                icon: "resubmitted",
+                title: "Corrigida e reenviada para a auditoria",
+                meta: `Reenviada por: ${formatValue(auditReturn.resolved_by_name)}`,
+                text: auditReturn.resolution_observation,
+            });
+        }
+    });
 
     // cada desistência gera um evento e, se a ficha foi retomada, outro para a retomada
     (details.withdrawals || []).forEach(withdrawal => {
@@ -983,32 +1113,44 @@ function renderFinalizedBy(form) {
     }
 }
 
-// registrar desistência (etapas em andamento) ou retomar (14), para quem tem permissão
+// ações cabíveis no status atual, para quem tem permissão: registrar desistência (etapas em andamento) ou
+// retomar (14), devolver para correção (13) e reenviar para a auditoria (15)
 function renderFooterActions(form, user) {
-    if (!canWithdraw(user)) {
-        footerActions.innerHTML = "";
-        return;
-    }
+    const actions = [];
 
-    if (WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) {
-        footerActions.innerHTML = `
+    if (canWithdraw(user) && WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) {
+        actions.push(`
             <button type="button" class="btn btn--ghost vf-withdraw-action" data-withdrawal-action="withdraw">
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 Registrar desistência
-            </button>`;
-        return;
+            </button>`);
     }
 
-    if (form.form_status_id === WITHDRAWN_STATUS_ID) {
-        footerActions.innerHTML = `
+    if (canWithdraw(user) && form.form_status_id === WITHDRAWN_STATUS_ID) {
+        actions.push(`
             <button type="button" class="btn btn--primary" data-withdrawal-action="resume">
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                 Retomar ficha
-            </button>`;
-        return;
+            </button>`);
     }
 
-    footerActions.innerHTML = "";
+    if (canReturn(user) && form.form_status_id === AUDIT_STATUS_ID) {
+        actions.push(`
+            <button type="button" class="btn btn--outline" data-audit-action="return">
+                ${ICON_RETURN}
+                Devolver para correção
+            </button>`);
+    }
+
+    if (canResubmit(user) && form.form_status_id === RETURNED_STATUS_ID) {
+        actions.push(`
+            <button type="button" class="btn btn--primary" data-audit-action="resubmit">
+                ${ICON_RESUBMIT}
+                Reenviar para auditoria
+            </button>`);
+    }
+
+    footerActions.innerHTML = actions.join("");
 }
 
 // depois de desistir/retomar por aqui: atualiza a ficha aberta e a lista de quem abriu o modal
@@ -1017,7 +1159,27 @@ async function handleWithdrawalChanged() {
     await onChangedCallback?.();
 }
 
+// devolver/reenviar, pelo rodapé ou pelo banner do Resumo
+function handleAuditAction(action) {
+    if (!currentDetails) return;
+
+    const form = currentDetails.form;
+
+    if (action === "return") {
+        openReturnModal(form, { onDone: handleWithdrawalChanged });
+        return;
+    }
+
+    openResubmitModal(form, { auditReturn: getOpenReturn(currentDetails.audit_returns), onDone: handleWithdrawalChanged });
+}
+
 footerActions.addEventListener("click", (event) => {
+    const auditButton = event.target.closest("[data-audit-action]");
+    if (auditButton) {
+        handleAuditAction(auditButton.dataset.auditAction);
+        return;
+    }
+
     const button = event.target.closest("[data-withdrawal-action]");
     if (!button || !currentDetails) return;
 
@@ -1062,10 +1224,13 @@ function renderAllTabs(details, user) {
 
     panels.interview.innerHTML = renderInterviewTab(details, canOpenFiles);
     panels.management.innerHTML = renderManagementTab(details, canOpenFiles);
+    panels.audit.innerHTML = renderAuditTab(details);
     panels.history.innerHTML = renderHistoryTab(details);
 
     setTabCount("interview", getDeclaredConditions(qualify).length, true);
     setTabCount("management", getReanalyses(details, "management").length);
+    // com a ficha em correção o contador fica em destaque: há algo pendente nesta aba
+    setTabCount("audit", (details.audit_returns || []).length, details.form.form_status_id === RETURNED_STATUS_ID);
 }
 
 function renderLoading() {
@@ -1081,7 +1246,7 @@ function renderLoadError(message) {
 }
 
 function resetTabCounts() {
-    ["financial", "interview", "management", "documents"].forEach(tabName => setTabCount(tabName, 0));
+    ["financial", "interview", "management", "audit", "documents"].forEach(tabName => setTabCount(tabName, 0));
 }
 
 function closeModal() {

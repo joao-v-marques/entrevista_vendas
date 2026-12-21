@@ -5,6 +5,8 @@ import { setSubmitLoading } from "../utils/submitLoading.js";
 import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
 import { openViewFormModal } from "./viewFormModal.js";
+import { openReturnModal } from "../auditReturnModals/auditReturnModals.js";
+import { renderReturnRound } from "../utils/auditReturns.js";
 
 // Modal de conferência das duas últimas etapas da ficha: concluir o cadastro no Backoffice (5 -> 13)
 // e confirmar a auditoria do cadastro (13 -> 6). O que se confere é o mesmo; só os textos e a rota mudam.
@@ -20,6 +22,8 @@ const ackLabel = document.getElementById("finalizeFormAckLabel");
 const closeButton = document.getElementById("finalizeFormModalClose");
 const cancelButton = document.getElementById("finalizeFormModalCancel");
 const confirmButton = document.getElementById("finalizeFormModalConfirm");
+// só na auditoria: "Encontrei pendências" troca a confirmação pela devolução da ficha
+const returnButton = document.getElementById("finalizeFormModalReturn");
 
 // requiredStatusId é o status em que o backend aceita o POST de cada etapa
 const STEPS = {
@@ -56,6 +60,7 @@ const STEPS = {
 let openRequestId = 0;
 let currentStep = null;
 let currentApplicationFormId = null;
+let currentForm = null;
 let onConfirmedCallback = null;
 // a ficha carregou e ainda está no status da etapa: só então o checkbox libera a confirmação
 let canConfirm = false;
@@ -155,6 +160,29 @@ function renderResponsibles(responsibles) {
         </section>`;
 }
 
+// ficha que já foi devolvida e voltou corrigida: a última rodada no topo, para o auditor conferir exatamente
+// o que foi pedido e o que foi corrigido. rounds: undefined = carregando, null = falhou, array = carregado
+function renderRecheck(rounds, total) {
+    const title = `Reenviada após ${total} ${total === 1 ? "devolução" : "devoluções"}`;
+    let body;
+
+    if (rounds === undefined) body = `<p class="finalize-empty finalize-empty--loading">Carregando a última devolução...</p>`;
+    else if (rounds === null || rounds.length === 0) body = `<p class="finalize-empty finalize-empty--error">Não foi possível carregar a última devolução. Ela continua na aba Auditoria da ficha completa.</p>`;
+    else body = renderReturnRound(rounds[0], { number: rounds.length, headingLevel: 4 });
+
+    return `
+        <section class="finalize-recheck" aria-label="${escapeHtml(title)}" aria-busy="${rounds === undefined}">
+            <h3 class="finalize-recheck-title">${escapeHtml(title)}</h3>
+            <p class="finalize-recheck-hint">Confira se o que foi pedido na última devolução está correto no TOTVS.</p>
+            ${body}
+        </section>`;
+}
+
+function updateRecheck(rounds, total) {
+    const section = content.querySelector(".finalize-recheck");
+    if (section) section.outerHTML = renderRecheck(rounds, total);
+}
+
 // só a seção de responsáveis depende do servidor; o beneficiário já está na tela
 function updateResponsibles(responsibles) {
     const section = content.querySelector(".finalize-section");
@@ -184,6 +212,7 @@ function closeModal() {
     // invalida uma resposta dos responsáveis que ainda esteja a caminho
     openRequestId += 1;
     currentApplicationFormId = null;
+    currentForm = null;
     onConfirmedCallback = null;
 }
 
@@ -203,11 +232,20 @@ async function openModal(step, form, onConfirmed) {
 
     currentStep = step;
     currentApplicationFormId = form.id;
+    currentForm = form;
     onConfirmedCallback = onConfirmed || null;
+
+    const isAudit = step === STEPS.audit;
+    const previousReturns = isAudit ? Number(form.audit_returns_count) || 0 : 0;
+    returnButton.hidden = !isAudit;
+    returnButton.disabled = false;
 
     renderStepTexts(step);
     idLabel.textContent = form.id;
-    content.innerHTML = renderBeneficiary(form) + renderResponsibles(undefined);
+    content.innerHTML = (previousReturns > 0 ? renderRecheck(undefined, previousReturns) : "")
+        + renderBeneficiary(form) + renderResponsibles(undefined);
+
+    if (previousReturns > 0) loadRecheck(form.id, requestId, previousReturns);
     ackCheckbox.checked = false;
     setConfirmable(false);
 
@@ -238,6 +276,21 @@ async function openModal(step, form, onConfirmed) {
     }
 }
 
+async function loadRecheck(applicationFormId, requestId, total) {
+    try {
+        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${applicationFormId}/audit-returns`);
+        if (!response.ok) throw new Error();
+
+        const rounds = await response.json();
+        if (requestId !== openRequestId) return;
+
+        updateRecheck(rounds, total);
+    } catch {
+        if (requestId !== openRequestId) return;
+        updateRecheck(null, total);
+    }
+}
+
 export function openFinalizeFormModal(form, { onConfirmed } = {}) {
     return openModal(STEPS.finalize, form, onConfirmed);
 }
@@ -253,6 +306,7 @@ confirmButton.addEventListener("click", async () => {
 
     isSubmitting = true;
     ackCheckbox.disabled = true;
+    returnButton.disabled = true;
     setSubmitLoading(confirmButton, true, step.loadingText);
 
     try {
@@ -280,6 +334,7 @@ confirmButton.addEventListener("click", async () => {
         notyf.error(error.message || step.errorMessage);
         setSubmitLoading(confirmButton, false);
         isSubmitting = false;
+        returnButton.disabled = false;
 
         // 409: a ficha saiu do status da etapa depois que a lista foi carregada (outra pessoa já
         // confirmou, por exemplo). Fecha e recarrega a lista para refletir o status atual
@@ -296,6 +351,15 @@ confirmButton.addEventListener("click", async () => {
 });
 
 ackCheckbox.addEventListener("change", syncConfirmButton);
+
+returnButton.addEventListener("click", () => {
+    if (isSubmitting || !currentForm) return;
+
+    const form = currentForm;
+    const callback = onConfirmedCallback;
+    closeModal();
+    openReturnModal(form, { onDone: callback });
+});
 
 content.addEventListener("click", (event) => {
     if (!event.target.closest("[data-action='view-form']")) return;

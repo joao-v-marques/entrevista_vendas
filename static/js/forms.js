@@ -7,6 +7,11 @@ import { openFinalizeFormModal, openAuditFormModal } from "./formsModals/finaliz
 import { getStatusPillClass } from "./utils/statusPill.js";
 import { canWithdraw, WITHDRAWABLE_STATUS_IDS, WITHDRAWN_STATUS_ID } from "./utils/formStages.js";
 import { openWithdrawModal, openResumeModal } from "./withdrawalModals/withdrawalModals.js";
+import {
+    AUDIT_STATUS_ID, RETURNED_STATUS_ID, LATE_AFTER_DAYS,
+    canReturn, canResubmit, canViewReturns, daysBetween, ordinal,
+} from "./utils/auditReturns.js";
+import { openReturnModal, openResubmitModal, ICON_RETURN, ICON_RESUBMIT } from "./auditReturnModals/auditReturnModals.js";
 
 // guarda a lista completa carregada do backend; os filtros atuam sobre ela sem novo request
 let allForms = [];
@@ -27,6 +32,13 @@ let canFinalize = false;
 let canAudit = false;
 let canEdit = false;
 let canManageWithdrawal = false;
+let canReturnForms = false;
+let canResubmitForms = false;
+let canSeeReturns = false;
+
+// devolução aberta de cada ficha em correção (15), para o selo "há X dias · N pendências" e para o modal de
+// reenvio abrir sem esperar o servidor. Vem de GET /application-form-audit-returns; se falhar, só o selo some
+let openReturnsByForm = new Map();
 
 // ordenação atual da tabela: a mais recente primeiro, que é o que se espera de uma
 // listagem de fichas. O desempate cai no id, que segue a ordem de inclusão.
@@ -234,6 +246,17 @@ function renderFormsTable(forms, filters) {
                         <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>` : "";
 
+        // devolução pela auditoria: devolver no 13 (quem audita) e reenviar no 15 (quem corrige)
+        const returnButton = (form.form_status_id === AUDIT_STATUS_ID && canReturnForms) ? `
+                    <button class="icon-btn icon-btn--return btn-return" data-id="${form.id}" title="Devolver para correção" aria-label="Devolver para correção">
+                        ${ICON_RETURN}
+                    </button>` : "";
+
+        const resubmitButton = (form.form_status_id === RETURNED_STATUS_ID && canResubmitForms) ? `
+                    <button class="icon-btn icon-btn--primary btn-resubmit" data-id="${form.id}" title="Reenviar para auditoria" aria-label="Reenviar para auditoria">
+                        ${ICON_RESUBMIT}
+                    </button>` : "";
+
         // desistência: registrar nas etapas em andamento, retomar na ficha em desistência (14)
         const withdrawButton = (canManageWithdrawal && WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) ? `
                     <button class="icon-btn icon-btn--withdraw btn-withdraw" data-id="${form.id}" title="Registrar desistência" aria-label="Registrar desistência">
@@ -265,7 +288,10 @@ function renderFormsTable(forms, filters) {
             <td class="forms-cell-consultant">${escapeHtml(form.consultant_name)}</td>
             <td class="forms-cell-date">${formatDateToBR(form.inclusion_date)}</td>
             <td class="status-column">
-                <span class="pill ${getStatusPillClass(form.form_status_name)}">${escapeHtml(form.form_status_name)}</span>
+                <div class="status-cell-stack">
+                    <span class="pill ${getStatusPillClass(form.form_status_name)}">${escapeHtml(form.form_status_name)}</span>
+                    ${renderAuditReturnNote(form)}
+                </div>
             </td>
             <td class="actions-column">
                 <div class="table-actions">
@@ -274,7 +300,7 @@ function renderFormsTable(forms, filters) {
                     </button>${editButton}
                     <button class="icon-btn btn-download-docs" data-id="${form.id}" title="Baixar documentos" aria-label="Baixar documentos">
                         <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5v8.5M8 10l-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 12v1.3a1 1 0 001 1h9a1 1 0 001-1V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>${finalizeButton}${auditButton}${resumeButton}${withdrawButton}
+                    </button>${finalizeButton}${auditButton}${returnButton}${resubmitButton}${resumeButton}${withdrawButton}
                 </div>
             </td>
         `;
@@ -283,6 +309,30 @@ function renderFormsTable(forms, filters) {
     });
 
     tbodyForms.appendChild(formsFragment);
+}
+
+// selo sob o pill: na ficha em correção (15), há quanto tempo e quantas pendências; na que voltou para a
+// auditoria depois de corrigida (13 com devoluções), que é uma reconferência
+function renderAuditReturnNote(form) {
+    if (form.form_status_id === RETURNED_STATUS_ID) {
+        const open = openReturnsByForm.get(form.id);
+        if (!open) return "";
+
+        const days = daysBetween(open.returned_at);
+        const items = open.items?.length || 0;
+        const when = days === 0 ? "hoje" : `há ${days} ${days === 1 ? "dia" : "dias"}`;
+        const isLate = days !== null && days >= LATE_AFTER_DAYS;
+
+        return `<span class="ar-status-note${isLate ? " is-late" : ""}" title="Devolvida por ${escapeHtml(open.returned_by_name || "—")}">
+            Devolvida ${escapeHtml(when)} · ${items} ${items === 1 ? "pendência" : "pendências"}</span>`;
+    }
+
+    const rounds = Number(form.audit_returns_count) || 0;
+    if (form.form_status_id === AUDIT_STATUS_ID && rounds > 0) {
+        return `<span class="ar-status-note ar-status-note--recheck">Reenviada · ${ordinal(rounds + 1)} conferência</span>`;
+    }
+
+    return "";
 }
 
 // aplica os filtros, reordena e re-renderiza tudo que depende deles
@@ -320,6 +370,7 @@ async function populateFormsTable() {
         }
 
         allForms = await response.json();
+        await loadOpenReturns();
 
         populateFilterOptions(allForms);
         applyFilters();
@@ -328,6 +379,23 @@ async function populateFormsTable() {
         // sem isso a tabela ficava presa em "Carregando..." e o erro só aparecia no console
         tbodyForms.innerHTML = `<tr class="forms-empty-row"><td colspan="6">Não foi possível carregar os formulários.</td></tr>`;
         notyf.error(error.message || "Houve um erro ao carregar os formulários");
+    }
+}
+
+// devoluções abertas indexadas pela ficha; só busca quando há ficha em correção na lista e o perfil enxerga a rota
+async function loadOpenReturns() {
+    openReturnsByForm = new Map();
+    if (!canSeeReturns || !allForms.some(form => form.form_status_id === RETURNED_STATUS_ID)) return;
+
+    try {
+        const response = await fetchWithAuth("/entrevista-adesao/application-form-audit-returns");
+        if (!response.ok) return;
+
+        (await response.json())
+            .filter(auditReturn => !auditReturn.resolved_at)
+            .forEach(auditReturn => openReturnsByForm.set(auditReturn.application_form_id, auditReturn));
+    } catch (error) {
+        console.error(error);
     }
 }
 
@@ -375,6 +443,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     canAudit = ROLES_AUDIT.includes(user?.role_name);
     canEdit = ROLES_EDIT.includes(user?.role_name);
     canManageWithdrawal = canWithdraw(user);
+    canReturnForms = canReturn(user);
+    canResubmitForms = canResubmit(user);
+    canSeeReturns = canViewReturns(user);
 
     populateFormsTable();
 
@@ -479,6 +550,20 @@ document.addEventListener("DOMContentLoaded", async () => {
             // ficha da linha (já com os dados do beneficiário) para abrir sem esperar o servidor
             const form = allForms.find(item => String(item.id) === finalizeButton.dataset.id);
             if (form) openFinalizeFormModal(form, { onConfirmed: populateFormsTable });
+            return;
+        }
+
+        const returnButton = event.target.closest(".btn-return");
+        if (returnButton) {
+            const form = allForms.find(item => String(item.id) === returnButton.dataset.id);
+            if (form) openReturnModal(form, { onDone: populateFormsTable });
+            return;
+        }
+
+        const resubmitButton = event.target.closest(".btn-resubmit");
+        if (resubmitButton) {
+            const form = allForms.find(item => String(item.id) === resubmitButton.dataset.id);
+            if (form) openResubmitModal(form, { auditReturn: openReturnsByForm.get(form.id), onDone: populateFormsTable });
             return;
         }
 
