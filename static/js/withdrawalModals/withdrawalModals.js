@@ -5,7 +5,7 @@ import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
 import { getStage, renderStageTrail, formatTimeAgo, WITHDRAWABLE_STATUS_IDS } from "../utils/formStages.js";
 
-// Modais da desistência do beneficiário: registrar (status 1/2/3/4/5/13 -> 14) e retomar (14 -> etapa em
+// Modais da desistência do beneficiário: registrar (status 1/2/3/4/5/13/15 -> 14) e retomar (14 -> etapa em
 // que estava). Usados na listagem de formulários, no modal de visualização e na tela de desistências, então
 // o markup é criado aqui mesmo, uma vez por página, em vez de repetido em cada template.
 //
@@ -15,8 +15,11 @@ import { getStage, renderStageTrail, formatTimeAgo, WITHDRAWABLE_STATUS_IDS } fr
 // espelha OBSERVATION_MAX_LENGTH de services/application_form_withdrawals_services.py
 const OBSERVATION_MAX_LENGTH = 2000;
 
-// na auditoria (13) o cadastro já foi feito no TOTVS e não é desfeito por este sistema
+// na auditoria (13) e devolvida por ela para correção (15) o cadastro já foi feito no TOTVS e não é
+// desfeito por este sistema
 const AUDIT_STATUS_ID = 13;
+const RETURNED_STATUS_ID = 15;
+const TOTVS_STATUS_IDS = [AUDIT_STATUS_ID, RETURNED_STATUS_ID];
 
 const ICON_CLOSE = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>`;
 const ICON_ALERT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8l6.4 11.4H1.6L8 1.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.3v3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".8" fill="currentColor"/></svg>`;
@@ -197,7 +200,8 @@ function renderReasonsBody(reasons) {
 
 function renderWithdrawBody(form) {
     const stage = getStage(form.form_status_id);
-    const isAudit = Number(form.form_status_id) === AUDIT_STATUS_ID;
+    const isAudit = TOTVS_STATUS_IDS.includes(Number(form.form_status_id));
+    const isReturned = Number(form.form_status_id) === RETURNED_STATUS_ID;
 
     return `
         ${renderWho(form)}
@@ -225,8 +229,8 @@ function renderWithdrawBody(form) {
         ${isAudit ? `
             <div class="wd-alert wd-alert--danger" role="note">
                 <div class="wd-alert-head">${ICON_ALERT}<strong>O cadastro já foi feito no TOTVS</strong></div>
-                <p>A ficha está na auditoria. A desistência não desfaz o cadastro no TOTVS: ele precisa ser
-                cancelado manualmente por quem tem acesso.</p>
+                <p>${isReturned ? "A ficha foi devolvida pela auditoria para correção" : "A ficha está na auditoria"}.
+                A desistência não desfaz o cadastro no TOTVS: ele precisa ser cancelado manualmente por quem tem acesso.</p>
                 <label class="wd-ack">
                     <input type="checkbox" data-ref="ack">
                     <span>Estou ciente de que o cadastro no TOTVS precisa ser desfeito manualmente.</span>
@@ -394,7 +398,8 @@ function renderResumeBody(form, withdrawal) {
     }
 
     const stage = getStage(withdrawal.previous_form_status_id);
-    const backToAudit = Number(withdrawal.previous_form_status_id) === AUDIT_STATUS_ID;
+    const backToAudit = TOTVS_STATUS_IDS.includes(Number(withdrawal.previous_form_status_id));
+    const backToCorrection = Number(withdrawal.previous_form_status_id) === RETURNED_STATUS_ID;
 
     return `
         ${renderWho(form)}
@@ -416,7 +421,9 @@ function renderResumeBody(form, withdrawal) {
         ${backToAudit ? `
             <div class="wd-alert wd-alert--warning" role="note">
                 <div class="wd-alert-head">${ICON_ALERT}<strong>Confira o cadastro no TOTVS</strong></div>
-                <p>A ficha volta para a auditoria. Se o cadastro foi desfeito no TOTVS quando o beneficiário
+                <p>${backToCorrection
+                    ? "A ficha volta para a correção pedida pela auditoria, com a devolução ainda aberta."
+                    : "A ficha volta para a auditoria."} Se o cadastro foi desfeito no TOTVS quando o beneficiário
                 desistiu, ele precisa ser refeito antes da auditoria ser confirmada.</p>
             </div>` : ""}
 

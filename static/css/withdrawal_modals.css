@@ -56,8 +56,10 @@
   --trail-accent-soft: var(--plum-100);
   --trail-accent-text: var(--plum-700);
 
+  /* uma coluna por etapa, quantas forem (FORM_STAGES em utils/formStages.js) */
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -138,6 +140,11 @@
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
   line-height: 1.25;
+}
+
+/* com 7 etapas ou mais a coluna fica estreita e "Agendamento" quebraria no meio da palavra */
+.stage-trail:has(.stage-trail-step:nth-child(7)) .stage-trail-label {
+  font-size: 11px;
 }
 
 .stage-trail-step.is-next .stage-trail-label {
@@ -531,7 +538,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* com 6 etapas em tela estreita, só a etapa marcada mantém o nome */
+  /* com todas as etapas em tela estreita, só a etapa marcada mantém o nome */
   .stage-trail-step:not(.is-current) .stage-trail-label {
     position: absolute;
     width: 1px;

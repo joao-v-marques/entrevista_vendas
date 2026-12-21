@@ -2,13 +2,14 @@
 //
 // Usado pela desistência do beneficiário: a ficha só pode desistir de uma etapa em andamento e, ao ser
 // retomada, volta exatamente para ela. A trilha deixa isso visível em três tamanhos:
-//   - renderStageDots: 6 pontos, para caber numa linha de tabela
+//   - renderStageDots: um ponto por etapa, para caber numa linha de tabela
 //   - renderStageTrail: trilha com os nomes das etapas, para os modais
 //   - renderStageFunnel: trilha com a contagem por etapa, clicável (topo da tela de desistências)
 
 import { escapeHtml } from "./detailsView.js";
 
-// na ordem do fluxo (a auditoria, 13, vem entre o backoffice, 5, e o finalizado, 6).
+// na ordem do fluxo (a auditoria, 13, vem entre o backoffice, 5, e o finalizado, 6; a correção pedida pela
+// auditoria, 15, é um laço que sai do 13 e volta para ele, então fica depois dela).
 // Espelha WITHDRAWABLE_STATUS_IDS de services/application_form_withdrawals_services.py
 export const FORM_STAGES = [
     { id: 1, short: "Financeiro", name: "Aprovação financeira" },
@@ -17,6 +18,7 @@ export const FORM_STAGES = [
     { id: 4, short: "Gerência", name: "Aprovação da gerência" },
     { id: 5, short: "Backoffice", name: "Cadastro no Backoffice" },
     { id: 13, short: "Auditoria", name: "Auditoria do cadastro" },
+    { id: 15, short: "Correção", name: "Correção pedida pela auditoria" },
 ];
 
 export const WITHDRAWABLE_STATUS_IDS = FORM_STAGES.map(stage => stage.id);
@@ -50,7 +52,7 @@ const ICON_PAUSE = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" 
 const ICON_PLAY = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M3.2 2.1v5.8L8 5 3.2 2.1z" fill="currentColor"/></svg>`;
 const ICON_CHECK = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.2 5.2l1.9 1.9 3.7-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-// 6 pontos ligados. O nome da etapa vai no texto ao lado (quem chama decide), aqui só no aria-label
+// um ponto por etapa, ligados. O nome da etapa vai no texto ao lado (quem chama decide), aqui só no aria-label
 export function renderStageDots(statusId) {
     const currentIndex = stageIndex(statusId);
     const stage = FORM_STAGES[currentIndex];
