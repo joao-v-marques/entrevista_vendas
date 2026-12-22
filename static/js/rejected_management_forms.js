@@ -1,8 +1,15 @@
-import { fetchWithAuth } from "./utils/apiHelper.js";
+import { fetchWithAuth, getLoggedUser } from "./utils/apiHelper.js";
 import { formatDateToBR } from "./utils/dateUtils.js";
 import { escapeHtml, formatCPF, formatBeneficiaryType } from "./utils/detailsView.js";
 import { openRequestReanalysisModal } from "./managementModals/requestReanalysisModal.js";
 import { openCloseNegotiationModal } from "./managementModals/closeNegotiationModal.js";
+
+// quem pede reanálise e encerra a negociação — espelha o @role_required de
+// POST /application_form_management/<id>/request-reanalysis e /close-negotiation
+const ROLES_NEGOTIATION = ["administrator", "director", "sales_employee"];
+
+// resolvido antes da primeira renderização, já que os filtros re-renderizam as linhas
+let canActOnNegotiation = false;
 
 // guarda os dados completos de cada ficha reprovada, pra abrir o modal de reanálise sem precisar de uma nova requisição
 const rejectedFormsById = new Map();
@@ -265,6 +272,15 @@ function renderRejectedTable(forms, filters) {
         const days = getDaysWaiting(form);
         const isAging = days !== null && days > AGING_THRESHOLD_DAYS;
 
+        // sem permissão de ação, a role só acompanha a lista
+        const rowActions = canActOnNegotiation ? `
+                    <button class="icon-btn icon-btn--primary" title="Solicitar reanálise" aria-label="Solicitar reanálise" data-action="reanalysis" data-form-id="${form.id}">
+                        <svg viewBox="0 0 16 16" fill="none"><path d="M13.5 8A5.5 5.5 0 1 1 11 3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11 1v3h-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="icon-btn icon-btn--danger" title="Encerrar negociação" aria-label="Encerrar negociação" data-action="close" data-form-id="${form.id}">
+                        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </button>` : "";
+
         trRejected.innerHTML = `
             <td>
                 <div class="beneficiary-cell">
@@ -294,12 +310,7 @@ function renderRejectedTable(forms, filters) {
             <td class="forms-cell-flags">${renderFormTags(form)}</td>
             <td class="actions-column">
                 <div class="table-actions">
-                    <button class="icon-btn icon-btn--primary" title="Solicitar reanálise" aria-label="Solicitar reanálise" data-action="reanalysis" data-form-id="${form.id}">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M13.5 8A5.5 5.5 0 1 1 11 3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11 1v3h-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
-                    <button class="icon-btn icon-btn--danger" title="Encerrar negociação" aria-label="Encerrar negociação" data-action="close" data-form-id="${form.id}">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                    </button>
+                    ${rowActions}
                 </div>
             </td>
         `;
@@ -363,6 +374,9 @@ export async function populateRejectedManagementFormsTable() {
 
 // abre o modal de reanálise a partir do id da linha/botão, reaproveitando o cache da listagem
 function openReanalysisById(applicationFormId) {
+    // barra também o clique na linha, que abre o mesmo modal do botão escondido
+    if (!canActOnNegotiation) return;
+
     const applicationForm = rejectedFormsById.get(Number(applicationFormId));
     if (!applicationForm) return;
 
@@ -371,13 +385,18 @@ function openReanalysisById(applicationFormId) {
 
 // idem, para o modal de encerrar negociação
 function openCloseNegotiationById(applicationFormId) {
+    if (!canActOnNegotiation) return;
+
     const applicationForm = rejectedFormsById.get(Number(applicationFormId));
     if (!applicationForm) return;
 
     openCloseNegotiationModal(applicationForm);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    const user = await getLoggedUser();
+    canActOnNegotiation = ROLES_NEGOTIATION.includes(user?.role_name);
+
     populateRejectedManagementFormsTable();
 
     // ---------- Filtros ----------
