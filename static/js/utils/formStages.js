@@ -27,7 +27,7 @@ export const WITHDRAWN_STATUS_ID = 14;
 
 // quem registra e retoma a desistência — espelha o @role_required de
 // POST /application-forms/<id>/withdraw e /resume
-export const ROLES_WITHDRAW = ["administrator", "director", "sales_employee"];
+export const ROLES_WITHDRAW = ["administrator", "director", "sales_employee", "audit_employee"];
 
 export function canWithdraw(user) {
     return ROLES_WITHDRAW.includes(user?.role_name);
