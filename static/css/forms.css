@@ -534,6 +534,77 @@
   }
 }
 
+/* ---------- Ações da linha: próxima etapa + menu "⋯" (forms.html) ----------
+   O .forms-table é compartilhado com as outras listagens; larguras e alinhamento daqui valem
+   só para a tabela com .forms-table--row-menu. À direita, o "⋯" cai sempre no mesmo lugar,
+   com ou sem botão principal ao lado. */
+.forms-table--row-menu .forms-col-type       { width: 140px; }
+.forms-table--row-menu .forms-col-consultant { width: 165px; }
+.forms-table--row-menu .forms-col-date       { width: 155px; }
+.forms-table--row-menu .status-column        { width: 285px; }
+.forms-table--row-menu .actions-column {
+  width: 240px;
+  text-align: right;
+}
+
+.forms-table--row-menu .table-actions {
+  justify-content: flex-end;
+}
+
+/* tom suave em repouso: o verde cheio, repetido em dezenas de linhas, viraria ruído */
+.row-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--green-700);
+  background: var(--green-50);
+  border: 1.5px solid var(--green-200);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.row-primary-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.row-primary-btn:hover,
+.row-primary-btn:focus-visible {
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+.row-primary-btn:focus-visible,
+.row-menu-trigger:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.icon-btn.row-menu-trigger {
+  flex-shrink: 0;
+}
+
+.icon-btn.row-menu-trigger:not(:hover):not([aria-expanded="true"]) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.icon-btn.row-menu-trigger[aria-expanded="true"] {
+  color: var(--green-700);
+  background: var(--green-50);
+  border-color: var(--green-200);
+}
+
 /* menu único, criado por js/utils/rowActionsMenu.js no <body>; abaixo da navbar e dos modais (100) */
 .row-menu {
   position: fixed;
@@ -625,8 +696,30 @@
 }
 
 @media (max-width: 768px) {
+  .row-primary-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .row-primary-btn-label {
+    display: none;
+  }
+
+  .icon-btn.row-menu-trigger {
+    width: 40px;
+    height: 40px;
+  }
+
   .row-menu-item {
     min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-primary-btn,
+  .row-menu-trigger {
+    transition: none;
   }
 }
 

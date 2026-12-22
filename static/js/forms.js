@@ -12,6 +12,7 @@ import {
     canReturn, canResubmit, canViewReturns, daysBetween, ordinal,
 } from "./utils/auditReturns.js";
 import { openReturnModal, openResubmitModal, ICON_RETURN, ICON_RESUBMIT } from "./auditReturnModals/auditReturnModals.js";
+import { openRowActionsMenu, closeRowActionsMenu } from "./utils/rowActionsMenu.js";
 
 // guarda a lista completa carregada do backend; os filtros atuam sobre ela sem novo request
 let allForms = [];
@@ -39,6 +40,16 @@ let canSeeReturns = false;
 // devolução aberta de cada ficha em correção (15), para o selo "há X dias · N pendências" e para o modal de
 // reenvio abrir sem esperar o servidor. Vem de GET /application-form-audit-returns; se falhar, só o selo some
 let openReturnsByForm = new Map();
+
+// ícones das ações da linha (os de devolver e reenviar vêm de auditReturnModals.js)
+const ICON_VIEW = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1 8s2.7-5 7-5 7 5 7 5-2.7 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/></svg>`;
+const ICON_EDIT = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10.8 2.7a1.6 1.6 0 012.3 2.3L5.6 12.5l-3.1.8.8-3.1 7.5-7.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 4l2.5 2.5" stroke="currentColor" stroke-width="1.4"/></svg>`;
+const ICON_DOWNLOAD = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5v8.5M8 10l-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 12v1.3a1 1 0 001 1h9a1 1 0 001-1V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_FINALIZE = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_AUDIT = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_WITHDRAW = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const ICON_RESUME = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const ICON_MORE = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg>`;
 
 // ordenação atual da tabela: a mais recente primeiro, que é o que se espera de uma
 // listagem de fichas. O desempate cai no id, que segue a ordem de inclusão.
@@ -206,8 +217,78 @@ function renderStatusChips(filters) {
     container.innerHTML = allChip + statusChips;
 }
 
+// a próxima etapa da ficha, quando ela acontece nesta tela e a role permite: é a única ação que vira
+// botão com nome na linha. label é o texto do botão; title, o nome completo quando o label é abreviado
+function getPrimaryAction(form) {
+    // aguardando cadastro no Backoffice
+    if (form.form_status_id === 5 && canFinalize) {
+        return { action: "finalize", label: "Concluir cadastro", icon: ICON_FINALIZE };
+    }
+
+    if (form.form_status_id === AUDIT_STATUS_ID && canAudit) {
+        return { action: "audit", label: "Confirmar auditoria", icon: ICON_AUDIT };
+    }
+
+    if (form.form_status_id === RETURNED_STATUS_ID && canResubmitForms) {
+        return { action: "resubmit", label: "Reenviar", title: "Reenviar para auditoria", icon: ICON_RESUBMIT };
+    }
+
+    if (form.form_status_id === WITHDRAWN_STATUS_ID && canManageWithdrawal) {
+        return { action: "resume", label: "Retomar ficha", icon: ICON_RESUME };
+    }
+
+    return null;
+}
+
+// demais ações, no menu "⋯": primeiro consultar e editar; depois do divisor, as que tiram a ficha do fluxo
+function getMenuActions(form) {
+    const actions = [{ action: "view", label: "Visualizar", icon: ICON_VIEW }];
+
+    // edição só para quem tem permissão e fora dos status em que o backend a bloqueia
+    // (6. Finalizado, 8/10/12. Negociação Encerrada e 14. Desistência do Beneficiário)
+    if (canEdit && ![6, 8, 10, 12, 14].includes(form.form_status_id)) {
+        actions.push({ action: "edit", label: "Editar formulário", icon: ICON_EDIT });
+    }
+
+    actions.push({ action: "download", label: "Baixar documentos", icon: ICON_DOWNLOAD });
+
+    const exits = [];
+
+    if (form.form_status_id === AUDIT_STATUS_ID && canReturnForms) {
+        exits.push({ action: "return", label: "Devolver para correção", icon: ICON_RETURN, tone: "return" });
+    }
+
+    if (canManageWithdrawal && WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) {
+        exits.push({ action: "withdraw", label: "Registrar desistência", icon: ICON_WITHDRAW, tone: "withdraw" });
+    }
+
+    if (exits.length > 0) exits[0].separated = true;
+
+    return [...actions, ...exits];
+}
+
+function renderRowActions(form) {
+    const primary = getPrimaryAction(form);
+    const primaryTitle = primary ? primary.title || primary.label : "";
+
+    // no celular o texto some e fica só o ícone: por isso o aria-label e o title
+    const primaryButton = primary ? `
+                    <button type="button" class="row-primary-btn" data-action="${primary.action}" title="${primaryTitle}" aria-label="${primaryTitle}">
+                        ${primary.icon}
+                        <span class="row-primary-btn-label">${primary.label}</span>
+                    </button>` : "";
+
+    return `${primaryButton}
+                    <button type="button" class="icon-btn row-menu-trigger" data-action="menu" title="Mais ações" aria-label="Mais ações de ${escapeHtml(form.beneficiary_name)}" aria-haspopup="menu" aria-expanded="false">
+                        ${ICON_MORE}
+                    </button>`;
+}
+
 // renderiza a tabela a partir de uma lista já filtrada e ordenada
 function renderFormsTable(forms, filters) {
+    // as linhas são recriadas: um menu aberto ficaria preso a um botão que não existe mais
+    closeRowActionsMenu();
+
     const tbodyForms = document.getElementById("tbodyForms");
     tbodyForms.innerHTML = ``;
 
@@ -233,48 +314,6 @@ function renderFormsTable(forms, filters) {
         trForms.dataset.id = form.id;
         trForms.tabIndex = 0;
 
-        // botão exibido apenas quando o formulário está aguardando cadastro no Backoffice
-        // (status 5) e a role do usuário permite concluir o cadastro
-        const finalizeButton = (form.form_status_id === 5 && canFinalize) ? `
-                    <button class="icon-btn icon-btn--primary btn-finalize" data-id="${form.id}" title="Concluir Cadastro" aria-label="Concluir Cadastro">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>` : "";
-
-        // botão exibido apenas quando o cadastro está aguardando auditoria (status 13) e a role permite confirmar
-        const auditButton = (form.form_status_id === 13 && canAudit) ? `
-                    <button class="icon-btn icon-btn--primary btn-audit" data-id="${form.id}" title="Confirmar Auditoria" aria-label="Confirmar Auditoria">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>` : "";
-
-        // devolução pela auditoria: devolver no 13 (quem audita) e reenviar no 15 (quem corrige)
-        const returnButton = (form.form_status_id === AUDIT_STATUS_ID && canReturnForms) ? `
-                    <button class="icon-btn icon-btn--return btn-return" data-id="${form.id}" title="Devolver para correção" aria-label="Devolver para correção">
-                        ${ICON_RETURN}
-                    </button>` : "";
-
-        const resubmitButton = (form.form_status_id === RETURNED_STATUS_ID && canResubmitForms) ? `
-                    <button class="icon-btn icon-btn--primary btn-resubmit" data-id="${form.id}" title="Reenviar para auditoria" aria-label="Reenviar para auditoria">
-                        ${ICON_RESUBMIT}
-                    </button>` : "";
-
-        // desistência: registrar nas etapas em andamento, retomar na ficha em desistência (14)
-        const withdrawButton = (canManageWithdrawal && WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) ? `
-                    <button class="icon-btn icon-btn--withdraw btn-withdraw" data-id="${form.id}" title="Registrar desistência" aria-label="Registrar desistência">
-                        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                    </button>` : "";
-
-        const resumeButton = (canManageWithdrawal && form.form_status_id === WITHDRAWN_STATUS_ID) ? `
-                    <button class="icon-btn icon-btn--primary btn-resume" data-id="${form.id}" title="Retomar ficha" aria-label="Retomar ficha">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                    </button>` : "";
-
-        // edição só para quem tem permissão e fora dos status em que o backend a bloqueia
-        // (6. Finalizado, 8/10/12. Negociação Encerrada e 14. Desistência do Beneficiário)
-        const editButton = (canEdit && ![6, 8, 10, 12, 14].includes(form.form_status_id)) ? `
-                    <button class="icon-btn btn-edit-form" data-id="${form.id}" title="Editar formulário" aria-label="Editar formulário">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M10.8 2.7a1.6 1.6 0 012.3 2.3L5.6 12.5l-3.1.8.8-3.1 7.5-7.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 4l2.5 2.5" stroke="currentColor" stroke-width="1.4"/></svg>
-                    </button>` : "";
-
         const cpf = form.beneficiary_cpf ? formatCPF(form.beneficiary_cpf) : "";
 
         trForms.innerHTML = `
@@ -295,12 +334,7 @@ function renderFormsTable(forms, filters) {
             </td>
             <td class="actions-column">
                 <div class="table-actions">
-                    <button class="icon-btn btn-view-form" data-id="${form.id}" title="Visualizar" aria-label="Visualizar">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M1 8s2.7-5 7-5 7 5 7 5-2.7 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/></svg>
-                    </button>${editButton}
-                    <button class="icon-btn btn-download-docs" data-id="${form.id}" title="Baixar documentos" aria-label="Baixar documentos">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5v8.5M8 10l-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 12v1.3a1 1 0 001 1h9a1 1 0 001-1V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>${finalizeButton}${auditButton}${returnButton}${resubmitButton}${resumeButton}${withdrawButton}
+                    ${renderRowActions(form)}
                 </div>
             </td>
         `;
@@ -406,6 +440,11 @@ async function downloadFormDocuments(applicationFormId, button) {
     button.dataset.loading = "true";
     button.disabled = true;
 
+    // o menu já fechou: o próprio "⋯" da linha mostra que o arquivo está sendo preparado
+    const originalContent = button.innerHTML;
+    button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>`;
+    button.setAttribute("aria-busy", "true");
+
     try {
         const response = await fetchWithAuth(`/entrevista-adesao/application-form-documents/${applicationFormId}/download`);
 
@@ -434,7 +473,23 @@ async function downloadFormDocuments(applicationFormId, button) {
     } finally {
         button.dataset.loading = "false";
         button.disabled = false;
+        button.innerHTML = originalContent;
+        button.removeAttribute("aria-busy");
     }
+}
+
+// executa a ação escolhida na linha, venha ela do botão principal ou do menu; trigger é o "⋯" da linha.
+// Os modais recebem a ficha já carregada, para abrir sem esperar o servidor
+function runFormAction(action, form, trigger) {
+    if (action === "view") openViewFormModal(form.id, { onChanged: populateFormsTable });
+    if (action === "edit") openEditFormModal(form.id, { onSaved: populateFormsTable });
+    if (action === "download") downloadFormDocuments(form.id, trigger);
+    if (action === "finalize") openFinalizeFormModal(form, { onConfirmed: populateFormsTable });
+    if (action === "audit") openAuditFormModal(form, { onConfirmed: populateFormsTable });
+    if (action === "return") openReturnModal(form, { onDone: populateFormsTable });
+    if (action === "resubmit") openResubmitModal(form, { auditReturn: openReturnsByForm.get(form.id), onDone: populateFormsTable });
+    if (action === "withdraw") openWithdrawModal(form, { onDone: populateFormsTable });
+    if (action === "resume") openResumeModal(form, { onDone: populateFormsTable });
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -511,66 +566,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     const tbodyForms = document.getElementById("tbodyForms");
 
     tbodyForms.addEventListener("click", (event) => {
-        const viewButton = event.target.closest(".btn-view-form");
-        if (viewButton) {
-            openViewFormModal(viewButton.dataset.id, { onChanged: populateFormsTable });
-            return;
-        }
+        const actionButton = event.target.closest(".table-actions [data-action]");
+        if (actionButton) {
+            const formId = actionButton.closest("tr").dataset.id;
+            const form = allForms.find(item => String(item.id) === formId);
+            if (!form) return;
 
-        const withdrawButton = event.target.closest(".btn-withdraw");
-        if (withdrawButton) {
-            const form = allForms.find(item => String(item.id) === withdrawButton.dataset.id);
-            if (form) openWithdrawModal(form, { onDone: populateFormsTable });
-            return;
-        }
+            if (actionButton.dataset.action === "menu") {
+                openRowActionsMenu(actionButton, getMenuActions(form), action => runFormAction(action, form, actionButton));
+                return;
+            }
 
-        const resumeButton = event.target.closest(".btn-resume");
-        if (resumeButton) {
-            const form = allForms.find(item => String(item.id) === resumeButton.dataset.id);
-            if (form) openResumeModal(form, { onDone: populateFormsTable });
-            return;
-        }
-
-        const editButton = event.target.closest(".btn-edit-form");
-        if (editButton) {
-            // ao salvar, recarrega a tabela para refletir os dados novos
-            openEditFormModal(editButton.dataset.id, { onSaved: populateFormsTable });
-            return;
-        }
-
-        const downloadButton = event.target.closest(".btn-download-docs");
-        if (downloadButton) {
-            downloadFormDocuments(downloadButton.dataset.id, downloadButton);
-            return;
-        }
-
-        const finalizeButton = event.target.closest(".btn-finalize");
-        if (finalizeButton) {
-            // a conclusão é irreversível: passa antes pelo modal de conferência, que recebe a
-            // ficha da linha (já com os dados do beneficiário) para abrir sem esperar o servidor
-            const form = allForms.find(item => String(item.id) === finalizeButton.dataset.id);
-            if (form) openFinalizeFormModal(form, { onConfirmed: populateFormsTable });
-            return;
-        }
-
-        const returnButton = event.target.closest(".btn-return");
-        if (returnButton) {
-            const form = allForms.find(item => String(item.id) === returnButton.dataset.id);
-            if (form) openReturnModal(form, { onDone: populateFormsTable });
-            return;
-        }
-
-        const resubmitButton = event.target.closest(".btn-resubmit");
-        if (resubmitButton) {
-            const form = allForms.find(item => String(item.id) === resubmitButton.dataset.id);
-            if (form) openResubmitModal(form, { auditReturn: openReturnsByForm.get(form.id), onDone: populateFormsTable });
-            return;
-        }
-
-        const auditButton = event.target.closest(".btn-audit");
-        if (auditButton) {
-            const form = allForms.find(item => String(item.id) === auditButton.dataset.id);
-            if (form) openAuditFormModal(form, { onConfirmed: populateFormsTable });
+            runFormAction(actionButton.dataset.action, form, actionButton);
             return;
         }
 
