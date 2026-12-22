@@ -696,6 +696,25 @@
 }
 
 @media (max-width: 768px) {
+  /* a tabela rola na horizontal no celular: as ações ficam presas à direita, sempre à mão */
+  .forms-table--row-menu .actions-column {
+    position: sticky;
+    right: 0;
+    width: 106px;
+    min-width: 0;
+    padding-inline: 10px;
+    border-left: 1px solid var(--color-border-light);
+  }
+
+  .forms-table--row-menu tbody .actions-column {
+    z-index: 1;
+    background: var(--color-bg-surface);
+  }
+
+  .forms-table--row-menu thead .actions-column {
+    z-index: 3;
+  }
+
   .row-primary-btn {
     width: 40px;
     height: 40px;
