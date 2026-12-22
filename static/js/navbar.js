@@ -115,6 +115,7 @@
   const ROLE_LABELS = {
     administrator: 'ADMINISTRADOR',
     director: 'DIRETORIA',
+    sales_manager: 'GERENTE DE VENDAS',
     finance_employee: 'COLABORADOR FINANCEIRO',
     sales_employee: 'COLABORADOR DE VENDAS',
     interview_employee: 'COLABORADOR DE ENTREVISTAS',
@@ -126,20 +127,20 @@
   // Vale para qualquer elemento com data-page, não só os itens da navbar
   // (os atalhos da home usam os mesmos valores).
   const PAGE_ROLES = {
-    'home': ['administrator', 'director', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee'],
-    'nova': ['administrator', 'director', 'sales_employee'],
-    'pendentes': ['administrator', 'director', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee'],
-    'desistencias': ['administrator', 'director', 'sales_employee', 'audit_employee'],
-    'devolucoes': ['administrator', 'director', 'sales_employee', 'backoffice_employee', 'audit_employee'],
-    'dashboard': ['administrator', 'director'],
-    'aprovar-ficha': ['administrator', 'director', 'finance_employee', 'sales_employee'],
-    'fichas-reprovadas': ['administrator', 'director', 'finance_employee', 'sales_employee'],
-    'agendar-entrevista': ['administrator', 'director', 'sales_employee'],
-    'analisar-entrevista': ['administrator', 'director', 'sales_employee', 'interview_employee'],
-    'entrevistas-realizadas': ['administrator', 'director', 'sales_employee'],
-    'fichas-reprovadas-entrevista': ['administrator', 'director', 'sales_employee'],
-    'aprovar-gerencia': ['administrator', 'director', 'sales_employee'],
-    'fichas-reprovadas-gerencia': ['administrator', 'director', 'sales_employee'],
+    'home': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee'],
+    'nova': ['administrator', 'director', 'sales_manager', 'sales_employee'],
+    'pendentes': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee'],
+    'desistencias': ['administrator', 'director', 'sales_manager', 'sales_employee', 'audit_employee'],
+    'devolucoes': ['administrator', 'director', 'sales_manager', 'sales_employee', 'backoffice_employee', 'audit_employee'],
+    'dashboard': ['administrator', 'director', 'sales_manager'],
+    'aprovar-ficha': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee'],
+    'fichas-reprovadas': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee'],
+    'agendar-entrevista': ['administrator', 'director', 'sales_manager', 'sales_employee'],
+    'analisar-entrevista': ['administrator', 'director', 'sales_manager', 'sales_employee', 'interview_employee'],
+    'entrevistas-realizadas': ['administrator', 'director', 'sales_manager', 'sales_employee'],
+    'fichas-reprovadas-entrevista': ['administrator', 'director', 'sales_manager', 'sales_employee'],
+    'aprovar-gerencia': ['administrator', 'director', 'sales_manager', 'sales_employee'],
+    'fichas-reprovadas-gerencia': ['administrator', 'director', 'sales_manager', 'sales_employee'],
     'configuracoes': ['administrator'],
   };
 

@@ -26,7 +26,7 @@ const ROLES_FINALIZE = ["administrator", "director", "sales_employee", "backoffi
 const ROLES_AUDIT = ["administrator", "director", "audit_employee"];
 
 // quem edita a ficha — espelha o @role_required de PUT /application-forms/<id>
-const ROLES_EDIT = ["administrator", "director"];
+const ROLES_EDIT = ["administrator", "director", "sales_manager"];
 
 // resolvido antes da primeira renderização, já que os filtros re-renderizam as linhas
 let canFinalize = false;

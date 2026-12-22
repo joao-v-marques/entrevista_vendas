@@ -8,13 +8,13 @@ TIPOS_VALIDOS = ('primary', 'secondary')
 
 @bp_render_new_form.route('/nova-ficha')
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def render_nova_ficha():
     return render_template('select_form_type.html')
 
 @bp_render_new_form.route('/nova-ficha/formulario')
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def render_formulario_ficha():
     tipo = request.args.get('type')
 

@@ -1201,7 +1201,7 @@ function renderAllTabs(details, user) {
 
     // espelha o @role_required de /application-form-documents/<id>/file e
     // /application-form-interviews/<id>/document
-    const canOpenFiles = ["administrator", "director", "sales_employee", "backoffice_employee", "audit_employee"].includes(user?.role_name);
+    const canOpenFiles = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee"].includes(user?.role_name);
     const isFinance = user?.role_name === "finance_employee";
 
     subtitleLabel.textContent = form.beneficiary_name || "";

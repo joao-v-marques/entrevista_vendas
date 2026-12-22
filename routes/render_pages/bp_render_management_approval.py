@@ -6,6 +6,6 @@ bp_render_management_approval = Blueprint("bp_render_management_approval", __nam
 
 @bp_render_management_approval.route("/aprovar-gerencia")
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def render_aprovar_gerencia():
     return render_template("management_approval.html")

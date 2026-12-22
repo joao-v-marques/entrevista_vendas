@@ -6,6 +6,7 @@
 export const ROLE_LABELS = {
     administrator: "Administrador",
     director: "Diretoria",
+    sales_manager: "Gerente de Vendas",
     finance_employee: "Colaborador Financeiro",
     sales_employee: "Colaborador de Vendas",
     interview_employee: "Colaborador de Entrevistas",
@@ -16,6 +17,7 @@ export const ROLE_LABELS = {
 export const ROLE_PILL_CLASSES = {
     administrator: "pill--purple",
     director: "pill--amber",
+    sales_manager: "pill--blue",
     finance_employee: "pill--teal",
     sales_employee: "pill--blue",
     interview_employee: "pill--gray",

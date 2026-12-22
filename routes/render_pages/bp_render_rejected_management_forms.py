@@ -6,6 +6,6 @@ bp_render_rejected_management_forms = Blueprint("bp_render_rejected_management_f
 
 @bp_render_rejected_management_forms.route("/fichas-reprovadas-gerencia")
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def render_fichas_reprovadas_gerencia():
     return render_template("rejected_management_forms.html")
