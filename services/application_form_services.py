@@ -42,7 +42,8 @@ class ApplicationFormService:
     # acessam todas, vendas só as que lançou, o financeiro só as que analisou por último e o
     # backoffice as aguardando cadastro (5), aguardando auditoria (13), devolvidas pela auditoria (15)
     # e finalizadas (6). A auditoria só acessa as aguardando auditoria (13), devolvidas (15) e
-    # finalizadas (6): o 15 entra para os dois porque são eles que corrigem e acompanham a devolução
+    # finalizadas (6): o 15 entra para os dois porque são eles que corrigem e acompanham a devolução.
+    # A auditoria também acessa as em desistência (14) que pararam no 13 ou no 15, para poder retomá-las
     def check_access(application_form_id, user):
         try:
             role_name = (user.get("role_name") or "").lower()
@@ -63,6 +64,16 @@ class ApplicationFormService:
 
             if role_name == "audit_employee" and application_form.form_status_id in (13, 15, 6):
                 return True
+
+            if role_name == "audit_employee" and application_form.form_status_id == 14:
+                withdrawals = ApplicationFormWithdrawalModel.get_by_application_form_id(application_form_id)
+
+                # só a desistência ativa conta: as já retomadas não dizem onde a ficha está parada agora
+                if any(
+                    withdrawal.reverted_at is None and withdrawal.previous_form_status_id in (13, 15)
+                    for withdrawal in withdrawals
+                ):
+                    return True
 
             if role_name == "finance_employee":
                 if application_form.form_status_id == 1:
@@ -123,10 +134,11 @@ class ApplicationFormService:
         except Exception as e:
             raise Exception(str(e))
     
-    # GET por status, opcionalmente filtrados pelo colaborador
-    def get_by_status(status_id, consultant_id=None, financial_reviewer_id=None):
+    # GET por status, opcionalmente filtrados pelo colaborador ou, nas fichas em desistência (14), pela etapa
+    # em que pararam (withdrawn_from_status_ids)
+    def get_by_status(status_id, consultant_id=None, financial_reviewer_id=None, withdrawn_from_status_ids=None):
         try:
-            application_forms = ApplicationFormModel.get_by_status(status_id, consultant_id, financial_reviewer_id)
+            application_forms = ApplicationFormModel.get_by_status(status_id, consultant_id, financial_reviewer_id, withdrawn_from_status_ids)
 
             return application_forms
         except Exception as e:

@@ -19,8 +19,9 @@ def get_all():
 
         # diretoria e administradores veem tudo, vendas só o que lançou, financeiro só o que
         # analisou por último, o backoffice as filas de cadastro (5) e de auditoria (13), as devolvidas
-        # pela auditoria (15) e os finalizados (6), a auditoria só a própria fila (13), as devolvidas (15)
-        # e os finalizados (6) e a entrevista não acompanha fichas (só aprova pela fila)
+        # pela auditoria (15) e os finalizados (6), a auditoria só a própria fila (13), as devolvidas (15),
+        # os finalizados (6) e as desistências (14) que pararam no 13 ou no 15, e a entrevista não acompanha
+        # fichas (só aprova pela fila)
         if role_name in ("administrator", "director"):
             application_forms = ApplicationFormService.get_all()
         elif role_name == "sales_employee":
@@ -39,6 +40,7 @@ def get_all():
                 ApplicationFormService.get_by_status(13)
                 + ApplicationFormService.get_by_status(15)
                 + ApplicationFormService.get_by_status(6)
+                + ApplicationFormService.get_by_status(14, withdrawn_from_status_ids=[13, 15])
             )
         else:
             application_forms = []
@@ -83,6 +85,8 @@ def get_by_status():
             application_forms = ApplicationFormService.get_by_status(status_id)
         elif role_name == "audit_employee" and status_id in ("13", "15", "6"):
             application_forms = ApplicationFormService.get_by_status(status_id)
+        elif role_name == "audit_employee" and status_id == "14":
+            application_forms = ApplicationFormService.get_by_status(status_id, withdrawn_from_status_ids=[13, 15])
         else:
             application_forms = []
 
