@@ -450,16 +450,6 @@
 }
 
 /* ---------- Listagem de formulários ---------- */
-.icon-btn--return {
-  color: var(--rust-500);
-}
-
-.icon-btn--return:hover {
-  background: var(--rust-50);
-  color: var(--rust-700);
-  border-color: var(--rust-300);
-}
-
 /* selo sob o pill: há quanto tempo está em correção, ou que é uma reconferência */
 .status-cell-stack {
   display: inline-flex;

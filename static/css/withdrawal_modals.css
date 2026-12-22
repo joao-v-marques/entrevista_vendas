@@ -456,17 +456,6 @@
   box-shadow: none;
 }
 
-/* ---------- Botões de linha (tabela de fichas e de desistências) ---------- */
-.icon-btn--withdraw {
-  color: var(--plum-500);
-}
-
-.icon-btn--withdraw:hover {
-  background: var(--plum-50);
-  color: var(--plum-700);
-  border-color: var(--plum-300);
-}
-
 /* ---------- Banner da ficha em desistência (modal de visualização) ---------- */
 .vf-withdrawn-banner {
   display: grid;
