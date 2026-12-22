@@ -12,7 +12,7 @@ bp_application_form_documents = Blueprint("bp_application_form_documents", __nam
 
 @bp_application_form_documents.route("/application-form-documents", methods=['GET'])
 @token_required
-@role_required("administrator", "director")
+@role_required("administrator", "director", "sales_manager")
 def get_all():
     try:
         application_form_documents = ApplicationFormDocumentService.get_all()
@@ -29,7 +29,7 @@ def get_all():
 # GET que baixa, em um único .zip, todos os documentos anexados a um formulário
 @bp_application_form_documents.route("/application-form-documents/<int:application_form_id>/download", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee")
 def download_all(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -64,7 +64,7 @@ def download_all(application_form_id):
 # permite visualizar o laudo médico da reanálise; com ?download=true força o download.
 @bp_application_form_documents.route("/application-form-documents/<int:document_id>/file", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee")
 def download_file(document_id):
     try:
         absolute_path, document = ApplicationFormDocumentService.get_document_file(document_id)
@@ -73,7 +73,7 @@ def download_file(document_id):
 
         # documento excluído só abre para quem gerencia os documentos e pode restaurá-lo
         role_name = request.user.get("role_name", "").lower()
-        if document.deleted_at and role_name not in ("administrator", "director", "sales_employee"):
+        if document.deleted_at and role_name not in ("administrator", "director", "sales_manager", "sales_employee"):
             raise NotFoundError("Documento não encontrado")
 
         # o tipo sai da extensão gravada: registros antigos guardam o que o navegador informou no envio
@@ -102,7 +102,7 @@ def download_file(document_id):
 # GET dos documentos excluídos de um formulário, com quem excluiu, quando e o motivo
 @bp_application_form_documents.route("/application-form-documents/<int:application_form_id>/deleted", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def get_deleted(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -128,7 +128,7 @@ def get_deleted(application_form_id):
 # reanalysis_request_id (opcional, só no laudo médico). Em todas as rotas de alteração o autor vem do token.
 @bp_application_form_documents.route("/application-form-documents", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def create():
     try:
         application_form_id = to_id(request.form.get("application_form_id"), "formulário")
@@ -173,7 +173,7 @@ def create():
 # reanalysis_request_id e proof_of_residence_validity (só quando o tipo muda para comprovante de residência)
 @bp_application_form_documents.route("/application-form-documents/<int:document_id>", methods=['PUT'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def update(document_id):
     try:
         document = ApplicationFormDocumentService.get_by_id(document_id)
@@ -210,7 +210,7 @@ def update(document_id):
 # document (um arquivo) e proof_of_residence_validity (só no comprovante de residência)
 @bp_application_form_documents.route("/application-form-documents/<int:document_id>/replace", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def replace(document_id):
     try:
         document = ApplicationFormDocumentService.get_by_id(document_id)
@@ -249,7 +249,7 @@ def replace(document_id):
 # DELETE reversível de um documento. Recebe JSON com deletion_reason (obrigatório)
 @bp_application_form_documents.route("/application-form-documents/<int:document_id>", methods=['DELETE'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def delete(document_id):
     try:
         document = ApplicationFormDocumentService.get_by_id(document_id)
@@ -285,7 +285,7 @@ def delete(document_id):
 # POST que desfaz a exclusão de um documento
 @bp_application_form_documents.route("/application-form-documents/<int:document_id>/restore", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def restore(document_id):
     try:
         document = ApplicationFormDocumentService.get_by_id(document_id)

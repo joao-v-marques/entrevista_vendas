@@ -17,10 +17,10 @@ import {
 const API = "/entrevista-adesao/application-form-documents";
 
 // quem gerencia documentos: espelha o @role_required das rotas de alteração de /application-form-documents
-const ROLES_MANAGE = ["administrator", "director", "sales_employee"];
+const ROLES_MANAGE = ["administrator", "director", "sales_manager", "sales_employee"];
 
 // quem abre os arquivos: espelha o @role_required de GET /application-form-documents/<id>/file
-const ROLES_OPEN = ["administrator", "director", "sales_employee", "backoffice_employee", "audit_employee"];
+const ROLES_OPEN = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee"];
 
 // 8/10/12. Negociação Encerrada: o backend recusa qualquer alteração
 const LOCKED_STATUS_IDS = [8, 10, 12];
