@@ -38,8 +38,8 @@ class ApplicationFormService:
         except Exception as e:
             raise Exception(str(e))
 
-    # Garante que o usuário logado pode acessar uma ficha específica: diretoria e administradores
-    # acessam todas, vendas só as que lançou, o financeiro só as que analisou por último e o
+    # Garante que o usuário logado pode acessar uma ficha específica: diretoria, gerente de vendas
+    # (as rotas de aprovação, backoffice e auditoria barram o cargo) e administradores acessam todas, vendas só as que lançou, o financeiro só as que analisou por último e o
     # backoffice as aguardando cadastro (5), aguardando auditoria (13), devolvidas pela auditoria (15)
     # e finalizadas (6). A auditoria só acessa as aguardando auditoria (13), devolvidas (15) e
     # finalizadas (6): o 15 entra para os dois porque são eles que corrigem e acompanham a devolução.
@@ -48,7 +48,7 @@ class ApplicationFormService:
         try:
             role_name = (user.get("role_name") or "").lower()
 
-            if role_name in ("administrator", "director"):
+            if role_name in ("administrator", "director", "sales_manager"):
                 return True
 
             application_form = ApplicationFormModel.get_by_id(application_form_id)
