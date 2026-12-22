@@ -214,7 +214,7 @@ class ApplicationFormModel:
 
     # GET de todos os forms cadastrados no sistema pelo status, opcionalmente filtrados pelo colaborador
     @staticmethod
-    def get_by_status(status_id, consultant_id=None, financial_reviewer_id=None):
+    def get_by_status(status_id, consultant_id=None, financial_reviewer_id=None, withdrawn_from_status_ids=None):
         conn = None
         cursor = None
         try:
@@ -281,6 +281,19 @@ class ApplicationFormModel:
             if conditions:
                 sql_query += " AND " + " AND ".join(conditions)
                 values += filter_values
+
+            # só as fichas cuja desistência ativa (não retomada) aconteceu numa dessas etapas
+            if withdrawn_from_status_ids:
+                sql_query += """
+                    AND EXISTS (
+                        SELECT 1
+                        FROM application_form_withdrawals w
+                        WHERE w.application_form_id = af.id
+                            AND w.reverted_at IS NULL
+                            AND w.previous_form_status_id = ANY(%s::int[])
+                    )
+                """
+                values.append(withdrawn_from_status_ids)
 
             cursor.execute(sql_query, values)
             application_forms_data = cursor.fetchall()

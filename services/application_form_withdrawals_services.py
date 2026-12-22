@@ -136,9 +136,9 @@ class ApplicationFormWithdrawalService:
             raise Exception(str(e))
 
     # GET de todas as desistências com os dados da ficha (tela de desistências). Com consultant_id, só as
-    # das fichas lançadas pelo consultor
-    def get_all(consultant_id=None):
+    # das fichas lançadas pelo consultor; com previous_form_status_ids, só as que pararam numa dessas etapas
+    def get_all(consultant_id=None, previous_form_status_ids=None):
         try:
-            return ApplicationFormWithdrawalModel.get_all(consultant_id)
+            return ApplicationFormWithdrawalModel.get_all(consultant_id, previous_form_status_ids)
         except Exception as e:
             raise Exception(str(e))

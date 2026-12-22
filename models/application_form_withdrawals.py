@@ -167,8 +167,9 @@ class ApplicationFormWithdrawalModel:
 
     # GET de todas as desistências (ativas e retomadas) com os dados da ficha, para a tela de desistências.
     # consultant_id restringe às fichas lançadas pelo consultor (mesma regra de visibilidade do GET de fichas).
+    # previous_form_status_ids restringe às que pararam numa dessas etapas.
     @staticmethod
-    def get_all(consultant_id=None):
+    def get_all(consultant_id=None, previous_form_status_ids=None):
         conn = None
         cursor = None
         try:
@@ -206,9 +207,10 @@ class ApplicationFormWithdrawalModel:
                 LEFT JOIN users ru ON ru.id = w.registered_by
                 LEFT JOIN users vu ON vu.id = w.reverted_by
                 WHERE (%s::int IS NULL OR af.consultant_id = %s::int)
+                    AND (%s::int[] IS NULL OR w.previous_form_status_id = ANY(%s::int[]))
                 ORDER BY w.registered_at DESC
             """
-            values = (consultant_id, consultant_id)
+            values = (consultant_id, consultant_id, previous_form_status_ids, previous_form_status_ids)
 
             cursor.execute(sql_query, values)
             withdrawals_data = cursor.fetchall()
