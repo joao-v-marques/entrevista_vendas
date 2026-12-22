@@ -21,7 +21,7 @@ def get_all():
 # GET dos motivos ativos, para o select do registro de desistência. Liberado para quem pode desistir de uma ficha
 @bp_withdrawal_reasons.route("/withdrawal-reasons/active", methods=["GET"])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_employee", "audit_employee")
 def get_active():
     try:
         return jsonify([withdrawal_reason.to_dict() for withdrawal_reason in WithdrawalReasonService.get_active()]), 200

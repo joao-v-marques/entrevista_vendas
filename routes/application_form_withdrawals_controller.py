@@ -7,11 +7,11 @@ from middlewares.permissions import role_required
 
 bp_application_form_withdrawals = Blueprint("bp_application_form_withdrawals", __name__)
 
-# POST para registrar a desistência do beneficiário (status 1/2/3/4/5/13 -> 14).
+# POST para registrar a desistência do beneficiário (status 1/2/3/4/5/13/15 -> 14).
 # Recebe JSON com withdrawal_reason_id e observations (opcional).
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/withdraw", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_employee", "audit_employee")
 def withdraw(application_form_id):
     try:
         data = request.get_json(silent=True) or {}
@@ -50,7 +50,7 @@ def withdraw(application_form_id):
 # Recebe JSON com reversal_observation (opcional).
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/resume", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_employee", "audit_employee")
 def resume(application_form_id):
     try:
         data = request.get_json(silent=True) or {}
@@ -88,7 +88,7 @@ def resume(application_form_id):
 # GET do histórico de desistências e retomadas de uma ficha
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/withdrawals", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_employee", "audit_employee")
 def get_by_application_form_id(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -110,14 +110,19 @@ def get_by_application_form_id(application_form_id):
         }), 500
 
 # GET de todas as desistências (ativas e retomadas) com os dados da ficha, para a tela de desistências.
-# Diretoria e administradores veem todas; vendas só as das fichas que lançou
+# Diretoria e administradores veem todas; vendas só as das fichas que lançou; a auditoria só as que pararam
+# na auditoria (13) ou na correção pedida por ela (15)
 @bp_application_form_withdrawals.route("/application-form-withdrawals", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_employee", "audit_employee")
 def get_all():
     try:
-        if request.user.get("role_name", "").lower() == "sales_employee":
+        role_name = request.user.get("role_name", "").lower()
+
+        if role_name == "sales_employee":
             withdrawals = ApplicationFormWithdrawalService.get_all(consultant_id=request.user.get("id"))
+        elif role_name == "audit_employee":
+            withdrawals = ApplicationFormWithdrawalService.get_all(previous_form_status_ids=[13, 15])
         else:
             withdrawals = ApplicationFormWithdrawalService.get_all()
 
