@@ -389,7 +389,7 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | `POST` | `/application-forms/{id}/return-audit` | Devolve a ficha para correção: status 13 vai para 15. JSON com `general_observation` (opcional) e `items` (1 a 20) com `audit_return_reason_id`, `description` e `responsible_role_id` (perfil ativo de `roles`). Administração, diretoria e auditoria |
-| `POST` | `/application-forms/{id}/resubmit-audit` | Reenvia a ficha corrigida para a auditoria: status 15 volta para 13. JSON com `resolution_observation` (obrigatória). Administração, diretoria, backoffice, auditoria e o consultor dono da ficha |
+| `POST` | `/application-forms/{id}/resubmit-audit` | Reenvia a ficha corrigida para a auditoria: status 15 volta para 13. JSON com `resolution_observation` (obrigatória). Administração, diretoria, gerente de vendas, backoffice, auditoria e o consultor dono da ficha |
 | `GET` | `/application-forms/{id}/audit-returns` | Histórico de devoluções da ficha, com as pendências |
 | `GET` | `/application-form-audit-returns` | Todas as devoluções com as pendências e os dados da ficha; vendas vê só as das fichas que lançou |
 
@@ -452,6 +452,22 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | `POST` | `/application_form_management` | Registra o parecer e move a ficha para o status 5 ou 11 |
 | `POST` | `/application_form_management/{id}/request-reanalysis` | Reanálise com laudo médico anexado: status 11 volta para 4 (`multipart/form-data`) |
 | `POST` | `/application_form_management/{id}/close-negotiation` | Encerra a negociação após reprovação da gerência (status 12) |
+
+### Gerente de vendas (`sales_manager`)
+
+Cargo de consulta, ajuste das fichas e entrevista, sem aprovação, Backoffice nem auditoria, criado pela `V17__create_sales_manager_role.sql`:
+
+- **Consulta** todas as fichas, em qualquer etapa e status, com documentos, PDF da entrevista, desistências, devoluções
+  da auditoria e dashboard
+- **Lança** novas fichas e **agenda** entrevistas (status 2 para 3) de qualquer ficha
+- **Faz** a entrevista qualificada (status 3 para 4 ou 5) e reagenda (status 3 volta para 2)
+- **Edita** os dados da ficha (exceto finalizada, com negociação encerrada ou em desistência) e gerencia os documentos:
+  anexa, altera, substitui, exclui e restaura, inclusive a entrevista assinada
+- **Registra e retoma** desistências e **reenvia** para a auditoria as fichas devolvidas (status 15 para 13)
+- **Não** aprova nem reprova (financeiro e gerência), não conclui o cadastro no Backoffice, não confirma nem
+  devolve na auditoria, não pede reanálise e não encerra negociação
+
+O cargo vai gravado no token: ao trocar o cargo de um usuário, ele precisa sair e entrar de novo para a mudança valer.
 
 ### Usuários, cargos e setores
 
