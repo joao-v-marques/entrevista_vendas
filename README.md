@@ -29,7 +29,9 @@
 O processo de adesão de um novo beneficiário a um plano de saúde passa por várias mãos: o consultor
 de vendas monta a ficha e anexa a documentação, o financeiro avalia a viabilidade, uma entrevista
 médica é agendada e analisada, a gerência dá o aval final quando há preexistência e só então o
-backoffice efetiva o cadastro, que ainda passa por uma auditoria antes de ser finalizado.
+backoffice efetiva o cadastro, que ainda passa por uma auditoria antes de ser finalizado. Fichas com as
+opções de carência 3, 5, 6 ou 8 vão da aprovação financeira direto para o backoffice, sem entrevista
+nem gerência.
 
 Quando esse trâmite é feito por planilhas, e-mails e mensagens soltas, ninguém sabe onde a ficha
 está parada, documentos se perdem e reprovações não deixam rastro.
@@ -59,6 +61,7 @@ mantendo o histórico completo para consulta.
 
 - Fila de fichas aguardando aprovação financeira
 - Aprovação ou reprovação com observação registrada e carimbo de quem revisou
+- Ficha aprovada segue para a entrevista; com as opções de carência 3, 5, 6 ou 8, segue direto para o backoffice
 - Download de todos os documentos anexados em um único `.zip`, nomeado pelo beneficiário
 - Tela dedicada a fichas reprovadas, com opção de reanálise (com observação opcional, exibida ao financeiro na nova análise) ou encerramento da negociação
 
@@ -107,6 +110,7 @@ flowchart TD
     S12(["12 · Negociação encerrada"])
 
     S1 -->|aprovado| S2
+    S1 -->|aprovado com carência 3, 5, 6 ou 8| S5
     S1 -->|reprovado| S7
     S7 -->|reanálise| S1
     S7 -->|encerrar| S8
@@ -431,7 +435,7 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | `GET` | `/application_form_approval` | Lista os pareceres financeiros |
-| `POST` | `/application_form_approval` | Registra o parecer e move a ficha para o status 2 ou 7 |
+| `POST` | `/application_form_approval` | Registra o parecer e move a ficha para o status 2, 5 (carências 3, 5, 6 ou 8) ou 7 |
 
 ### Entrevistas
 
