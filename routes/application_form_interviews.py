@@ -14,7 +14,7 @@ bp_form_interviews = Blueprint("bp_form_interviews", __name__)
 
 @bp_form_interviews.route("/application-form-interviews", methods=['GET'])
 @token_required
-@role_required("administrator", "director")
+@role_required("administrator", "director", "sales_manager")
 def get_all():
     try:
         form_interviews = ApplicationFormInterviewService.get_all()
@@ -31,7 +31,7 @@ def get_all():
 # GET das entrevistas já realizadas (analisadas), para a tela de Entrevistas Realizadas
 @bp_form_interviews.route("/application-form-interviews/completed", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def get_completed():
     try:
         # vendas acompanha só as entrevistas das fichas que lançou
@@ -52,7 +52,7 @@ def get_completed():
 # GET que gera e devolve o documento da entrevista em PDFs
 @bp_form_interviews.route("/application-form-interviews/<int:application_form_id>/document", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee")
 def download_document(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -86,7 +86,7 @@ def download_document(application_form_id):
 # POST que recebe de volta o documento da entrevista assinado pelo beneficiário (um único PDF)
 @bp_form_interviews.route("/application-form-interviews/<int:application_form_id>/signed-document", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def upload_signed_document(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -120,7 +120,7 @@ def upload_signed_document(application_form_id):
 
 @bp_form_interviews.route("/application-form-interviews", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee")
 def schedule_interview():
     try:
         data = request.get_json()
@@ -154,7 +154,7 @@ def schedule_interview():
     
 @bp_form_interviews.route("/application-form-interviews", methods=['DELETE'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "interview_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "interview_employee")
 def reschedule_interview():
     try:
         application_form_id = request.args.get("application-form-id")
@@ -195,7 +195,7 @@ def reschedule_interview():
 # PUT que grava a análise da entrevista e a entrevista qualificada juntas, numa transação só
 @bp_form_interviews.route("/application-form-interviews", methods=['PUT'])
 @token_required
-@role_required("administrator", "director", "interview_employee")
+@role_required("administrator", "director", "sales_manager", "interview_employee")
 def analyze_interview():
     try:
         data = request.get_json()

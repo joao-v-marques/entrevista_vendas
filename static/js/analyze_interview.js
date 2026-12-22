@@ -12,7 +12,7 @@ let allInterviews = [];
 
 // quem analisa a entrevista — espelha o @role_required de
 // PUT /application-form-interviews. Vendas apenas acompanha a fila desta tela.
-const ROLES_ANALYZE = ["administrator", "director", "interview_employee"];
+const ROLES_ANALYZE = ["administrator", "director", "sales_manager", "interview_employee"];
 
 // resolvido antes da primeira renderização, já que os filtros re-renderizam as linhas
 let canAnalyze = false;
