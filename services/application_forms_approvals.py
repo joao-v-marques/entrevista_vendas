@@ -14,7 +14,18 @@ STATUS_AGUARDANDO_APROVACAO_FINANCEIRA = 1
 
 # para onde a ficha vai depois da análise financeira
 STATUS_AGUARDANDO_AGENDAMENTO_ENTREVISTA = 2
+STATUS_AGUARDANDO_CADASTRO_BACKOFFICE = 5
 STATUS_REPROVADO_FINANCEIRO = 7
+
+# Opções de carência 3, 5, 6 e 8 (seção 5), que dispensam a entrevista qualificada e a aprovação da
+# gerência: aprovada pelo financeiro, a ficha vai direto para o status 5 (Aguardando Cadastro no Backoffice).
+# Os textos precisam casar com o value dos radios grace_option do new_form.html e do forms.html
+GRACE_OPTIONS_SKIP_TO_BACKOFFICE = (
+    "Incluir s/carências conforme regra de port. - RN 438/2018",
+    "Incluir Sem Carências, Criança nasceu pela Unimed",
+    "Incluir sem carências, beneficiário inscrito dentro dos 30 dias de contratação.",
+    "Incluir conforme regra de RN, titular com mais de 180 dias de plano",
+)
 
 class ApplicationFormApprovalService:
     def get_all():
@@ -70,12 +81,15 @@ class ApplicationFormApprovalService:
                 application_form_id=application_form_id
             )
 
-            # a análise aprovada libera o agendamento da entrevista, a reprovada devolve a ficha
-            # para o consultor com as opções de reanálise/encerramento
-            new_status_id = (
-                STATUS_AGUARDANDO_AGENDAMENTO_ENTREVISTA if financial_approved
-                else STATUS_REPROVADO_FINANCEIRO
-            )
+            # a análise aprovada libera o agendamento da entrevista (ou o cadastro no backoffice, conforme a
+            # carência gravada na ficha neste momento: editá-la depois não mexe no status), a reprovada
+            # devolve a ficha para o consultor com as opções de reanálise/encerramento
+            if not financial_approved:
+                new_status_id = STATUS_REPROVADO_FINANCEIRO
+            elif application_form.grace_option in GRACE_OPTIONS_SKIP_TO_BACKOFFICE:
+                new_status_id = STATUS_AGUARDANDO_CADASTRO_BACKOFFICE
+            else:
+                new_status_id = STATUS_AGUARDANDO_AGENDAMENTO_ENTREVISTA
 
             # o parecer e a mudança de status são gravados na mesma transação (tudo ou nada)
             created_approve_form = ApplicationFormApprovalModel.create_with_status(approve_form, new_status_id)
