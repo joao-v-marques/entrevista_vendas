@@ -10,7 +10,7 @@ bp_application_form_management = Blueprint("bp_application_form_management", __n
 # GET de todos cadastrados no sistema
 @bp_application_form_management.route("/application_form_management", methods=['GET'])
 @token_required
-@role_required("administrator", "director")
+@role_required("administrator", "director", "sales_manager")
 def get_all():
     try:
         management_forms = ApplicationFormManagementService.get_all()
