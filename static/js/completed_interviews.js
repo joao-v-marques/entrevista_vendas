@@ -1,9 +1,16 @@
-import { fetchWithAuth } from "./utils/apiHelper.js";
+import { fetchWithAuth, getLoggedUser } from "./utils/apiHelper.js";
 import { formatTimestampDateToBR, formatDateTimeToBR } from "./utils/dateUtils.js";
 import { escapeHtml, formatCPF } from "./utils/detailsView.js";
 import { getStatusPillClass } from "./utils/statusPill.js";
 import { openViewInterviewModal } from "./completedInterviewModals/viewInterviewModal.js";
 import { openUploadSignedDocumentModal } from "./completedInterviewModals/uploadSignedDocumentModal.js";
+
+// quem envia o documento assinado — espelha o @role_required de
+// POST /application-form-interviews/<id>/signed-document
+const ROLES_UPLOAD_SIGNED = ["administrator", "director", "sales_manager", "sales_employee"];
+
+// resolvido antes da primeira renderização, já que os filtros re-renderizam as linhas
+let canUploadSigned = false;
 
 // guarda a lista completa carregada do backend; os filtros atuam sobre ela sem novo request
 let allInterviews = [];
@@ -226,6 +233,12 @@ function renderCompletedInterviewsTable(interviews, filters) {
             : `<span class="pill pill--gray">Assinatura pendente</span>`;
         const uploadTitle = interview.has_signed_document ? "Substituir documento assinado" : "Enviar documento assinado";
 
+        // sem permissão de envio, a role só visualiza e baixa
+        const uploadButton = canUploadSigned ? `
+                    <button class="icon-btn" title="${uploadTitle}" aria-label="${uploadTitle}" data-upload-form-id="${interview.application_form_id}">
+                        <svg viewBox="0 0 16 16" fill="none"><path d="M8 10V2.5M5 5l3-3 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 13h10.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                    </button>` : "";
+
         const cpf = interview.beneficiary_cpf ? formatCPF(interview.beneficiary_cpf) : "";
         const reviewedAt = interview.interview_reviewed_at ? formatTimestampDateToBR(interview.interview_reviewed_at) : "";
 
@@ -262,9 +275,7 @@ function renderCompletedInterviewsTable(interviews, filters) {
                     <button class="icon-btn" title="Baixar PDF da Entrevista" aria-label="Baixar PDF da Entrevista" data-pdf-form-id="${interview.application_form_id}">
                         <svg viewBox="0 0 16 16" fill="none"><path d="M8 2v7.5M5 7l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 13h10.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                     </button>
-                    <button class="icon-btn" title="${uploadTitle}" aria-label="${uploadTitle}" data-upload-form-id="${interview.application_form_id}">
-                        <svg viewBox="0 0 16 16" fill="none"><path d="M8 10V2.5M5 5l3-3 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 13h10.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                    </button>
+                    ${uploadButton}
                 </div>
             </td>
         `;
@@ -361,7 +372,10 @@ export async function downloadInterviewDocument(button) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    const user = await getLoggedUser();
+    canUploadSigned = ROLES_UPLOAD_SIGNED.includes(user?.role_name);
+
     populateCompletedInterviewsTable();
 
     // ---------- Filtros ----------
