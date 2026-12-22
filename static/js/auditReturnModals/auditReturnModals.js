@@ -152,7 +152,7 @@ async function handleSubmitError(error, { state, close, button, fallback, resync
    ============================================================ */
 
 // ordem em que os perfis aparecem no select: os que mais corrigem primeiro, administração por último
-const ROLE_ORDER = ["backoffice_employee", "sales_employee", "interview_employee", "finance_employee", "audit_employee", "director", "administrator"];
+const ROLE_ORDER = ["backoffice_employee", "sales_employee", "interview_employee", "finance_employee", "audit_employee", "sales_manager", "director", "administrator"];
 
 // sugestão de quem corrige a partir do motivo, só quando o perfil ainda está vazio: documento é com quem
 // lançou a ficha (vendas), divergência de cadastro é com o Backoffice. É só um ponto de partida, editável

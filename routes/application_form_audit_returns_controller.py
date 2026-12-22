@@ -51,7 +51,7 @@ def return_for_correction(application_form_id):
 # não há trava pelo perfil responsável das pendências, que é só uma indicação de quem deve corrigir.
 @bp_application_form_audit_returns.route("/application-forms/<int:application_form_id>/resubmit-audit", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "backoffice_employee", "audit_employee", "sales_employee")
+@role_required("administrator", "director", "sales_manager", "backoffice_employee", "audit_employee", "sales_employee")
 def resubmit(application_form_id):
     try:
         data = request.get_json(silent=True) or {}
@@ -88,7 +88,7 @@ def resubmit(application_form_id):
 # GET do histórico de devoluções e reenvios de uma ficha, com as pendências
 @bp_application_form_audit_returns.route("/application-forms/<int:application_form_id>/audit-returns", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee")
 def get_by_application_form_id(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -113,7 +113,7 @@ def get_by_application_form_id(application_form_id):
 # Vendas vê só as das fichas que lançou; os demais perfis veem todas
 @bp_application_form_audit_returns.route("/application-form-audit-returns", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee")
 def get_all():
     try:
         if request.user.get("role_name", "").lower() == "sales_employee":

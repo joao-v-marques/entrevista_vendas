@@ -24,10 +24,10 @@ export const ROLES_RETURN = ["administrator", "director", "audit_employee"];
 
 // quem reenvia — espelha o @role_required de POST /application-forms/<id>/resubmit-audit. O perfil responsável
 // pelas pendências é só uma indicação, não uma trava
-export const ROLES_RESUBMIT = ["administrator", "director", "backoffice_employee", "audit_employee", "sales_employee"];
+export const ROLES_RESUBMIT = ["administrator", "director", "sales_manager", "backoffice_employee", "audit_employee", "sales_employee"];
 
 // quem enxerga a tela de devoluções — espelha o @role_required de GET /application-form-audit-returns
-export const ROLES_VIEW_RETURNS = ["administrator", "director", "sales_employee", "backoffice_employee", "audit_employee"];
+export const ROLES_VIEW_RETURNS = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee"];
 
 export function canReturn(user) {
     return ROLES_RETURN.includes(user?.role_name);
@@ -45,6 +45,7 @@ export function canViewReturns(user) {
 const ROLE_SHORT_LABELS = {
     administrator: "Administração",
     director: "Diretoria",
+    sales_manager: "Gerente de Vendas",
     finance_employee: "Financeiro",
     sales_employee: "Vendas",
     interview_employee: "Entrevistas",
