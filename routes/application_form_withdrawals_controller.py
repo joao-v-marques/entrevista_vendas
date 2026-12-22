@@ -11,7 +11,7 @@ bp_application_form_withdrawals = Blueprint("bp_application_form_withdrawals", _
 # Recebe JSON com withdrawal_reason_id e observations (opcional).
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/withdraw", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "audit_employee")
 def withdraw(application_form_id):
     try:
         data = request.get_json(silent=True) or {}
@@ -50,7 +50,7 @@ def withdraw(application_form_id):
 # Recebe JSON com reversal_observation (opcional).
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/resume", methods=['POST'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "audit_employee")
 def resume(application_form_id):
     try:
         data = request.get_json(silent=True) or {}
@@ -88,7 +88,7 @@ def resume(application_form_id):
 # GET do histórico de desistências e retomadas de uma ficha
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/withdrawals", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "audit_employee")
 def get_by_application_form_id(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
@@ -114,7 +114,7 @@ def get_by_application_form_id(application_form_id):
 # na auditoria (13) ou na correção pedida por ela (15)
 @bp_application_form_withdrawals.route("/application-form-withdrawals", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "audit_employee")
 def get_all():
     try:
         role_name = request.user.get("role_name", "").lower()
