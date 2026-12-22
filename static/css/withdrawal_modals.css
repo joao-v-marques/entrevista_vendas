@@ -518,6 +518,23 @@
   resize: none;
 }
 
+#withdrawModalOverlay .wd-alert {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.wd-alert-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+#withdrawModalOverlay .wd-ack {
+  margin-top: 0;
+}
+
 /* ---------- Banner da ficha em desistência (modal de visualização) ---------- */
 .vf-withdrawn-banner {
   display: grid;
@@ -585,7 +602,8 @@
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 820px) {
-  .wd-decision {
+  .wd-decision,
+  #withdrawModalOverlay .wd-alert {
     grid-template-columns: minmax(0, 1fr);
   }
 

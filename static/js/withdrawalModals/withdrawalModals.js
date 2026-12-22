@@ -230,9 +230,11 @@ function renderWithdrawBody(form) {
 
         ${isAudit ? `
             <div class="wd-alert wd-alert--danger" role="note">
-                <div class="wd-alert-head">${ICON_ALERT}<strong>O cadastro já foi feito no TOTVS</strong></div>
-                <p>${isReturned ? "A ficha foi devolvida pela auditoria para correção" : "A ficha está na auditoria"}.
-                A desistência não desfaz o cadastro no TOTVS: ele precisa ser cancelado manualmente por quem tem acesso.</p>
+                <div class="wd-alert-text">
+                    <div class="wd-alert-head">${ICON_ALERT}<strong>O cadastro já foi feito no TOTVS</strong></div>
+                    <p>${isReturned ? "A ficha foi devolvida pela auditoria para correção" : "A ficha está na auditoria"}.
+                    A desistência não desfaz o cadastro no TOTVS: ele precisa ser cancelado manualmente por quem tem acesso.</p>
+                </div>
                 <label class="wd-ack">
                     <input type="checkbox" data-ref="ack">
                     <span>Estou ciente de que o cadastro no TOTVS precisa ser desfeito manualmente.</span>
