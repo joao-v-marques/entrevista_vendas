@@ -215,16 +215,18 @@ function renderWithdrawBody(form) {
             </p>
         </section>
 
-        <fieldset class="wd-block wd-reasons-fieldset" aria-busy="true">
-            <legend class="wd-block-title">Por que o beneficiário desistiu?</legend>
-            <div data-ref="reasons">${renderReasonsBody(undefined)}</div>
-        </fieldset>
+        <div class="wd-decision">
+            <fieldset class="wd-block wd-reasons-fieldset" aria-busy="true">
+                <legend class="wd-block-title">Por que o beneficiário desistiu?</legend>
+                <div data-ref="reasons">${renderReasonsBody(undefined)}</div>
+            </fieldset>
 
-        ${renderObservationField({
-            id: "withdrawObservation",
-            label: "Detalhes (opcional)",
-            placeholder: "Ex.: fechou com outra operadora por um valor menor",
-        })}
+            ${renderObservationField({
+                id: "withdrawObservation",
+                label: "Detalhes (opcional)",
+                placeholder: "Ex.: fechou com outra operadora por um valor menor",
+            })}
+        </div>
 
         ${isAudit ? `
             <div class="wd-alert wd-alert--danger" role="note">
