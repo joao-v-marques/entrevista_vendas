@@ -25,7 +25,7 @@ export function init(panel) {
             kpiCard({ id: "ovActive", label: "Em andamento", foot: "no pipeline", accent: "active" }),
             kpiCard({ id: "ovRejected", label: "Reprovados", foot: "aguardando reanálise ou encerramento", accent: "lost" }),
             kpiCard({ id: "ovClosed", label: "Encerrados", foot: "negociação encerrada", accent: "neutral" }),
-            kpiCard({ id: "ovWithdrawn", label: "Desistências", foot: "pausadas, podem ser retomadas", accent: "withdrawn" }),
+            kpiCard({ id: "ovWithdrawn", label: "Cancelamentos", foot: "pausados, podem ser retomados", accent: "withdrawn" }),
             kpiCard({ id: "ovConv", label: "Taxa de conversão", foot: "finalizados / total", accent: "conv" }),
         ])}
 
@@ -125,7 +125,7 @@ function renderAlerts(panel, allForms, allInterviews) {
         { label: "Fila do backoffice", value: countStatus(5) },
         { label: "Aguardando auditoria", value: countStatus(13) },
         { label: "Devolvidas pela auditoria", value: countStatus(RETURNED_ID) },
-        { label: "Em desistência", value: countStatus(WITHDRAWN_ID) },
+        { label: "Canceladas", value: countStatus(WITHDRAWN_ID) },
         { label: "Ativo mais antigo (no sistema)", value: formatDays(oldest) },
     ]);
 }
@@ -173,7 +173,7 @@ function renderTrend(panel, forms) {
             datasets: [
                 { label: "Em andamento", data: series("active"), backgroundColor: "#f59e0b", ...BAR_STYLE },
                 { label: "Finalizados", data: series("done"), backgroundColor: "#22a04e", ...BAR_STYLE },
-                { label: "Reprov./encerr./desist.", data: series("lost"), backgroundColor: "#ef4444", ...BAR_STYLE },
+                { label: "Reprov./encerr./cancel.", data: series("lost"), backgroundColor: "#ef4444", ...BAR_STYLE },
             ],
         },
         options: barOptions({ stacked: true, legend: true }),
@@ -229,7 +229,7 @@ function renderFunnel(panel, forms) {
 
     // aproximação por status atual: um formulário numa etapa avançada passou pelas anteriores. A gerência
     // é a exceção (sem preexistências ela é dispensada), por isso a etapa conta os liberados para o backoffice.
-    // A desistência (14) não diz pela listagem em que etapa parou, então sai das etapas depois de "recebidos"
+    // O cancelamento (14) não diz pela listagem em que etapa parou, então sai das etapas depois de "recebidos"
     const stages = [
         { label: "Formulários recebidos", count: forms.length },
         { label: "Aprovados no financeiro", count: forms.filter((form) => ![1, 7, 8, WITHDRAWN_ID].includes(form.form_status_id)).length },
