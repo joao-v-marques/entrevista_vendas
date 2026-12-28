@@ -2,6 +2,20 @@ import jwt, os
 from functools import wraps
 from flask import request, jsonify, flash, redirect, url_for
 
+# sessão vencida ou inválida: rotas de página (blueprints bp_render_*) vão para o login,
+# senão o usuário recebe a resposta técnica na tela; os endpoints seguem com o JSON de 401
+def unauthorized(message):
+    blueprint = request.blueprint or ""
+
+    if blueprint.startswith("bp_render"):
+        flash("Sua sessão expirou. Entre novamente para continuar.")
+        return redirect(url_for("bp_render_login.render_login"))
+
+    return jsonify({
+        "message": message
+    }), 401
+
+
 def token_required(f):
 
     @wraps(f)
@@ -21,13 +35,9 @@ def token_required(f):
 
             request.user = data
         except jwt.ExpiredSignatureError:
-            return jsonify({
-                "message": "Token expirado"
-            }), 401
+            return unauthorized("Token expirado")
         except jwt.InvalidTokenError:
-            return jsonify({
-                "message": "Token inválido"
-            }), 401
+            return unauthorized("Token inválido")
         
         return f(*args, **kwargs)
     
