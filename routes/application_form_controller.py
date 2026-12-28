@@ -20,7 +20,7 @@ def get_all():
         # diretoria, gerente de vendas e administradores veem tudo, vendas só o que lançou, financeiro só o que
         # analisou por último, o backoffice as filas de cadastro (5) e de auditoria (13), as devolvidas
         # pela auditoria (15) e os finalizados (6), a auditoria só a própria fila (13), as devolvidas (15),
-        # os finalizados (6) e as desistências (14) que pararam no 13 ou no 15, e a entrevista não acompanha
+        # os finalizados (6) e as canceladas (14) que pararam no 13 ou no 15, e a entrevista não acompanha
         # fichas (só aprova pela fila)
         if role_name in ("administrator", "director", "sales_manager"):
             application_forms = ApplicationFormService.get_all()

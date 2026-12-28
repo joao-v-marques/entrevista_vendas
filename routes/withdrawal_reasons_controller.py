@@ -18,7 +18,7 @@ def get_all():
         return jsonify({"message": str(e)}), 500
 
 
-# GET dos motivos ativos, para o select do registro de desistência. Liberado para quem pode desistir de uma ficha
+# GET dos motivos ativos, para o select do registro de cancelamento. Liberado para quem pode cancelar uma ficha
 @bp_withdrawal_reasons.route("/withdrawal-reasons/active", methods=["GET"])
 @token_required
 @role_required("administrator", "director", "sales_manager", "sales_employee", "audit_employee")
@@ -79,7 +79,7 @@ def update(withdrawal_reason_id):
 def deactivate(withdrawal_reason_id):
     try:
         WithdrawalReasonService.deactivate(withdrawal_reason_id)
-        return jsonify({"message": "Motivo de desistência desativado com sucesso"}), 200
+        return jsonify({"message": "Motivo de cancelamento desativado com sucesso"}), 200
     except NotFoundError as e:
         return jsonify({"message": str(e)}), 404
     except Exception as e:
@@ -92,7 +92,7 @@ def deactivate(withdrawal_reason_id):
 def reactivate(withdrawal_reason_id):
     try:
         WithdrawalReasonService.reactivate(withdrawal_reason_id)
-        return jsonify({"message": "Motivo de desistência reativado com sucesso"}), 200
+        return jsonify({"message": "Motivo de cancelamento reativado com sucesso"}), 200
     except NotFoundError as e:
         return jsonify({"message": str(e)}), 404
     except Exception as e:

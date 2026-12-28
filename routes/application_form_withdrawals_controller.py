@@ -7,7 +7,7 @@ from middlewares.permissions import role_required
 
 bp_application_form_withdrawals = Blueprint("bp_application_form_withdrawals", __name__)
 
-# POST para registrar a desistência do beneficiário (status 1/2/3/4/5/13/15 -> 14).
+# POST para registrar o cancelamento da ficha (status 1/2/3/4/5/13/15 -> 14).
 # Recebe JSON com withdrawal_reason_id e observations (opcional).
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/withdraw", methods=['POST'])
 @token_required
@@ -22,7 +22,7 @@ def withdraw(application_form_id):
         withdrawal = ApplicationFormWithdrawalService.withdraw(application_form_id, request.user.get("id"), data)
 
         return jsonify({
-            "message": "Desistência do beneficiário registrada com sucesso",
+            "message": "Cancelamento registrado com sucesso",
             "withdrawal": withdrawal.to_dict(),
         }), 201
     except ValidationError as e:
@@ -46,7 +46,7 @@ def withdraw(application_form_id):
             "message": str(e)
         }), 500
 
-# POST para retomar uma ficha em desistência (status 14 -> status em que estava ao desistir).
+# POST para retomar uma ficha cancelada (status 14 -> status em que estava ao ser cancelada).
 # Recebe JSON com reversal_observation (opcional).
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/resume", methods=['POST'])
 @token_required
@@ -85,7 +85,7 @@ def resume(application_form_id):
             "message": str(e)
         }), 500
 
-# GET do histórico de desistências e retomadas de uma ficha
+# GET do histórico de cancelamentos e retomadas de uma ficha
 @bp_application_form_withdrawals.route("/application-forms/<int:application_form_id>/withdrawals", methods=['GET'])
 @token_required
 @role_required("administrator", "director", "sales_manager", "sales_employee", "audit_employee")
@@ -109,7 +109,7 @@ def get_by_application_form_id(application_form_id):
             "message": str(e)
         }), 500
 
-# GET de todas as desistências (ativas e retomadas) com os dados da ficha, para a tela de desistências.
+# GET de todos os cancelamentos (ativos e retomados) com os dados da ficha, para a tela de cancelamentos.
 # Diretoria e administradores veem todas; vendas só as das fichas que lançou; a auditoria só as que pararam
 # na auditoria (13) ou na correção pedida por ela (15)
 @bp_application_form_withdrawals.route("/application-form-withdrawals", methods=['GET'])

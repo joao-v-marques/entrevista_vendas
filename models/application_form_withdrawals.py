@@ -1,8 +1,8 @@
 from database.connect_db import get_db_connection
 
 
-# Desistência do beneficiário. Uma ficha pode ter várias (desiste, é retomada, desiste de novo), mas só uma
-# ativa por vez: a ativa é a que ainda não foi retomada (reverted_at null), garantido por índice único na V15.
+# Cancelamento da ficha. Uma ficha pode ter vários (é cancelada, retomada, cancelada de novo), mas só um
+# ativo por vez: o ativo é o que ainda não foi retomado (reverted_at null), garantido por índice único na V15.
 class ApplicationFormWithdrawal:
     def __init__(self, application_form_id, previous_form_status_id, withdrawal_reason_id, registered_by, observations=None, id=None, registered_at=None, reverted_by=None, reverted_at=None, reversal_observation=None, withdrawal_reason_name=None, previous_form_status_name=None, registered_by_name=None, reverted_by_name=None, **application_form_fields):
         self.application_form_id = application_form_id
@@ -19,7 +19,7 @@ class ApplicationFormWithdrawal:
         self.registered_by_name = registered_by_name
         self.reverted_by_name = reverted_by_name
         self.id = id
-        # dados da ficha, preenchidos só pela listagem geral (get_all), que mostra a desistência junto
+        # dados da ficha, preenchidos só pela listagem geral (get_all), que mostra o cancelamento junto
         # com o beneficiário e o status atual da ficha
         self.application_form = application_form_fields or None
 
@@ -84,7 +84,7 @@ class ApplicationFormWithdrawalModel:
 
         return withdrawal
 
-    # SELECT ... FOR UPDATE da desistência ativa (não retomada) da ficha, usando um cursor externo.
+    # SELECT ... FOR UPDATE do cancelamento ativo (não retomado) da ficha, usando um cursor externo.
     # Trava o registro até o fim da transação para que duas retomadas simultâneas não passem as duas.
     @staticmethod
     def lock_active_for_update(cursor, application_form_id):
@@ -100,7 +100,7 @@ class ApplicationFormWithdrawalModel:
 
         return cursor.fetchone()
 
-    # UPDATE que marca a desistência como retomada, usando um cursor externo, sem commit/close.
+    # UPDATE que marca o cancelamento como retomado, usando um cursor externo, sem commit/close.
     # A data vem do now() do banco, nunca do cliente.
     @staticmethod
     def revert_with_cursor(cursor, withdrawal_id, reverted_by, reversal_observation):
@@ -115,8 +115,8 @@ class ApplicationFormWithdrawalModel:
 
         return True
 
-    # GET do histórico de desistências de uma ficha, com os nomes do motivo, da etapa em que desistiu e de
-    # quem registrou/retomou, da mais recente para a mais antiga.
+    # GET do histórico de cancelamentos de uma ficha, com os nomes do motivo, da etapa em que foi cancelada e de
+    # quem registrou/retomou, do mais recente para o mais antigo.
     @staticmethod
     def get_by_application_form_id(application_form_id):
         conn = None
@@ -165,7 +165,7 @@ class ApplicationFormWithdrawalModel:
             if conn:
                 conn.close()
 
-    # GET de todas as desistências (ativas e retomadas) com os dados da ficha, para a tela de desistências.
+    # GET de todos os cancelamentos (ativos e retomados) com os dados da ficha, para a tela de cancelamentos.
     # consultant_id restringe às fichas lançadas pelo consultor (mesma regra de visibilidade do GET de fichas).
     # previous_form_status_ids restringe às que pararam numa dessas etapas.
     @staticmethod

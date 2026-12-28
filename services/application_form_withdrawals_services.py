@@ -5,37 +5,37 @@ from models.withdrawal_reasons import WithdrawalReasonModel
 from utils.exceptions import AppError, ConflictError, NotFoundError, ValidationError
 from utils.validations import optional_text, to_id
 
-# Status a partir dos quais o beneficiário pode desistir: todas as etapas em andamento, da aprovação financeira
+# Status a partir dos quais a ficha pode ser cancelada: todas as etapas em andamento, da aprovação financeira
 # (1) até a auditoria do cadastro (13), incluindo a ficha devolvida pela auditoria para correção (15). No 13 e no
 # 15 o cadastro já existe no TOTVS e precisa ser desfeito manualmente. A retomada volta para o status anterior,
-# então uma ficha que desistiu no 15 volta para o 15 com a devolução ainda aberta.
+# então uma ficha cancelada no 15 volta para o 15 com a devolução ainda aberta.
 # Finalizadas (6), reprovadas (7/9/11, que já têm o "encerrar negociação") e encerradas (8/10/12) ficam de fora.
 WITHDRAWABLE_STATUS_IDS = (1, 2, 3, 4, 5, 13, 15)
 
-STATUS_DESISTENCIA_BENEFICIARIO = 14
+STATUS_CANCELADO = 14
 
 OBSERVATION_MAX_LENGTH = 2000
 
 
 class ApplicationFormWithdrawalService:
-    # Registra a desistência do beneficiário: grava o motivo, a etapa em que estava e quem registrou, e muda a
+    # Registra o cancelamento da ficha: grava o motivo, a etapa em que estava e quem registrou, e muda a
     # ficha para o status 14, tudo numa transação com a ficha travada para que ela não mude de status (ex.: uma
-    # aprovação simultânea) entre a checagem e a desistência.
+    # aprovação simultânea) entre a checagem e o cancelamento.
     def withdraw(application_form_id, registered_by, data):
         conn = None
         cursor = None
         try:
             if not isinstance(data, dict):
-                raise ValidationError("Nenhum dado foi recebido para a desistência")
+                raise ValidationError("Nenhum dado foi recebido para o cancelamento")
 
-            registered_by = to_id(registered_by, "usuário que registrou a desistência")
-            withdrawal_reason_id = to_id(data.get("withdrawal_reason_id"), "motivo da desistência")
+            registered_by = to_id(registered_by, "usuário que registrou o cancelamento")
+            withdrawal_reason_id = to_id(data.get("withdrawal_reason_id"), "motivo do cancelamento")
             observations = optional_text(data.get("observations"), "observação", OBSERVATION_MAX_LENGTH)
 
             withdrawal_reason = WithdrawalReasonModel.get_by_id(withdrawal_reason_id)
 
             if not withdrawal_reason or not withdrawal_reason.is_active:
-                raise ValidationError("O motivo da desistência informado não existe ou está desativado")
+                raise ValidationError("O motivo do cancelamento informado não existe ou está desativado")
 
             conn, cursor = get_db_connection()
 
@@ -45,7 +45,7 @@ class ApplicationFormWithdrawalService:
                 raise NotFoundError("Formulário não encontrado")
 
             if application_form["form_status_id"] not in WITHDRAWABLE_STATUS_IDS:
-                raise ConflictError("Só é possível registrar a desistência de formulários em andamento")
+                raise ConflictError("Só é possível registrar o cancelamento de formulários em andamento")
 
             withdrawal = ApplicationFormWithdrawal(
                 application_form_id=application_form_id,
@@ -56,7 +56,7 @@ class ApplicationFormWithdrawalService:
             )
 
             ApplicationFormWithdrawalModel.insert(cursor, withdrawal)
-            ApplicationFormModel.update_status_with_cursor(cursor, STATUS_DESISTENCIA_BENEFICIARIO, application_form_id)
+            ApplicationFormModel.update_status_with_cursor(cursor, STATUS_CANCELADO, application_form_id)
 
             conn.commit()
 
@@ -77,9 +77,9 @@ class ApplicationFormWithdrawalService:
             if conn:
                 conn.close()
 
-    # Retoma uma ficha em desistência: marca a desistência ativa como retomada (quem, quando e observação
-    # opcional) e devolve a ficha para o status em que estava quando o beneficiário desistiu. Mesma transação
-    # com a ficha e a desistência travadas, para que duas retomadas simultâneas não passem as duas.
+    # Retoma uma ficha cancelada: marca o cancelamento ativo como retomado (quem, quando e observação
+    # opcional) e devolve a ficha para o status em que estava quando foi cancelada. Mesma transação
+    # com a ficha e o cancelamento travados, para que duas retomadas simultâneas não passem as duas.
     # Retorna o id do status restaurado.
     def resume(application_form_id, reverted_by, data):
         conn = None
@@ -97,14 +97,14 @@ class ApplicationFormWithdrawalService:
             if not application_form:
                 raise NotFoundError("Formulário não encontrado")
 
-            if application_form["form_status_id"] != STATUS_DESISTENCIA_BENEFICIARIO:
-                raise ConflictError("Só é possível retomar formulários com desistência do beneficiário")
+            if application_form["form_status_id"] != STATUS_CANCELADO:
+                raise ConflictError("Só é possível retomar formulários cancelados")
 
             active_withdrawal = ApplicationFormWithdrawalModel.lock_active_for_update(cursor, application_form_id)
 
-            # ficha em 14 sem desistência ativa só acontece se o status foi alterado fora deste fluxo
+            # ficha em 14 sem cancelamento ativo só acontece se o status foi alterado fora deste fluxo
             if not active_withdrawal:
-                raise ConflictError("Não foi encontrado o registro da desistência deste formulário")
+                raise ConflictError("Não foi encontrado o registro do cancelamento deste formulário")
 
             previous_form_status_id = active_withdrawal["previous_form_status_id"]
 
@@ -128,14 +128,14 @@ class ApplicationFormWithdrawalService:
             if conn:
                 conn.close()
 
-    # GET do histórico de desistências de uma ficha
+    # GET do histórico de cancelamentos de uma ficha
     def get_by_application_form_id(application_form_id):
         try:
             return ApplicationFormWithdrawalModel.get_by_application_form_id(application_form_id)
         except Exception as e:
             raise Exception(str(e))
 
-    # GET de todas as desistências com os dados da ficha (tela de desistências). Com consultant_id, só as
+    # GET de todos os cancelamentos com os dados da ficha (tela de cancelamentos). Com consultant_id, só as
     # das fichas lançadas pelo consultor; com previous_form_status_ids, só as que pararam numa dessas etapas
     def get_all(consultant_id=None, previous_form_status_ids=None):
         try:

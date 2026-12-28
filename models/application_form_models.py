@@ -282,7 +282,7 @@ class ApplicationFormModel:
                 sql_query += " AND " + " AND ".join(conditions)
                 values += filter_values
 
-            # só as fichas cuja desistência ativa (não retomada) aconteceu numa dessas etapas
+            # só as fichas cujo cancelamento ativo (não retomado) aconteceu numa dessas etapas
             if withdrawn_from_status_ids:
                 sql_query += """
                     AND EXISTS (

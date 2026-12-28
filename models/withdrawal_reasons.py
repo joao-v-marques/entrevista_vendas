@@ -1,8 +1,8 @@
 from database.connect_db import get_db_connection
 
 
-# Motivo de desistência do beneficiário. Os motivos são gerenciados pelo administrador: desativar tira a
-# opção do select sem apagar o histórico das desistências que já usaram o motivo.
+# Motivo de cancelamento da ficha. Os motivos são gerenciados pelo administrador: desativar tira a
+# opção do select sem apagar o histórico dos cancelamentos que já usaram o motivo.
 class WithdrawalReason:
     def __init__(self, name, is_active=True, id=None, created_at=None):
         self.name = name
@@ -48,7 +48,7 @@ class WithdrawalReasonModel:
             if conn:
                 conn.close()
 
-    # GET só dos motivos ativos, usado para preencher o select no registro da desistência
+    # GET só dos motivos ativos, usado para preencher o select no registro do cancelamento
     @staticmethod
     def get_active():
         conn = None
