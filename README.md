@@ -461,13 +461,13 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 
 Cargo de consulta, ajuste das fichas e entrevista, sem aprovação, Backoffice nem auditoria, criado pela `V17__create_sales_manager_role.sql`:
 
-- **Consulta** todas as fichas, em qualquer etapa e status, com documentos, PDF da entrevista, desistências, devoluções
+- **Consulta** todas as fichas, em qualquer etapa e status, com documentos, PDF da entrevista, cancelamentos, devoluções
   da auditoria e dashboard
 - **Lança** novas fichas e **agenda** entrevistas (status 2 para 3) de qualquer ficha
 - **Faz** a entrevista qualificada (status 3 para 4 ou 5) e reagenda (status 3 volta para 2)
-- **Edita** os dados da ficha (exceto finalizada, com negociação encerrada ou em desistência) e gerencia os documentos:
+- **Edita** os dados da ficha (exceto finalizada, com negociação encerrada ou cancelada) e gerencia os documentos:
   anexa, altera, substitui, exclui e restaura, inclusive a entrevista assinada
-- **Registra e retoma** desistências e **reenvia** para a auditoria as fichas devolvidas (status 15 para 13)
+- **Registra e retoma** cancelamentos e **reenvia** para a auditoria as fichas devolvidas (status 15 para 13)
 - **Não** aprova nem reprova (financeiro e gerência), não conclui o cadastro no Backoffice, não confirma nem
   devolve na auditoria, não pede reanálise e não encerra negociação
 
