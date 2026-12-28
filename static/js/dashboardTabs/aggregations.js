@@ -21,7 +21,7 @@ export const STATUS_NAMES = {
     11: "Reprovado pela Gerência",
     12: "Negociação Encerrada Gerência",
     13: "Aguardando Auditoria do Cadastro",
-    14: "Desistência do Beneficiário",
+    14: "Cancelado",
     15: "Devolvido pela Auditoria",
 };
 
@@ -29,7 +29,7 @@ export const ACTIVE_IDS = [1, 2, 3, 4, 5, 13, 15]; // ainda no funil (13 vem ent
 export const FINALIZED_ID = 6;
 export const REJECTED_IDS = [7, 9, 11];      // reprovado, ainda pode virar reanálise
 export const CLOSED_IDS = [8, 10, 12];       // negociação encerrada pelo consultor
-export const WITHDRAWN_ID = 14;              // beneficiário desistiu; pausada, pode ser retomada
+export const WITHDRAWN_ID = 14;              // ficha cancelada; pausada, pode ser retomada
 export const RETURNED_ID = 15;               // devolvida pela auditoria para correção; volta para o 13
 
 export const isActive = (form) => ACTIVE_IDS.includes(form?.form_status_id);

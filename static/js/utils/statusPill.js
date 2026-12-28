@@ -19,7 +19,9 @@ export const STATUS_PILL_CLASSES = {
     "Negociação Encerrada Entrevista": "pill--gray",
     "Reprovado pela Gerência": "pill--red",
     "Negociação Encerrada Gerência": "pill--gray",
-    // pausada pelo beneficiário: cor própria, longe do vermelho dos reprovados (ver .pill--withdrawn)
+    // cancelada, mas pode ser retomada: cor própria, longe do vermelho dos reprovados (ver .pill--withdrawn)
+    "Cancelado": "pill--withdrawn",
+    // nome do status 14 antes da V18: mantém a cor enquanto a migration não roda no banco
     "Desistência do Beneficiário": "pill--withdrawn",
     // voltou para correção e volta para a auditoria: seta de retorno em vez do ponto (ver .pill--returned)
     "Devolvido pela Auditoria": "pill--returned",
