@@ -10,7 +10,7 @@ const SECTION_INITIALIZERS = {
     usuarios: initUsersSection,
     setores: initSectorsSection,
     cargos: initRolesSection,
-    "motivos-desistencia": initWithdrawalReasonsSection,
+    "motivos-cancelamento": initWithdrawalReasonsSection,
     "motivos-devolucao": initAuditReturnReasonsSection,
 };
 

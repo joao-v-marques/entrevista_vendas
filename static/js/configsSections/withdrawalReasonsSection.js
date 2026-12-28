@@ -1,5 +1,5 @@
-// Seção "Motivos de desistência" de Configurações: as opções que aparecem ao registrar a desistência
-// do beneficiário. Mesmo arranjo da seção de setores (sectorsSection.js).
+// Seção "Motivos de cancelamento" de Configurações: as opções que aparecem ao registrar o cancelamento
+// da ficha. Mesmo arranjo da seção de setores (sectorsSection.js).
 import { fetchWithAuth, getErrorMessage } from "../utils/apiHelper.js";
 import { escapeHtml } from "../utils/htmlEscape.js";
 import { setModalVisible, registerModalDismiss } from "../utils/modalControl.js";
@@ -9,9 +9,9 @@ import { getFormSubmitButton, setSubmitLoading } from "../utils/submitLoading.js
 // recusa nomes maiores, então validar aqui evita um round-trip só para tomar 400
 const REASON_NAME_MAX_LENGTH = 255;
 
-// Motivos não têm exclusão: o backend só expõe deactivate/reactivate, e as desistências já registradas
-// apontam para o motivo (FK ON DELETE RESTRICT). Desativar só tira a opção do registro de novas
-// desistências. As duas ações compartilham o mesmo modal de confirmação; este mapa é o que muda entre elas.
+// Motivos não têm exclusão: o backend só expõe deactivate/reactivate, e os cancelamentos já registrados
+// apontam para o motivo (FK ON DELETE RESTRICT). Desativar só tira a opção do registro de novos
+// cancelamentos. As duas ações compartilham o mesmo modal de confirmação; este mapa é o que muda entre elas.
 const TOGGLE_ACTIONS = {
     deactivate: {
         title: "Desativar motivo",
@@ -22,7 +22,7 @@ const TOGGLE_ACTIONS = {
         path: reasonId => `/entrevista-adesao/withdrawal-reasons/${reasonId}/deactivate`,
         successMessage: "Motivo desativado",
         errorMessage: "Erro ao desativar o motivo",
-        buildText: safeName => `Desativar o motivo <strong>${safeName}</strong>? Ele deixa de aparecer ao registrar novas desistências. As desistências que já usaram este motivo continuam com ele no histórico.`,
+        buildText: safeName => `Desativar o motivo <strong>${safeName}</strong>? Ele deixa de aparecer ao registrar novos cancelamentos. Os cancelamentos que já usaram este motivo continuam com ele no histórico.`,
     },
     reactivate: {
         title: "Reativar motivo",
@@ -33,7 +33,7 @@ const TOGGLE_ACTIONS = {
         path: reasonId => `/entrevista-adesao/withdrawal-reasons/${reasonId}/reactivate`,
         successMessage: "Motivo reativado",
         errorMessage: "Erro ao reativar o motivo",
-        buildText: safeName => `Reativar o motivo <strong>${safeName}</strong>? Ele volta a aparecer ao registrar uma desistência.`,
+        buildText: safeName => `Reativar o motivo <strong>${safeName}</strong>? Ele volta a aparecer ao registrar um cancelamento.`,
     },
 };
 
@@ -175,7 +175,7 @@ async function populateReasonsTable() {
 
         if (!response.ok) {
             const errorJSON = await response.json().catch(() => null);
-            throw new Error(errorJSON?.message || "Erro ao carregar os motivos de desistência");
+            throw new Error(errorJSON?.message || "Erro ao carregar os motivos de cancelamento");
         }
 
         allReasons = await response.json();
@@ -253,7 +253,7 @@ function closeToggleModal() {
     setModalVisible("toggleReasonModalOverlay", false);
 }
 
-// Inicializa a seção "Motivos de desistência" da página de Configurações. O markup da seção já
+// Inicializa a seção "Motivos de cancelamento" da página de Configurações. O markup da seção já
 // está no DOM quando esta função roda, então não há nada a adiar.
 export function initWithdrawalReasonsSection() {
     populateReasonsTable();

@@ -1,5 +1,5 @@
 // Seção "Motivos de devolução" de Configurações: as categorias das pendências que a auditoria aponta ao devolver
-// uma ficha para correção. Mesmo arranjo da seção de motivos de desistência (withdrawalReasonsSection.js).
+// uma ficha para correção. Mesmo arranjo da seção de motivos de cancelamento (withdrawalReasonsSection.js).
 import { fetchWithAuth, getErrorMessage } from "../utils/apiHelper.js";
 import { escapeHtml } from "../utils/htmlEscape.js";
 import { setModalVisible, registerModalDismiss } from "../utils/modalControl.js";
