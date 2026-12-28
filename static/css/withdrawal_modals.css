@@ -1,7 +1,7 @@
 /* ============================================================
-   Desistência do beneficiário — peças compartilhadas
+   Cancelamento da ficha — peças compartilhadas
    (trilha da ficha, modais de registrar/retomar e banner do modal de visualização).
-   Usado em /fichas e /desistencias. Depende de global.css e do .modal de approve_form.css.
+   Usado em /fichas e /cancelamentos. Depende de global.css e do .modal de approve_form.css.
    ============================================================ */
 
 /* ---------- Trilha em pontos (linha de tabela) ---------- */
@@ -410,7 +410,7 @@
   cursor: pointer;
 }
 
-/* resumo da desistência (retomar e banner do modal de visualização) */
+/* resumo do cancelamento (retomar e banner do modal de visualização) */
 .wd-summary {
   display: flex;
   flex-direction: column;
@@ -456,7 +456,7 @@
   box-shadow: none;
 }
 
-/* ---------- Registrar desistência: layout largo ----------
+/* ---------- Registrar cancelamento: layout largo ----------
    Restrito ao id porque as peças wd-* também montam os modais de retomar e da auditoria (600px).
    A ficha e a trilha ocupam a largura toda; motivo e detalhes, que são o preenchimento, ficam lado a lado. */
 #withdrawModalOverlay .modal--withdrawal {
@@ -535,7 +535,7 @@
   margin-top: 0;
 }
 
-/* ---------- Banner da ficha em desistência (modal de visualização) ---------- */
+/* ---------- Banner da ficha cancelada (modal de visualização) ---------- */
 .vf-withdrawn-banner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

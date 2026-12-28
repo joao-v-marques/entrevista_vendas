@@ -5,12 +5,12 @@ import { bindOverlayDismiss } from "../utils/modalOverlay.js";
 import { syncBodyScrollLock } from "../utils/modalControl.js";
 import { getStage, renderStageTrail, formatTimeAgo, WITHDRAWABLE_STATUS_IDS } from "../utils/formStages.js";
 
-// Modais da desistência do beneficiário: registrar (status 1/2/3/4/5/13/15 -> 14) e retomar (14 -> etapa em
-// que estava). Usados na listagem de formulários, no modal de visualização e na tela de desistências, então
+// Modais do cancelamento da ficha: registrar (status 1/2/3/4/5/13/15 -> 14) e retomar (14 -> etapa em
+// que estava). Usados na listagem de formulários, no modal de visualização e na tela de cancelamentos, então
 // o markup é criado aqui mesmo, uma vez por página, em vez de repetido em cada template.
 //
 // `form` é qualquer objeto com id, beneficiary_name, beneficiary_cpf, consultant_name e form_status_id
-// (a ficha da listagem ou os dados da ficha que vêm junto da desistência).
+// (a ficha da listagem ou os dados da ficha que vêm junto do cancelamento).
 
 // espelha OBSERVATION_MAX_LENGTH de services/application_form_withdrawals_services.py
 const OBSERVATION_MAX_LENGTH = 2000;
@@ -45,7 +45,7 @@ function createModal({ id, titleId, title, confirmId, confirmClass, confirmLabel
             </div>
             <div class="modal-body wd-body" data-ref="body"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn--ghost" data-ref="cancel">Cancelar</button>
+                <button type="button" class="btn btn--ghost" data-ref="cancel">Voltar</button>
                 <button type="button" class="btn ${confirmClass}" id="${confirmId}" data-ref="confirm" disabled>
                     ${confirmIcon}
                     <span>${confirmLabel}</span>
@@ -104,7 +104,7 @@ function bindCounter(container, textareaId) {
     return textarea;
 }
 
-// os dois modais compartilham o ciclo de vida: abre, trava o fundo, fecha por X/Cancelar/Esc/clique fora
+// os dois modais compartilham o ciclo de vida: abre, trava o fundo, fecha por X/Voltar/Esc/clique fora
 // (menos durante o envio) e devolve o foco a quem abriu
 function bindLifecycle(modal, state, onClose) {
     const close = () => {
@@ -143,7 +143,7 @@ function show(modal, state) {
 }
 
 /* ============================================================
-   Registrar desistência
+   Registrar cancelamento
    ============================================================ */
 
 let withdrawModal = null;
@@ -156,10 +156,10 @@ function ensureWithdrawModal() {
     withdrawModal = createModal({
         id: "withdrawModalOverlay",
         titleId: "withdrawModalTitle",
-        title: "Registrar desistência",
+        title: "Registrar cancelamento",
         confirmId: "withdrawModalConfirm",
         confirmClass: "btn--danger",
-        confirmLabel: "Registrar desistência",
+        confirmLabel: "Registrar cancelamento",
         confirmIcon: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     });
 
@@ -184,7 +184,7 @@ function renderReasonsBody(reasons) {
         return `<p class="wd-reasons-status wd-reasons-status--error">Não foi possível carregar os motivos. Feche e abra novamente para tentar de novo.</p>`;
     }
     if (reasons.length === 0) {
-        return `<p class="wd-reasons-status wd-reasons-status--error">Nenhum motivo de desistência ativo. Um administrador precisa cadastrar os motivos em Configurações.</p>`;
+        return `<p class="wd-reasons-status wd-reasons-status--error">Nenhum motivo de cancelamento ativo. Um administrador precisa cadastrar os motivos em Configurações.</p>`;
     }
 
     return `
@@ -210,14 +210,14 @@ function renderWithdrawBody(form) {
             <h3 class="wd-block-title" id="withdrawStageTitle">Etapa atual</h3>
             ${renderStageTrail(form.form_status_id, { caption: "Para aqui" })}
             <p class="wd-hint">
-                A ficha fica pausada e não pode ser editada. Se o beneficiário voltar, ela pode ser retomada
+                A ficha fica pausada e não pode ser editada. Se o processo for reaberto, ela pode ser retomada
                 e volta para <strong>${escapeHtml(stage?.name || "a etapa atual")}</strong>.
             </p>
         </section>
 
         <div class="wd-decision">
             <fieldset class="wd-block wd-reasons-fieldset" aria-busy="true">
-                <legend class="wd-block-title">Por que o beneficiário desistiu?</legend>
+                <legend class="wd-block-title">Qual o motivo do cancelamento?</legend>
                 <div data-ref="reasons">${renderReasonsBody(undefined)}</div>
             </fieldset>
 
@@ -233,7 +233,7 @@ function renderWithdrawBody(form) {
                 <div class="wd-alert-text">
                     <div class="wd-alert-head">${ICON_ALERT}<strong>O cadastro já foi feito no TOTVS</strong></div>
                     <p>${isReturned ? "A ficha foi devolvida pela auditoria para correção" : "A ficha está na auditoria"}.
-                    A desistência não desfaz o cadastro no TOTVS: ele precisa ser cancelado manualmente por quem tem acesso.</p>
+                    O cancelamento da ficha não desfaz o cadastro no TOTVS: ele precisa ser desfeito manualmente por quem tem acesso.</p>
                 </div>
                 <label class="wd-ack">
                     <input type="checkbox" data-ref="ack">
@@ -257,7 +257,7 @@ export async function openWithdrawModal(form, { onDone } = {}) {
     const modal = ensureWithdrawModal();
 
     if (!WITHDRAWABLE_STATUS_IDS.includes(Number(form.form_status_id))) {
-        notyf.error("Só é possível registrar a desistência de fichas em andamento");
+        notyf.error("Só é possível registrar o cancelamento de fichas em andamento");
         return;
     }
 
@@ -281,7 +281,7 @@ export async function openWithdrawModal(form, { onDone } = {}) {
         const response = await fetchWithAuth("/entrevista-adesao/withdrawal-reasons/active");
 
         if (!response.ok) {
-            throw new Error(await getErrorMessage(response, "Erro ao carregar os motivos de desistência"));
+            throw new Error(await getErrorMessage(response, "Erro ao carregar os motivos de cancelamento"));
         }
 
         // "Outro" é a saída quando nenhum motivo serve: fica por último, depois da ordem alfabética do backend
@@ -298,7 +298,7 @@ export async function openWithdrawModal(form, { onDone } = {}) {
 
         reasonsSlot.innerHTML = renderReasonsBody(null);
         fieldset.setAttribute("aria-busy", "false");
-        notyf.error(error.message || "Erro ao carregar os motivos de desistência");
+        notyf.error(error.message || "Erro ao carregar os motivos de cancelamento");
     }
 }
 
@@ -321,7 +321,7 @@ async function submitWithdraw() {
         });
 
         if (!response.ok) {
-            const error = new Error(await getErrorMessage(response, "Erro ao registrar a desistência"));
+            const error = new Error(await getErrorMessage(response, "Erro ao registrar o cancelamento"));
             error.status = response.status;
             throw error;
         }
@@ -331,10 +331,10 @@ async function submitWithdraw() {
         withdrawState.isSubmitting = false;
         closeWithdrawModal();
 
-        notyf.success("Desistência registrada. A ficha está pausada até ser retomada.");
+        notyf.success("Cancelamento registrado. A ficha está pausada até ser retomada.");
         await callback?.();
     } catch (error) {
-        notyf.error(error.message || "Erro ao registrar a desistência");
+        notyf.error(error.message || "Erro ao registrar o cancelamento");
         setSubmitLoading(button, false);
         withdrawState.isSubmitting = false;
 
@@ -377,7 +377,7 @@ function ensureResumeModal() {
     return resumeModal;
 }
 
-// resumo da desistência que está sendo desfeita
+// resumo do cancelamento que está sendo desfeito
 export function renderWithdrawalSummary(withdrawal) {
     const timeAgo = formatTimeAgo(withdrawal.registered_at);
     const observation = (withdrawal.observations || "").trim();
@@ -386,7 +386,7 @@ export function renderWithdrawalSummary(withdrawal) {
         <div class="wd-summary">
             <p class="wd-summary-reason">${escapeHtml(withdrawal.withdrawal_reason_name || "Motivo não informado")}</p>
             <p class="wd-summary-meta">
-                Registrada por <strong>${escapeHtml(withdrawal.registered_by_name || "—")}</strong>
+                Registrado por <strong>${escapeHtml(withdrawal.registered_by_name || "—")}</strong>
                 em ${escapeHtml(formatValue(withdrawal.registered_at, "datetime"))}${timeAgo ? ` (${escapeHtml(timeAgo)})` : ""}
             </p>
             ${observation ? `<blockquote class="wd-summary-quote">${escapeHtml(observation)}</blockquote>` : ""}
@@ -395,10 +395,10 @@ export function renderWithdrawalSummary(withdrawal) {
 
 function renderResumeBody(form, withdrawal) {
     if (withdrawal === undefined) {
-        return `${renderWho(form)}<p class="wd-reasons-status">Carregando a desistência...</p>`;
+        return `${renderWho(form)}<p class="wd-reasons-status">Carregando o cancelamento...</p>`;
     }
     if (withdrawal === null) {
-        return `${renderWho(form)}<p class="wd-reasons-status wd-reasons-status--error">Não foi encontrado o registro da desistência desta ficha. Feche e abra novamente para tentar de novo.</p>`;
+        return `${renderWho(form)}<p class="wd-reasons-status wd-reasons-status--error">Não foi encontrado o registro do cancelamento desta ficha. Feche e abra novamente para tentar de novo.</p>`;
     }
 
     const stage = getStage(withdrawal.previous_form_status_id);
@@ -409,7 +409,7 @@ function renderResumeBody(form, withdrawal) {
         ${renderWho(form)}
 
         <section class="wd-block" aria-labelledby="resumeWhyTitle">
-            <h3 class="wd-block-title" id="resumeWhyTitle">Desistência</h3>
+            <h3 class="wd-block-title" id="resumeWhyTitle">Cancelamento</h3>
             ${renderWithdrawalSummary(withdrawal)}
         </section>
 
@@ -427,8 +427,8 @@ function renderResumeBody(form, withdrawal) {
                 <div class="wd-alert-head">${ICON_ALERT}<strong>Confira o cadastro no TOTVS</strong></div>
                 <p>${backToCorrection
                     ? "A ficha volta para a correção pedida pela auditoria, com a devolução ainda aberta."
-                    : "A ficha volta para a auditoria."} Se o cadastro foi desfeito no TOTVS quando o beneficiário
-                desistiu, ele precisa ser refeito antes da auditoria ser confirmada.</p>
+                    : "A ficha volta para a auditoria."} Se o cadastro foi desfeito no TOTVS quando a ficha
+                foi cancelada, ele precisa ser refeito antes da auditoria ser confirmada.</p>
             </div>` : ""}
 
         ${renderObservationField({
@@ -445,7 +445,7 @@ function paintResume(form, withdrawal) {
     resumeModal.confirmButton.disabled = !withdrawal || resumeState.isSubmitting;
 }
 
-// `withdrawal` é a desistência ativa, quando já está em mãos (tela de desistências); senão é buscada
+// `withdrawal` é o cancelamento ativo, quando já está em mãos (tela de cancelamentos); senão é buscado
 export async function openResumeModal(form, { withdrawal, onDone } = {}) {
     const modal = ensureResumeModal();
 
@@ -467,7 +467,7 @@ export async function openResumeModal(form, { withdrawal, onDone } = {}) {
         const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${form.id}/withdrawals`);
 
         if (!response.ok) {
-            throw new Error(await getErrorMessage(response, "Erro ao carregar a desistência"));
+            throw new Error(await getErrorMessage(response, "Erro ao carregar o cancelamento"));
         }
 
         const withdrawals = await response.json();
@@ -480,7 +480,7 @@ export async function openResumeModal(form, { withdrawal, onDone } = {}) {
         if (requestId !== resumeState.openRequestId) return;
 
         paintResume(form, null);
-        notyf.error(error.message || "Erro ao carregar a desistência");
+        notyf.error(error.message || "Erro ao carregar o cancelamento");
     }
 }
 

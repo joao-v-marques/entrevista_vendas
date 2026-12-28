@@ -125,7 +125,7 @@ button.is-loading {
   --indigo-500: #5457e5;
   --indigo-700: #2b3490;
 
-  /* Ameixa — desistência do beneficiário (pausada, pode ser retomada).
+  /* Ameixa — ficha cancelada (pausada, pode ser retomada).
      Fica longe do vermelho dos reprovados para não ler como erro */
   --plum-50:  #fbf3f7;
   --plum-100: #f3dfea;
@@ -457,7 +457,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 .pill--indigo::before { background: var(--indigo-500); }
 
-/* Desistência: borda tracejada sinaliza "pausada" — a ficha pode ser retomada */
+/* Cancelado: borda tracejada sinaliza "pausada" — a ficha pode ser retomada */
 .pill--withdrawn {
   background: var(--plum-100);
   color: var(--plum-700);
@@ -467,7 +467,7 @@ h1, h2, h3, h4, h5, h6 {
 .pill--withdrawn::before { background: var(--plum-500); }
 
 /* Devolvida pela auditoria: no lugar do ponto, uma seta de retorno — a ficha "voltou" para correção
-   e vai voltar para a auditoria, diferente do tracejado "pausada" da desistência */
+   e vai voltar para a auditoria, diferente do tracejado "pausada" do cancelamento */
 .pill--returned {
   background: var(--rust-100);
   color: var(--rust-700);

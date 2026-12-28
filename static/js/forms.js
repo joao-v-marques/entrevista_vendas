@@ -245,7 +245,7 @@ function getMenuActions(form) {
     const actions = [{ action: "view", label: "Visualizar", icon: ICON_VIEW }];
 
     // edição só para quem tem permissão e fora dos status em que o backend a bloqueia
-    // (6. Finalizado, 8/10/12. Negociação Encerrada e 14. Desistência do Beneficiário)
+    // (6. Finalizado, 8/10/12. Negociação Encerrada e 14. Cancelado)
     if (canEdit && ![6, 8, 10, 12, 14].includes(form.form_status_id)) {
         actions.push({ action: "edit", label: "Editar formulário", icon: ICON_EDIT });
     }
@@ -259,7 +259,7 @@ function getMenuActions(form) {
     }
 
     if (canManageWithdrawal && WITHDRAWABLE_STATUS_IDS.includes(form.form_status_id)) {
-        exits.push({ action: "withdraw", label: "Registrar desistência", icon: ICON_WITHDRAW, tone: "withdraw" });
+        exits.push({ action: "withdraw", label: "Registrar cancelamento", icon: ICON_WITHDRAW, tone: "withdraw" });
     }
 
     if (exits.length > 0) exits[0].separated = true;

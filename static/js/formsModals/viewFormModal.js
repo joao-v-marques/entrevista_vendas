@@ -71,7 +71,7 @@ const documentsHub = createDocumentsHub({ container: panels.documents, onChanged
 let openRequestId = 0;
 let currentApplicationFormId = null;
 // a ficha como chegou no último /details e quem abriu o modal, avisado quando a ficha muda por aqui
-// (desistência/retomada), para a lista por trás refletir o novo status
+// (cancelamento/retomada), para a lista por trás refletir o novo status
 let currentDetails = null;
 let onChangedCallback = null;
 
@@ -375,7 +375,7 @@ function renderSummaryHeader(form, allText) {
     `;
 }
 
-// desistência ainda não retomada (só existe uma por vez, garantido no banco)
+// cancelamento ainda não retomado (só existe um por vez, garantido no banco)
 function getActiveWithdrawal(details) {
     return (details.withdrawals || []).find(withdrawal => !withdrawal.reverted_at) || null;
 }
@@ -392,11 +392,11 @@ function renderWithdrawnBanner(details) {
     const observation = (withdrawal.observations || "").trim();
 
     return `
-        <section class="vf-withdrawn-banner" aria-label="Desistência do beneficiário">
+        <section class="vf-withdrawn-banner" aria-label="Cancelamento da ficha">
             <div class="vf-withdrawn-banner-text">
-                <p class="vf-withdrawn-banner-title">Beneficiário desistiu: ${escapeHtml(withdrawal.withdrawal_reason_name || "motivo não informado")}</p>
+                <p class="vf-withdrawn-banner-title">Ficha cancelada: ${escapeHtml(withdrawal.withdrawal_reason_name || "motivo não informado")}</p>
                 <p class="vf-withdrawn-banner-meta">
-                    Registrada por <strong>${escapeHtml(withdrawal.registered_by_name || "—")}</strong>
+                    Registrado por <strong>${escapeHtml(withdrawal.registered_by_name || "—")}</strong>
                     em ${escapeHtml(formatValue(withdrawal.registered_at, "datetime"))}${timeAgo ? ` (${escapeHtml(timeAgo)})` : ""}.
                     Parou em <strong>${escapeHtml(stage?.name || withdrawal.previous_form_status_name || "—")}</strong>.
                 </p>
@@ -934,7 +934,7 @@ function buildEvents(details) {
         }
     });
 
-    // cada desistência gera um evento e, se a ficha foi retomada, outro para a retomada
+    // cada cancelamento gera um evento e, se a ficha foi retomada, outro para a retomada
     (details.withdrawals || []).forEach(withdrawal => {
         const stage = getStage(withdrawal.previous_form_status_id);
         const stageName = stage?.name || withdrawal.previous_form_status_name || "—";
@@ -943,8 +943,8 @@ function buildEvents(details) {
             at: withdrawal.registered_at,
             kind: "withdrawn",
             icon: "paused",
-            title: `Beneficiário desistiu: ${withdrawal.withdrawal_reason_name || "motivo não informado"}`,
-            meta: `Registrada por: ${formatValue(withdrawal.registered_by_name)} · Parou em: ${stageName}`,
+            title: `Ficha cancelada: ${withdrawal.withdrawal_reason_name || "motivo não informado"}`,
+            meta: `Registrado por: ${formatValue(withdrawal.registered_by_name)} · Parou em: ${stageName}`,
             text: withdrawal.observations,
         });
 
@@ -1113,7 +1113,7 @@ function renderFinalizedBy(form) {
     }
 }
 
-// ações cabíveis no status atual, para quem tem permissão: registrar desistência (etapas em andamento) ou
+// ações cabíveis no status atual, para quem tem permissão: registrar cancelamento (etapas em andamento) ou
 // retomar (14), devolver para correção (13) e reenviar para a auditoria (15)
 function renderFooterActions(form, user) {
     const actions = [];
@@ -1122,7 +1122,7 @@ function renderFooterActions(form, user) {
         actions.push(`
             <button type="button" class="btn btn--ghost vf-withdraw-action" data-withdrawal-action="withdraw">
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                Registrar desistência
+                Registrar cancelamento
             </button>`);
     }
 
@@ -1153,7 +1153,7 @@ function renderFooterActions(form, user) {
     footerActions.innerHTML = actions.join("");
 }
 
-// depois de desistir/retomar por aqui: atualiza a ficha aberta e a lista de quem abriu o modal
+// depois de cancelar/retomar por aqui: atualiza a ficha aberta e a lista de quem abriu o modal
 async function handleWithdrawalChanged() {
     await reloadDetails();
     await onChangedCallback?.();

@@ -367,7 +367,7 @@ content.addEventListener("click", (event) => {
     const applicationFormId = currentApplicationFormId;
     const callback = onConfirmedCallback;
     closeModal();
-    // a ficha pode mudar pela visualização (desistência): quem abriu este modal recarrega a lista
+    // a ficha pode mudar pela visualização (cancelamento): quem abriu este modal recarrega a lista
     openViewFormModal(applicationFormId, { onChanged: callback });
 });
 
