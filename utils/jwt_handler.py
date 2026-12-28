@@ -7,7 +7,7 @@ def generated_token(user):
         "username": user.username,
         "role_name": user.role_name,
         "sector_name": user.sector_name,
-        "exp": datetime.utcnow() + timedelta(hours=8)
+        "exp": datetime.utcnow() + timedelta(hours=10)
     }
 
     token = jwt.encode(
