@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Entrevista de Adesão - Desistências</title>
+    <title>Entrevista de Adesão - Cancelamentos</title>
 
     <link rel="icon" href="{{ url_for('static', filename='favicon/favicon.ico') }}" sizes="32x32" />
     <link rel="icon" href="{{ url_for('static', filename='favicon/favicon.svg') }}" type="image/svg+xml" />
@@ -222,36 +222,36 @@
             <div class="form-card wdp">
                 <div class="form-card-header forms-page-header">
                     <div class="forms-header-text">
-                        <h2 class="form-card-title">Desistências</h2>
+                        <h2 class="form-card-title">Cancelamentos</h2>
                         <p class="form-card-description">
-                            Fichas pausadas porque o beneficiário desistiu. Quando ele voltar, retome a ficha: ela segue da etapa em que parou.
+                            Fichas canceladas. Se o processo for reaberto, retome a ficha: ela segue da etapa em que parou.
                         </p>
                     </div>
                     <span class="forms-count" id="withdrawalsCount"></span>
                 </div>
 
-                <!-- Onde e por que desistem: renderizados por withdrawals.js; clicar filtra a lista -->
+                <!-- Onde e por que são canceladas: renderizados por withdrawals.js; clicar filtra a lista -->
                 <div class="wdp-insights">
                     <section class="wdp-panel" aria-labelledby="wdpStagesTitle">
                         <div class="wdp-panel-head">
-                            <h3 class="wdp-panel-title" id="wdpStagesTitle">Onde desistem</h3>
+                            <h3 class="wdp-panel-title" id="wdpStagesTitle">Onde são canceladas</h3>
                             <p class="wdp-panel-desc">Etapa em que a ficha estava. Clique numa etapa para filtrar.</p>
                         </div>
                         <div id="wdpStages"></div>
                     </section>
                     <section class="wdp-panel" aria-labelledby="wdpReasonsTitle">
                         <div class="wdp-panel-head">
-                            <h3 class="wdp-panel-title" id="wdpReasonsTitle">Por que desistem</h3>
-                            <p class="wdp-panel-desc">Motivo informado ao registrar a desistência.</p>
+                            <h3 class="wdp-panel-title" id="wdpReasonsTitle">Por que são canceladas</h3>
+                            <p class="wdp-panel-desc">Motivo informado ao registrar o cancelamento.</p>
                         </div>
                         <ul class="wdp-reasons" id="wdpReasons"></ul>
                     </section>
                 </div>
 
-                <!-- Em desistência x Retomadas -->
-                <div class="wdp-switch" role="group" aria-label="Quais desistências mostrar">
+                <!-- Canceladas x Retomadas -->
+                <div class="wdp-switch" role="group" aria-label="Quais cancelamentos mostrar">
                     <button type="button" class="wdp-switch-button is-active" data-view-switch="active" aria-pressed="true">
-                        Em desistência <span class="wdp-switch-count">0</span>
+                        Canceladas <span class="wdp-switch-count">0</span>
                     </button>
                     <button type="button" class="wdp-switch-button" data-view-switch="reverted" aria-pressed="false">
                         Retomadas <span class="wdp-switch-count">0</span>
@@ -293,11 +293,11 @@
                             <select id="filterWithdrawalConsultant" class="select"><option value="">Todos</option></select>
                         </div>
                         <div class="forms-filter-field forms-filter-field--range">
-                            <label for="filterWithdrawalDateFrom">Data da desistência</label>
+                            <label for="filterWithdrawalDateFrom">Data do cancelamento</label>
                             <div class="forms-date-range">
-                                <input type="date" id="filterWithdrawalDateFrom" class="input" aria-label="Data da desistência inicial" />
+                                <input type="date" id="filterWithdrawalDateFrom" class="input" aria-label="Data do cancelamento inicial" />
                                 <span class="forms-date-range-sep">até</span>
-                                <input type="date" id="filterWithdrawalDateTo" class="input" aria-label="Data da desistência final" />
+                                <input type="date" id="filterWithdrawalDateTo" class="input" aria-label="Data do cancelamento final" />
                             </div>
                         </div>
                     </div>
@@ -308,7 +308,7 @@
                     <table class="fichas-table forms-table wdp-table">
                         <thead id="withdrawalsHead"></thead>
                         <tbody id="withdrawalsBody">
-                            <tr class="forms-empty-row"><td colspan="5">Carregando desistências...</td></tr>
+                            <tr class="forms-empty-row"><td colspan="5">Carregando cancelamentos...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -415,7 +415,7 @@
             </div>
 
             <div class="modal-footer">
-                <!-- ações cabíveis no status atual (desistência, devolução pela auditoria); preenchidas por formsModals/viewFormModal.js -->
+                <!-- ações cabíveis no status atual (cancelamento, devolução pela auditoria); preenchidas por formsModals/viewFormModal.js -->
                 <div class="vf-footer-actions" id="viewFormModalActions"></div>
                 <button type="button" class="btn btn--ghost" id="viewFormModalCancel">Fechar</button>
             </div>

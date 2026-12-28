@@ -9,11 +9,11 @@ import {
 import { openViewFormModal } from "./formsModals/viewFormModal.js";
 import { openResumeModal } from "./withdrawalModals/withdrawalModals.js";
 
-// Tela de desistências: as fichas pausadas porque o beneficiário desistiu ("Em desistência") e o histórico das
-// que foram retomadas ("Retomadas"). Os dois painéis do topo respondem onde e por que os beneficiários
-// desistem e também servem de filtro.
+// Tela de cancelamentos: as fichas canceladas ("Canceladas") e o histórico das
+// que foram retomadas ("Retomadas"). Os dois painéis do topo respondem onde e por que as fichas
+// são canceladas e também servem de filtro.
 
-// todas as desistências que o usuário enxerga (GET /application-form-withdrawals); os filtros atuam sobre
+// todos os cancelamentos que o usuário enxerga (GET /application-form-withdrawals); os filtros atuam sobre
 // ela sem novo request
 let allWithdrawals = [];
 let canResume = false;
@@ -30,14 +30,14 @@ const COLUMNS = {
         { label: "Beneficiário", sort: "beneficiary", className: "wdp-col-beneficiary" },
         { label: "Parou em", sort: "stage", className: "wdp-col-stage" },
         { label: "Motivo", sort: "reason", className: "wdp-col-reason" },
-        { label: "Desistência", sort: "registered", className: "wdp-col-date" },
+        { label: "Cancelamento", sort: "registered", className: "wdp-col-date" },
         { label: "Ações", className: "actions-column" },
     ],
     reverted: [
         { label: "Beneficiário", sort: "beneficiary", className: "wdp-col-beneficiary" },
         { label: "Parou em", sort: "stage", className: "wdp-col-stage" },
         { label: "Motivo", sort: "reason", className: "wdp-col-reason" },
-        { label: "Desistência", sort: "registered", className: "wdp-col-date" },
+        { label: "Cancelamento", sort: "registered", className: "wdp-col-date" },
         { label: "Retomada", sort: "reverted", className: "wdp-col-date" },
         { label: "Status atual", sort: "status", className: "status-column" },
         { label: "Ações", className: "actions-column" },
@@ -140,7 +140,7 @@ function sortItems(items) {
             ? valueA - valueB
             : String(valueA).localeCompare(String(valueB), "pt-BR", { sensitivity: "base" });
 
-        // empate cai na desistência mais recente, para a ordem não ficar instável entre renders
+        // empate cai no cancelamento mais recente, para a ordem não ficar instável entre renders
         if (comparison === 0) return getSortValue(b, "registered") - getSortValue(a, "registered");
 
         return comparison * factor;
@@ -173,7 +173,7 @@ function populateFilterOptions() {
 }
 
 /* ============================================================
-   Painéis: onde e por que desistem
+   Painéis: onde e por que são canceladas
    ============================================================ */
 
 function renderStagesPanel(items, filters) {
@@ -196,7 +196,7 @@ function renderReasonsPanel(items, filters) {
     const container = el("wdpReasons");
 
     if (counts.size === 0) {
-        container.innerHTML = `<li class="wdp-reasons-empty">Sem desistências para mostrar.</li>`;
+        container.innerHTML = `<li class="wdp-reasons-empty">Sem cancelamentos para mostrar.</li>`;
         return;
     }
 
@@ -303,7 +303,7 @@ function renderRow(withdrawal) {
     const form = withdrawal.application_form || {};
     const id = withdrawal.id;
 
-    // só a desistência ativa de uma ficha que ainda está em 14 pode ser retomada
+    // só o cancelamento ativo de uma ficha que ainda está em 14 pode ser retomado
     const resumeButton = canResume && isActive(withdrawal) && form.form_status_id === WITHDRAWN_STATUS_ID ? `
         <button type="button" class="btn btn--outline btn--sm wdp-resume" data-resume="${id}">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -342,13 +342,13 @@ function renderEmptyRow(filters) {
     if (hasActiveFilters(filters)) {
         content = `
             <div class="forms-empty-state">
-                <span>Nenhuma desistência encontrada para os filtros selecionados.</span>
+                <span>Nenhum cancelamento encontrado para os filtros selecionados.</span>
                 <button type="button" class="btn btn--outline btn--sm" data-clear-filters>Limpar filtros</button>
             </div>`;
     } else if (currentView === "active") {
         content = `
             <div class="forms-empty-state">
-                <span>Nenhuma ficha em desistência. Quando um beneficiário desistir, registre pela lista de Formulários.</span>
+                <span>Nenhuma ficha cancelada. Para registrar um cancelamento, use a lista de Formulários.</span>
                 <a class="btn btn--outline btn--sm" href="/entrevista-adesao/fichas">Ir para Formulários</a>
             </div>`;
     } else {
@@ -381,7 +381,7 @@ function renderViewSwitch() {
 
 function updateHeaderCount() {
     const total = getViewItems("active").length;
-    el("withdrawalsCount").textContent = `${total} ${total === 1 ? "ficha" : "fichas"} em desistência`;
+    el("withdrawalsCount").textContent = `${total} ${total === 1 ? "ficha" : "fichas"} ${total === 1 ? "cancelada" : "canceladas"}`;
 }
 
 function updateResultCount(shown, total) {
@@ -418,7 +418,7 @@ async function loadWithdrawals() {
         const response = await fetchWithAuth("/entrevista-adesao/application-form-withdrawals");
 
         if (!response.ok) {
-            throw new Error(await getErrorMessage(response, "Erro ao carregar as desistências"));
+            throw new Error(await getErrorMessage(response, "Erro ao carregar os cancelamentos"));
         }
 
         allWithdrawals = await response.json();
@@ -427,8 +427,8 @@ async function loadWithdrawals() {
         updateHeaderCount();
         applyFilters();
     } catch (error) {
-        el("withdrawalsBody").innerHTML = `<tr class="forms-empty-row"><td colspan="${COLUMNS[currentView].length}">Não foi possível carregar as desistências. Recarregue a página para tentar de novo.</td></tr>`;
-        notyf.error(error.message || "Erro ao carregar as desistências");
+        el("withdrawalsBody").innerHTML = `<tr class="forms-empty-row"><td colspan="${COLUMNS[currentView].length}">Não foi possível carregar os cancelamentos. Recarregue a página para tentar de novo.</td></tr>`;
+        notyf.error(error.message || "Erro ao carregar os cancelamentos");
     }
 }
 

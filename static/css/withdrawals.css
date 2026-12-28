@@ -1,8 +1,8 @@
 /* ============================================================
-   Tela de desistências (/desistencias)
+   Tela de cancelamentos (/cancelamentos)
    Reaproveita a listagem de forms.css (filtros, tabela, célula de beneficiário).
-   O destaque da tela é a trilha "Onde desistem": as etapas do fluxo com o nó
-   proporcional ao número de desistências — o gargalo aparece sem precisar ler números.
+   O destaque da tela é a trilha "Onde são canceladas": as etapas do fluxo com o nó
+   proporcional ao número de cancelamentos — o gargalo aparece sem precisar ler números.
    ============================================================ */
 
 /* ---------- Painéis do topo ---------- */
@@ -43,7 +43,7 @@
   color: var(--color-text-muted);
 }
 
-/* ---------- Onde desistem (trilha com contagem) ---------- */
+/* ---------- Onde são canceladas (trilha com contagem) ---------- */
 .stage-funnel {
   display: grid;
   grid-auto-flow: column;
@@ -135,7 +135,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* a etapa com mais desistências */
+/* a etapa com mais cancelamentos */
 .stage-funnel-step.is-peak .stage-funnel-count {
   color: var(--plum-700);
 }
@@ -144,7 +144,7 @@
   background: var(--plum-500);
 }
 
-/* etapa sem desistência: some para o fundo */
+/* etapa sem cancelamento: some para o fundo */
 .stage-funnel-step.is-empty .stage-funnel-count,
 .stage-funnel-step.is-empty .stage-funnel-label {
   color: var(--color-text-hint);
@@ -171,7 +171,7 @@
   background: var(--plum-500);
 }
 
-/* ---------- Por que desistem (barras por motivo) ---------- */
+/* ---------- Por que são canceladas (barras por motivo) ---------- */
 .wdp-reasons {
   display: flex;
   flex-direction: column;
@@ -258,7 +258,7 @@
   color: var(--color-text-muted);
 }
 
-/* ---------- Em desistência x Retomadas ---------- */
+/* ---------- Canceladas x Retomadas ---------- */
 .wdp-switch {
   display: inline-flex;
   gap: 4px;

@@ -1,10 +1,10 @@
 // Etapas em andamento da ficha e a "trilha" que mostra onde ela parou.
 //
-// Usado pela desistência do beneficiário: a ficha só pode desistir de uma etapa em andamento e, ao ser
+// Usado pelo cancelamento da ficha: ela só pode ser cancelada numa etapa em andamento e, ao ser
 // retomada, volta exatamente para ela. A trilha deixa isso visível em três tamanhos:
 //   - renderStageDots: um ponto por etapa, para caber numa linha de tabela
 //   - renderStageTrail: trilha com os nomes das etapas, para os modais
-//   - renderStageFunnel: trilha com a contagem por etapa, clicável (topo da tela de desistências)
+//   - renderStageFunnel: trilha com a contagem por etapa, clicável (topo da tela de cancelamentos)
 
 import { escapeHtml } from "./detailsView.js";
 
@@ -25,7 +25,7 @@ export const WITHDRAWABLE_STATUS_IDS = FORM_STAGES.map(stage => stage.id);
 
 export const WITHDRAWN_STATUS_ID = 14;
 
-// quem registra e retoma a desistência — espelha o @role_required de
+// quem registra e retoma o cancelamento — espelha o @role_required de
 // POST /application-forms/<id>/withdraw e /resume
 export const ROLES_WITHDRAW = ["administrator", "director", "sales_manager", "sales_employee", "audit_employee"];
 
@@ -84,8 +84,8 @@ export function renderStageTrail(statusId, { caption = "", tone = "withdrawn" } 
     return `<ol class="stage-trail stage-trail--${tone}" aria-label="Etapas da ficha">${steps}</ol>`;
 }
 
-// trilha com a contagem de desistências por etapa; cada etapa é um botão que filtra a lista. O nó cresce
-// com a contagem (--weight, relativo à etapa com mais desistências), para o gargalo saltar aos olhos.
+// trilha com a contagem de cancelamentos por etapa; cada etapa é um botão que filtra a lista. O nó cresce
+// com a contagem (--weight, relativo à etapa com mais cancelamentos), para o gargalo saltar aos olhos.
 // counts: Map(statusId -> número); activeId: etapa filtrada no momento (ou null)
 export function renderStageFunnel(counts, activeId = null) {
     const values = FORM_STAGES.map(stage => counts.get(stage.id) || 0);
@@ -107,7 +107,7 @@ export function renderStageFunnel(counts, activeId = null) {
             isActive ? "is-active" : "",
         ].filter(Boolean).join(" ");
 
-        const label = `${stage.name}: ${count} ${count === 1 ? "desistência" : "desistências"}${isActive ? " (filtro ativo)" : ""}`;
+        const label = `${stage.name}: ${count} ${count === 1 ? "cancelamento" : "cancelamentos"}${isActive ? " (filtro ativo)" : ""}`;
 
         return `
             <li class="${classes}" style="--weight: ${max > 0 ? (count / max).toFixed(3) : 0}">

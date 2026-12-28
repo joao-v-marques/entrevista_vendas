@@ -540,7 +540,7 @@
 }
 
 /* ---------- Tela de devoluções (/devolucoes) ---------- */
-/* reaproveita a estrutura da tela de desistências (wdp-*), trocando o ameixa pela ferrugem */
+/* reaproveita a estrutura da tela de cancelamentos (wdp-*), trocando o ameixa pela ferrugem */
 .arp .wdp-reason:focus-visible { outline-color: var(--rust-500); }
 .arp .wdp-reason.is-active { border-color: var(--rust-300); background: var(--rust-50); }
 .arp .wdp-reason-bar > span { background: var(--rust-300); }
