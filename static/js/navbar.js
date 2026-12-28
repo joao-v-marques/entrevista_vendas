@@ -130,7 +130,7 @@
     'home': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee'],
     'nova': ['administrator', 'director', 'sales_manager', 'sales_employee'],
     'pendentes': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee'],
-    'desistencias': ['administrator', 'director', 'sales_manager', 'sales_employee', 'audit_employee'],
+    'cancelamentos': ['administrator', 'director', 'sales_manager', 'sales_employee', 'audit_employee'],
     'devolucoes': ['administrator', 'director', 'sales_manager', 'sales_employee', 'backoffice_employee', 'audit_employee'],
     'dashboard': ['administrator', 'director', 'sales_manager'],
     'aprovar-ficha': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee'],

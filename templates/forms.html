@@ -75,9 +75,9 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ url_for('bp_render_withdrawals.render_desistencias') }}" class="nav-dropdown-link" data-page="desistencias">
+                    <a href="{{ url_for('bp_render_withdrawals.render_cancelamentos') }}" class="nav-dropdown-link" data-page="cancelamentos">
                         <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                        Desistências
+                        Cancelamentos
                     </a>
                 </li>
                 <li>
@@ -397,7 +397,7 @@
             </div>
 
             <div class="modal-footer">
-                <!-- ações cabíveis no status atual (desistência, devolução pela auditoria); preenchidas por formsModals/viewFormModal.js -->
+                <!-- ações cabíveis no status atual (cancelamento, devolução pela auditoria); preenchidas por formsModals/viewFormModal.js -->
                 <div class="vf-footer-actions" id="viewFormModalActions"></div>
                 <button type="button" class="btn btn--ghost" id="viewFormModalCancel">Fechar</button>
             </div>
