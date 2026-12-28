@@ -371,7 +371,7 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| `POST` | `/login` | Autentica e devolve o JWT em cookie `HttpOnly` (8h de validade) |
+| `POST` | `/login` | Autentica e devolve o JWT em cookie `HttpOnly` (10h de validade) |
 | `GET` | `/me` | Dados do usuário logado. Exige token |
 | `POST` | `/logout` | Expira o cookie de sessão |
 
@@ -491,7 +491,7 @@ O cargo vai gravado no token: ao trocar o cargo de um usuário, ele precisa sair
 ## Segurança
 
 - Senhas armazenadas com **Argon2**, o algoritmo recomendado atualmente para hashing de senhas
-- Sessão em **JWT dentro de cookie `HttpOnly`** com `SameSite=Lax`, inacessível ao JavaScript da página e com expiração de 8 horas
+- Sessão em **JWT dentro de cookie `HttpOnly`** com `SameSite=Lax`, inacessível ao JavaScript da página e com expiração de 10 horas
 - Downloads de documentos validam o caminho absoluto contra a raiz de uploads, bloqueando *path traversal*
 - Nomes de arquivo passam por `secure_filename` antes de tocar o disco
 - Limite de **21 MB por requisição**, com resposta `413` em JSON para o frontend tratar
