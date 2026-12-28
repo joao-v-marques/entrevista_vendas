@@ -1,5 +1,5 @@
 import { renderBeneficiaryInfo } from "../approveModals/beneficiaryInfoView.js";
-import { fetchWithAuth, getLoggedUser } from "../utils/apiHelper.js";
+import { fetchWithAuth } from "../utils/apiHelper.js";
 import { formatDateTimeToBR } from "../utils/dateUtils.js";
 import { populateAnalyzeInterviewTable } from "../analyze_interview.js";
 import { QUALIFY_INTERVIEW_GROUPS, QUALIFY_INTERVIEW_TOTAL_ITEMS } from "./qualifyInterviewQuestions.js";
@@ -15,7 +15,6 @@ const scheduleInfoGrid = document.getElementById("analyzeInterviewScheduleObserv
 const interviewAnalysisForm = document.getElementById("interviewAnalysisForm");
 const closeButton = document.getElementById("analyzeInterviewModalClose");
 const cancelButton = document.getElementById("analyzeInterviewModalCancel");
-const submitButton = document.getElementById("analyzeInterviewModalSubmit");
 const applicationFormIdInput = document.getElementById("analyze_interview_application_form_id");
 const interviewerIdInput = document.getElementById("analyze_interview_interviewer_id");
 
@@ -61,6 +60,12 @@ let pendingAnalysisData = null;
 
 // respostas, detalhes e parecer de antes do "Marcar tudo como Não"; null quando não há o que desfazer
 let bulkNoSnapshot = null;
+
+const LOGIN_URL = "/entrevista-adesao/login";
+const LOGIN_REDIRECT_DELAY_MS = 2000; // tempo para o usuário ler o aviso de sessão expirada
+
+// true enquanto a sessão é conferida (ou o login está para abrir), para ignorar novos cliques
+let isCheckingSession = false;
 
 function closeModal() {
     overlay.hidden = true;
@@ -539,7 +544,49 @@ parecerGroup.addEventListener("change", () => {
 renderQualifyInterviewGroups();
 updateParecerOptions();
 
-export function openAnalyzeInterviewModal(applicationForm) {
+// Confere a sessão no backend: { user } quando está válida, { expired: true } quando venceu.
+// Qualquer outra falha (rede, 500) vira exceção, porque aí relogar não resolveria
+async function checkSession() {
+    const response = await fetchWithAuth("/entrevista-adesao/me");
+
+    // sem o cookie o backend redireciona para a tela de login; com o token vencido responde 401
+    if (response.redirected || response.status === 401) return { expired: true };
+    if (!response.ok) throw new Error(`Erro ${response.status} ao conferir a sessão`);
+
+    const user = await response.json();
+    if (!user?.id) throw new Error("Usuário logado sem id");
+
+    return { user };
+}
+
+// A sessão é conferida ANTES de abrir: com ela vencida, o entrevistador só descobriria no envio,
+// depois de responder todo o questionário
+export async function openAnalyzeInterviewModal(applicationForm) {
+    if (isCheckingSession) return;
+    isCheckingSession = true;
+
+    let session;
+    try {
+        session = await checkSession();
+    } catch (error) {
+        console.error("Erro ao conferir a sessão:", error);
+        notyf.error("Não foi possível abrir a entrevista. Tente novamente.");
+        isCheckingSession = false;
+        return;
+    }
+
+    if (session.expired) {
+        notyf.error("Sua sessão expirou. Entre novamente para continuar.");
+        setTimeout(() => {
+            // liberado aqui porque o "voltar" do navegador pode restaurar a página como estava
+            isCheckingSession = false;
+            window.location.href = LOGIN_URL;
+        }, LOGIN_REDIRECT_DELAY_MS);
+        return;
+    }
+
+    isCheckingSession = false;
+
     formIdLabel.textContent = applicationForm.id;
     renderBeneficiaryInfo(beneficiaryInfoGrid, applicationForm);
     renderScheduleInfo(scheduleInfoGrid, applicationForm);
@@ -551,17 +598,10 @@ export function openAnalyzeInterviewModal(applicationForm) {
     pendingAnalysisData = null;
 
     // preenche os campos ocultos que vão junto no envio pro backend
-    applicationFormIdInput.value = applicationForm.id;
-    interviewerIdInput.value = "";
-
     // o interviewer_id alimenta os DOIS registros que o backend grava na mesma transação
-    // (a análise e o inserted_by da entrevista qualificada), então o envio fica travado até ele
-    // chegar. O finally garante que o botão volte mesmo se o /me falhar — nesse caso quem
-    // recusa o envio é a checagem no submit
-    submitButton.disabled = true;
-    getLoggedUser()
-        .then(user => { interviewerIdInput.value = user?.id ?? ""; })
-        .finally(() => { submitButton.disabled = false; });
+    // (a análise e o inserted_by da entrevista qualificada)
+    applicationFormIdInput.value = applicationForm.id;
+    interviewerIdInput.value = session.user.id;
 
     overlay.hidden = false;
     syncBodyScrollLock();
@@ -576,7 +616,7 @@ function submitForm() {
         // transação, depois das 146 perguntas preenchidas
         const interviewerId = Number(interviewerIdInput.value);
         if (!Number.isInteger(interviewerId) || interviewerId <= 0) {
-            notyf.error("Não foi possível identificar o usuário logado. Recarregue a página e tente novamente.");
+            notyf.error("Não foi possível identificar o usuário logado. Não recarregue a página, para não perder as respostas, e contate o suporte.");
             return;
         }
 
