@@ -462,6 +462,155 @@
   }
 }
 
+/* layout largo da auditoria: o que foi pedido de um lado e os dados da ficha do outro, para comparar sem rolar.
+   Só esta etapa; concluir cadastro e Faturamento Pré continuam na coluna única de forms.css */
+.modal--finalize-audit {
+  max-width: 640px;
+}
+
+@media (min-width: 900px) {
+  #finalizeFormModalOverlay:has(.modal--finalize-audit) {
+    padding: 1rem 1.5rem;
+  }
+
+  .modal--finalize-audit {
+    max-width: 880px;
+    max-height: calc(100vh - 2rem);
+  }
+
+  .modal--finalize-audit.has-recheck {
+    max-width: 1200px;
+  }
+
+  .modal--finalize-audit .modal-header,
+  .modal--finalize-audit .modal-footer {
+    padding-block: 0.8rem;
+  }
+
+  .modal--finalize-audit .finalize-heading {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  /* as margens passam para as colunas e para a faixa de aviso, que encostam nas bordas do modal */
+  .modal--finalize-audit .finalize-body {
+    gap: 0;
+    padding: 0;
+  }
+
+  .modal--finalize-audit .finalize-side {
+    gap: 1rem;
+    padding: 1.1rem 1.5rem;
+  }
+
+  .modal--finalize-audit .finalize-beneficiary {
+    gap: 0.75rem;
+  }
+
+  .modal--finalize-audit .finalize-facts {
+    gap: 0.6rem 1.25rem;
+    padding-top: 0.75rem;
+  }
+
+  /* sem devolução anterior: beneficiário e responsáveis lado a lado */
+  .modal--finalize-audit:not(.has-recheck) .finalize-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  /* com devolução: a última rodada à esquerda, os dados da ficha à direita */
+  .modal--finalize-audit.has-recheck .finalize-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .modal--finalize-audit .finalize-recheck {
+    gap: 0.6rem;
+    margin-bottom: 0;
+    padding: 1.1rem 1.5rem;
+  }
+
+  .modal--finalize-audit .finalize-recheck-hint {
+    margin-top: -0.4rem;
+  }
+
+  .modal--finalize-audit.has-recheck .finalize-side {
+    border-left: 1px solid var(--color-border-light);
+  }
+
+  /* cada coluna já é a moldura do seu conteúdo: sem as caixas em volta, sobra espaço para os dados */
+  .modal--finalize-audit.has-recheck .finalize-beneficiary,
+  .modal--finalize-audit .finalize-recheck .ar-round {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+  }
+
+  .modal--finalize-audit .finalize-recheck .ar-round {
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+
+  .modal--finalize-audit .finalize-recheck .ar-item {
+    padding-block: 0.6rem;
+  }
+
+  /* aviso e ciência numa faixa só, logo acima dos botões */
+  .modal--finalize-audit .finalize-warning {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0.15rem 2rem;
+    padding: 0.75rem 1.5rem;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  /* na largura cheia a frase da ciência cabe numa linha e o aviso, em duas */
+  .modal--finalize-audit.has-recheck .finalize-warning {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
+  }
+
+  .modal--finalize-audit .finalize-warning-text {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .modal--finalize-audit .finalize-ack {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+
+/* com altura suficiente, só as colunas rolam (cada uma por si): o aviso, a ciência e os botões ficam sempre à vista */
+@media (min-width: 900px) and (min-height: 560px) {
+  .modal--finalize-audit .finalize-body {
+    overflow: hidden;
+  }
+
+  .modal--finalize-audit .finalize-content {
+    min-height: 0;
+  }
+
+  .modal--finalize-audit .finalize-recheck,
+  .modal--finalize-audit .finalize-side {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .modal--finalize-audit .finalize-warning {
+    flex-shrink: 0;
+  }
+}
+
 /* ---------- Listagem de formulários ---------- */
 /* selo sob o pill: há quanto tempo está em correção, ou que é uma reconferência */
 .status-cell-stack {

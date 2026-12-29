@@ -14,6 +14,7 @@ import { PRE_BILLING_STATUS_ID, PRE_BILLING_OBSERVATION_MAX_LENGTH } from "../ut
 // textos, a rota e, no Faturamento Pré, os dados de cobrança e a observação opcional.
 
 const overlay = document.getElementById("finalizeFormModalOverlay");
+const dialog = overlay.querySelector(".modal--finalize");
 const body = overlay.querySelector(".finalize-body");
 const titleLabel = document.getElementById("finalizeFormModalTitle");
 const idLabel = document.getElementById("finalizeFormModalId");
@@ -271,6 +272,10 @@ async function openModal(step, form, onConfirmed) {
     observationSection.hidden = step !== STEPS.preBilling;
     observationInput.value = "";
     observationInput.disabled = false;
+
+    // a auditoria usa o layout largo, em colunas (audit_returns.css); as outras etapas seguem na coluna única
+    dialog.classList.toggle("modal--finalize-audit", isAudit);
+    dialog.classList.toggle("has-recheck", previousReturns > 0);
 
     renderStepTexts(step);
     idLabel.textContent = form.id;
