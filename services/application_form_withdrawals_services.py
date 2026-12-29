@@ -9,6 +9,7 @@ from utils.validations import optional_text, to_id
 # (1) até a auditoria do cadastro (13), incluindo a ficha devolvida pela auditoria para correção (15). No 13 e no
 # 15 o cadastro já existe no TOTVS e precisa ser desfeito manualmente. A retomada volta para o status anterior,
 # então uma ficha cancelada no 15 volta para o 15 com a devolução ainda aberta.
+# A partir do faturamento pré (16) a ficha já foi auditada e não pode mais ser cancelada.
 # Finalizadas (6), reprovadas (7/9/11, que já têm o "encerrar negociação") e encerradas (8/10/12) ficam de fora.
 WITHDRAWABLE_STATUS_IDS = (1, 2, 3, 4, 5, 13, 15)
 

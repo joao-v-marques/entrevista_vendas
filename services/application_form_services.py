@@ -373,7 +373,8 @@ class ApplicationFormService:
             if not application_form:
                 raise NotFoundError("Formulário não encontrado")
 
-            # 6. Finalizado, 8/10/12. Negociação Encerrada, 14. Cancelado (volta a ser editável ao retomar)
+            # 6. Finalizado, 8/10/12. Negociação Encerrada, 14. Cancelado (volta a ser editável ao retomar).
+            # O 16 (aguardando faturamento pré) continua editável de propósito
             if application_form["form_status_id"] in (6, 8, 10, 12, 14):
                 raise ConflictError("Não é possível editar formulários finalizados, com negociação encerrada ou cancelados")
 
@@ -500,8 +501,8 @@ class ApplicationFormService:
             if conn:
                 conn.close()
 
-    # Confirma a auditoria do cadastro e finaliza o formulário. Muda de status 13 para status 6 e grava quem
-    # auditou e quando. É o único caminho até o status 6: todo cadastro precisa passar pela auditoria.
+    # Confirma a auditoria do cadastro. Muda de status 13 para status 16 (aguardando faturamento pré) e grava quem
+    # auditou e quando. É o único caminho até o status 16: todo cadastro precisa passar pela auditoria.
     def confirm_audit(application_form_id, audited_by):
         conn = None
         cursor = None

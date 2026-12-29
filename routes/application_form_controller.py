@@ -368,7 +368,7 @@ def finalize_registration(application_form_id):
             "message": str(e)
         }), 500
 
-# POST para confirmar a auditoria do cadastro (status 13 -> 6. Finalizado)
+# POST para confirmar a auditoria do cadastro (status 13 -> 16. Aguardando Faturamento Pré)
 @bp_application_form.route("/application-forms/<int:application_form_id>/confirm-audit", methods=['POST'])
 @token_required
 @role_required("administrator", "director", "audit_employee")
@@ -379,7 +379,7 @@ def confirm_audit(application_form_id):
         # quem auditou vem do token, não do corpo: é o registro de quem fez a etapa
         ApplicationFormService.confirm_audit(application_form_id, request.user.get("id"))
 
-        return jsonify({"message": "Auditoria confirmada e cadastro finalizado com sucesso"}), 200
+        return jsonify({"message": "Auditoria confirmada e ficha enviada para o Faturamento Pré"}), 200
     except ValidationError as e:
         return jsonify({
             "message": str(e)

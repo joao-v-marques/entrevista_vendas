@@ -424,13 +424,13 @@ class ApplicationFormModel:
 
         return True
 
-    # UPDATE que confirma a auditoria do cadastro (status 6, finalizado) e grava quem auditou, usando um
-    # cursor externo, sem commit/close. A data vem do now() do banco, nunca do cliente.
+    # UPDATE que confirma a auditoria do cadastro (status 16, aguardando faturamento pré) e grava quem auditou,
+    # usando um cursor externo, sem commit/close. A data vem do now() do banco, nunca do cliente.
     @staticmethod
     def confirm_audit_with_cursor(cursor, application_form_id, audited_by):
         sql_query = """
             UPDATE application_forms
-            SET form_status_id = 6, audited_by = %s, audited_at = now()
+            SET form_status_id = 16, audited_by = %s, audited_at = now()
             WHERE id = %s
         """
         values = (audited_by, application_form_id)

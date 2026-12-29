@@ -10,6 +10,7 @@ import { escapeHtml } from "./detailsView.js";
 
 // na ordem do fluxo (a auditoria, 13, vem entre o backoffice, 5, e o finalizado, 6; a correção pedida pela
 // auditoria, 15, é um laço que sai do 13 e volta para ele, então fica depois dela).
+// O faturamento pré (16) fica de fora de propósito: a partir dele a ficha não pode mais ser cancelada.
 // Espelha WITHDRAWABLE_STATUS_IDS de services/application_form_withdrawals_services.py
 export const FORM_STAGES = [
     { id: 1, short: "Financeiro", name: "Aprovação financeira" },

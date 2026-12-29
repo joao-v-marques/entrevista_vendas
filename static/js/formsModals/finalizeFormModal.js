@@ -9,8 +9,9 @@ import { openReturnModal } from "../auditReturnModals/auditReturnModals.js";
 import { renderReturnRound } from "../utils/auditReturns.js";
 import { PRE_BILLING_STATUS_ID, PRE_BILLING_OBSERVATION_MAX_LENGTH } from "../utils/preBilling.js";
 
-// Modal de conferência das duas últimas etapas da ficha: concluir o cadastro no Backoffice (5 -> 13)
-// e confirmar a auditoria do cadastro (13 -> 6). O que se confere é o mesmo; só os textos e a rota mudam.
+// Modal de conferência das três últimas etapas da ficha: concluir o cadastro no Backoffice (5 -> 13), confirmar a
+// auditoria do cadastro (13 -> 16) e confirmar o Faturamento Pré (16 -> 6). O que se confere é o mesmo; mudam os
+// textos, a rota e, no Faturamento Pré, os dados de cobrança e a observação opcional.
 
 const overlay = document.getElementById("finalizeFormModalOverlay");
 const titleLabel = document.getElementById("finalizeFormModalTitle");
@@ -38,7 +39,7 @@ const STEPS = {
         endpoint: "finalize",
         title: "Concluir cadastro no Backoffice",
         warningHtml: `Ao concluir, a ficha sai da fila do Backoffice e passa para <strong>Aguardando Auditoria do
-            Cadastro</strong>. Ela só será finalizada depois que a auditoria for confirmada. Confira se os dados
+            Cadastro</strong>. Ela só será finalizada depois da auditoria e do Faturamento Pré. Confira se os dados
             acima batem com o cadastro feito no TOTVS antes de continuar.`,
         ackText: "Conferi os dados e o cadastro já foi feito no TOTVS.",
         confirmText: "Concluir cadastro",
@@ -46,17 +47,18 @@ const STEPS = {
         successMessage: "Cadastro concluído e enviado para auditoria",
         errorMessage: "Erro ao concluir o cadastro",
     },
-    // 13. Aguardando Auditoria do Cadastro -> 6. Finalizado
+    // 13. Aguardando Auditoria do Cadastro -> 16. Aguardando Faturamento Pré
     audit: {
         requiredStatusId: 13,
         endpoint: "confirm-audit",
         title: "Confirmar auditoria do cadastro",
-        warningHtml: `Ao confirmar, a ficha passa para <strong>Finalizado</strong> e não poderá mais ser editada nem
-            corrigida por este sistema. Se encontrar alguma divergência, corrija o cadastro no TOTVS antes de continuar.`,
+        warningHtml: `Ao confirmar, a ficha passa para <strong>Aguardando Faturamento Pré</strong> e não poderá mais ser
+            devolvida para correção nem cancelada. Se encontrar alguma divergência, corrija o cadastro no TOTVS antes
+            de continuar.`,
         ackText: "Conferi os dados cadastrados no TOTVS e eles estão corretos.",
         confirmText: "Confirmar auditoria",
         loadingText: "Confirmando...",
-        successMessage: "Auditoria confirmada e cadastro finalizado com sucesso",
+        successMessage: "Auditoria confirmada e ficha enviada para o Faturamento Pré",
         errorMessage: "Erro ao confirmar a auditoria do cadastro",
     },
     // 16. Aguardando Faturamento Pré -> 6. Finalizado
