@@ -455,6 +455,13 @@
   color: var(--color-text-muted);
 }
 
+/* no celular os botões ficam empilhados e ocupam a largura toda, este inclusive */
+@media (max-width: 480px) {
+  .finalize-footer-start {
+    margin-right: 0;
+  }
+}
+
 /* ---------- Listagem de formulários ---------- */
 /* selo sob o pill: há quanto tempo está em correção, ou que é uma reconferência */
 .status-cell-stack {
