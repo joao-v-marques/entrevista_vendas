@@ -2276,6 +2276,11 @@
 /* layout largo da conferência, em duas colunas: auditoria. As outras etapas seguem na coluna única
    acima. O que é só da ficha devolvida (.has-recheck) fica em audit_returns.css */
 
+/* agrupa os dados e a observação só quando ela divide a grade com eles; no resto, é como se não existisse */
+.finalize-columns {
+  display: contents;
+}
+
 .modal--finalize-wide {
   max-width: 640px;
 }

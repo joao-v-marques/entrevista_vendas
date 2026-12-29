@@ -816,13 +816,15 @@
             </div>
 
             <div class="modal-body finalize-body">
-                <!-- beneficiário e responsáveis, renderizados quando o /details chega -->
-                <div class="finalize-content" id="finalizeFormModalContent"></div>
+                <div class="finalize-columns">
+                    <!-- beneficiário e responsáveis, renderizados quando o /details chega -->
+                    <div class="finalize-content" id="finalizeFormModalContent"></div>
 
-                <!-- só na confirmação do Faturamento Pré (formsModals/finalizeFormModal.js) -->
-                <div class="finalize-section" id="finalizeFormObservationSection" hidden>
-                    <label class="finalize-section-title" for="finalizeFormObservation">Observação (opcional)</label>
-                    <textarea class="textarea" id="finalizeFormObservation" rows="3" placeholder="Algo que precise ficar registrado sobre o faturamento desta ficha"></textarea>
+                    <!-- só na confirmação do Faturamento Pré (formsModals/finalizeFormModal.js) -->
+                    <div class="finalize-section" id="finalizeFormObservationSection" hidden>
+                        <label class="finalize-section-title" for="finalizeFormObservation">Observação (opcional)</label>
+                        <textarea class="textarea" id="finalizeFormObservation" rows="3" placeholder="Algo que precise ficar registrado sobre o faturamento desta ficha"></textarea>
+                    </div>
                 </div>
 
                 <div class="finalize-warning" id="finalizeFormWarning">
