@@ -142,7 +142,7 @@ function getReanalyses(details, stage) {
 const WAIVED_MANAGEMENT_MESSAGE = "Sem preexistências na entrevista: a ficha seguiu direto para o backoffice.";
 
 function isManagementWaived({ form, management }) {
-    return !management && [5, 13, 15, 6].includes(form.form_status_id);
+    return !management && [5, 13, 15, 16, 6].includes(form.form_status_id);
 }
 
 function getMedicalReports(details) {
@@ -202,8 +202,11 @@ const SUMMARY_FORM_FIELDS = [
     { label: "Cadastrado no Backoffice em", key: "finalized_at", format: "datetime", optional: true },
     { label: "Auditado por", key: "audited_by_name", optional: true },
     { label: "Auditado em", key: "audited_at", format: "datetime", optional: true },
+    { label: "Faturamento Pré confirmado por", key: "pre_billed_by_name", optional: true },
+    { label: "Faturamento Pré confirmado em", key: "pre_billed_at", format: "datetime", optional: true },
     { label: "Tipo de inclusão", key: "inclusion_type" },
     { label: "Data da inclusão", key: "inclusion_date", format: "date" },
+    { label: "Observação do Faturamento Pré", key: "pre_billing_observation", full: true, optional: true },
 ];
 
 const SUMMARY_BENEFICIARY_FIELDS = [
@@ -912,6 +915,17 @@ function buildEvents(details) {
         });
     }
 
+    if (form.pre_billed_at) {
+        events.push({
+            at: form.pre_billed_at,
+            kind: "approved",
+            icon: "approved",
+            title: "Faturamento Pré confirmado",
+            meta: `Confirmado por: ${formatValue(form.pre_billed_by_name)}`,
+            text: form.pre_billing_observation,
+        });
+    }
+
     // cada devolução gera um evento e, se a ficha foi reenviada, outro para o reenvio
     (details.audit_returns || []).forEach(auditReturn => {
         const items = auditReturn.items || [];
@@ -1099,13 +1113,14 @@ modalBody.addEventListener("click", (event) => {
    Carregamento e abertura
    ============================================================ */
 
-// selo no título com quem fez a última etapa: a auditoria ou, antes dela, o cadastro no Backoffice.
+// selo no título com quem fez a última etapa: o Faturamento Pré, a auditoria ou o cadastro no Backoffice.
 // Some nas fichas que ainda não foram cadastradas e nas antigas, sem o registro de quem cadastrou
 function renderFinalizedBy(form) {
-    const isAudited = Boolean(form?.audited_by_name);
-    const name = isAudited ? form.audited_by_name : form?.finalized_by_name;
-    const at = isAudited ? form.audited_at : form?.finalized_at;
-    const action = isAudited ? "Auditado" : "Cadastrado";
+    const [action, name, at] = [
+        ["Faturado", form?.pre_billed_by_name, form?.pre_billed_at],
+        ["Auditado", form?.audited_by_name, form?.audited_at],
+        ["Cadastrado", form?.finalized_by_name, form?.finalized_at],
+    ].find(([, stepName]) => stepName) || [];
 
     finalizedByLabel.hidden = !name;
     finalizedByLabel.textContent = name ? `${action} por ${name}` : "";
