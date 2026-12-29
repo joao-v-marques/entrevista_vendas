@@ -20,13 +20,14 @@ const API = "/entrevista-adesao/application-form-documents";
 const ROLES_MANAGE = ["administrator", "director", "sales_manager", "sales_employee"];
 
 // quem abre os arquivos: espelha o @role_required de GET /application-form-documents/<id>/file
-const ROLES_OPEN = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee"];
+const ROLES_OPEN = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee", "pre_billing_employee"];
 
 // 8/10/12. Negociação Encerrada: o backend recusa qualquer alteração
 const LOCKED_STATUS_IDS = [8, 10, 12];
 
-// tipos que o financeiro não vê (o /details já vem sem eles)
-const FINANCE_HIDDEN_TYPES = ["entrevista_assinada", "laudo_medico"];
+// quem não vê os anexos com dados de saúde, e quais são eles (o /details já vem sem esses tipos)
+const ROLES_WITHOUT_HEALTH_DATA = ["finance_employee", "pre_billing_employee"];
+const HEALTH_DATA_TYPES = ["entrevista_assinada", "laudo_medico"];
 
 const DELETION_REASONS = ["Arquivo errado", "Duplicado", "Ilegível"];
 
@@ -88,7 +89,7 @@ const jsonOptions = (method, body) => ({
 // - onChanged: recarrega o /details; outras abas do modal também mostram documentos
 export function createDocumentsHub({ container, onChanged }) {
     let details = null;
-    let permissions = { canManage: false, canOpen: false, isLocked: false, isFinance: false };
+    let permissions = { canManage: false, canOpen: false, isLocked: false, hidesHealthData: false };
 
     let deletedDocuments = [];
     let isShowingDeleted = false;
@@ -116,7 +117,7 @@ export function createDocumentsHub({ container, onChanged }) {
     const getSelected = () => [...getDocuments(), ...deletedDocuments].find(doc => doc.id === selectedId) || null;
     const canChange = () => permissions.canManage && !permissions.isLocked;
     const isInterviewReviewed = () => Boolean(details?.interview?.interview_reviewed_at);
-    const getVisibleTypes = () => DOCUMENT_TYPES.filter(type => !(permissions.isFinance && FINANCE_HIDDEN_TYPES.includes(type.value)));
+    const getVisibleTypes = () => DOCUMENT_TYPES.filter(type => !(permissions.hidesHealthData && HEALTH_DATA_TYPES.includes(type.value)));
 
     // do mais recente para o mais antigo: num reenvio, o último é o que vale
     const getDocumentsOfType = type => getDocuments()
@@ -975,7 +976,7 @@ export function createDocumentsHub({ container, onChanged }) {
             canManage: ROLES_MANAGE.includes(role),
             canOpen: ROLES_OPEN.includes(role),
             isLocked: LOCKED_STATUS_IDS.includes(details.form.form_status_id),
-            isFinance: role === "finance_employee",
+            hidesHealthData: ROLES_WITHOUT_HEALTH_DATA.includes(role),
         };
 
         const lockedNotice = permissions.canManage && permissions.isLocked

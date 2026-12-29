@@ -81,17 +81,21 @@ let onChangedCallback = null;
 const userPromise = getLoggedUser();
 
 // o financeiro não vê entrevista, gerência nem a linha do tempo (o /details já vem sem esses dados);
-// as abas somem assim que o usuário logado é conhecido, antes de qualquer abertura do modal
-function hideFinanceRestrictedTabs(user) {
-    if (user?.role_name !== "finance_employee") return;
+// o faturamento pré só não vê a entrevista e a gerência, que têm dados de saúde (também não vêm no /details).
+// As abas somem assim que o usuário logado é conhecido, antes de qualquer abertura do modal
+const RESTRICTED_TABS = {
+    finance_employee: ["interview", "management", "audit", "history"],
+    pre_billing_employee: ["interview", "management"],
+};
 
-    ["interview", "management", "audit", "history"].forEach(tabName => {
+function hideRestrictedTabs(user) {
+    (RESTRICTED_TABS[user?.role_name] || []).forEach(tabName => {
         document.getElementById(`vf-tab-${tabName}`).hidden = true;
         document.getElementById(`vf-panel-${tabName}`).hidden = true;
     });
 }
 
-userPromise.then(hideFinanceRestrictedTabs);
+userPromise.then(hideRestrictedTabs);
 
 // etapa que reprovou a ficha e gerou a reanálise
 const REANALYSIS_STAGE_LABELS = {
@@ -1201,8 +1205,8 @@ function renderAllTabs(details, user) {
 
     // espelha o @role_required de /application-form-documents/<id>/file e
     // /application-form-interviews/<id>/document
-    const canOpenFiles = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee"].includes(user?.role_name);
-    const isFinance = user?.role_name === "finance_employee";
+    const canOpenFiles = ["administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee", "pre_billing_employee"].includes(user?.role_name);
+    const restrictedTabs = RESTRICTED_TABS[user?.role_name] || [];
 
     subtitleLabel.textContent = form.beneficiary_name || "";
     renderFinalizedBy(form);
@@ -1219,18 +1223,26 @@ function renderAllTabs(details, user) {
     setTabCount("financial", getReanalyses(details, "financial").length);
     setTabCount("documents", (details.documents || []).length);
 
-    // abas escondidas para o financeiro (ver hideFinanceRestrictedTabs)
-    if (isFinance) return;
+    // as abas escondidas para o cargo (ver hideRestrictedTabs) não são preenchidas
+    if (!restrictedTabs.includes("interview")) {
+        panels.interview.innerHTML = renderInterviewTab(details, canOpenFiles);
+        setTabCount("interview", getDeclaredConditions(qualify).length, true);
+    }
 
-    panels.interview.innerHTML = renderInterviewTab(details, canOpenFiles);
-    panels.management.innerHTML = renderManagementTab(details, canOpenFiles);
-    panels.audit.innerHTML = renderAuditTab(details);
-    panels.history.innerHTML = renderHistoryTab(details);
+    if (!restrictedTabs.includes("management")) {
+        panels.management.innerHTML = renderManagementTab(details, canOpenFiles);
+        setTabCount("management", getReanalyses(details, "management").length);
+    }
 
-    setTabCount("interview", getDeclaredConditions(qualify).length, true);
-    setTabCount("management", getReanalyses(details, "management").length);
-    // com a ficha em correção o contador fica em destaque: há algo pendente nesta aba
-    setTabCount("audit", (details.audit_returns || []).length, details.form.form_status_id === RETURNED_STATUS_ID);
+    if (!restrictedTabs.includes("audit")) {
+        panels.audit.innerHTML = renderAuditTab(details);
+        // com a ficha em correção o contador fica em destaque: há algo pendente nesta aba
+        setTabCount("audit", (details.audit_returns || []).length, details.form.form_status_id === RETURNED_STATUS_ID);
+    }
+
+    if (!restrictedTabs.includes("history")) {
+        panels.history.innerHTML = renderHistoryTab(details);
+    }
 }
 
 function renderLoading() {
