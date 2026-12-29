@@ -730,23 +730,32 @@ Exceções:
 
 ## Segurança
 
-- Senhas armazenadas com **Argon2**, o algoritmo recomendado atualmente para hashing de senhas
-- Sessão em **JWT dentro de cookie `HttpOnly`** com `SameSite=Lax`, inacessível ao JavaScript da página e com expiração de 10 horas
-- Downloads de documentos validam o caminho absoluto contra a raiz de uploads, bloqueando *path traversal*
-- Nomes de arquivo passam por `secure_filename` antes de tocar o disco
-- Limite de **21 MB por requisição**, com resposta `413` em JSON para o frontend tratar
-- Dados vindos do backend são escapados antes de qualquer inserção via `innerHTML`
+- Todos os endpoints de dados exigem sessão (`@token_required`) e, fora os da própria conta (`/me`), um cargo
+  autorizado (`@role_required`)
+- Nas ações e consultas de uma ficha, o colaborador de vendas só alcança **as que lançou**, com a exceção listada
+  nos pontos em aberto
+- Sessão em **JWT dentro de cookie `HttpOnly`** com `SameSite=Lax` e validade de 10 horas
+- Senhas com **Argon2** e mínimo de 8 caracteres
+- Login com a mesma mensagem para usuário inexistente e senha errada, e bloqueio de usuários inativos
+- Documentos com extensão conferida em todo envio e conteúdo conferido na gestão de documentos e na entrevista
+  assinada; o tipo servido ao navegador sai da extensão, com `nosniff`
+- Nomes de arquivo tratados antes de ir para o disco, e leitura restrita à pasta de uploads
+- Limite de **21 MB por requisição**, com resposta `413` em JSON
 
-> **Ponto em aberto:** apenas as rotas de renderização e `/me` exigem token hoje. A proteção dos
-> demais endpoints de API com `@token_required` e `@role_required` — os decorators já estão prontos
-> em `middlewares/` — é o próximo passo antes de qualquer exposição fora de uma rede interna.
-> Ao rodar sob HTTPS, o cookie de sessão também deve ser emitido com `secure=True`.
+### Pontos em aberto
+
+- O cookie de sessão é emitido com `secure=False`. Sob HTTPS, deve passar a `secure=True`.
+- O id do autor ainda vem do corpo da requisição no lançamento da ficha, nos pareceres do financeiro, da
+  entrevista e da gerência e nos pedidos de reanálise. Nas demais ações ele sai do token.
+- `POST /inclusion-responsibles` não confere se a ficha informada foi lançada pelo próprio colaborador de vendas.
+- Desativar um usuário ou trocar seu cargo não invalida o token já emitido, que vale até expirar.
+- Ainda não há testes automatizados no repositório.
 
 ---
 
 ## Licença
 
-Distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
+Distribuído sob a licença MIT.
 
 ---
 
