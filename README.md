@@ -546,130 +546,185 @@ reverso, como o Nginx, à frente do Waitress e permita nele corpos de requisiç�
 
 ## Endpoints
 
-Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
+Todas as rotas ficam sob o prefixo **`/entrevista-adesao`**. Com exceção das telas e ações de login e logout
+e do redirecionamento `/desistencias`, todas exigem uma sessão válida.
+
+As colunas de acesso usam nomes curtos e **não citam administração e diretoria quando elas têm acesso junto
+com outros cargos**. "Gestão" significa só administração e diretoria. O colaborador de vendas só alcança as
+fichas que lançou.
+
+| Código | Significado |
+| --- | --- |
+| `400` | Dados ausentes ou inválidos |
+| `401` | Credenciais inválidas ou sessão vencida |
+| `403` | Cargo sem permissão ou ficha fora do alcance do usuário |
+| `404` | Registro não encontrado |
+| `409` | O estado atual do registro não permite a ação |
+| `413` | Envio acima do limite de tamanho |
+| `500` | Erro inesperado |
+
+Nas páginas, sessão vencida leva ao login e cargo sem permissão leva à página inicial. Uma requisição **sem
+o cookie de sessão**, inclusive para a API, é redirecionada para o login.
 
 ### Páginas
 
-| Método | Rota | Descrição |
+| Rota | Tela | Acesso |
 | --- | --- | --- |
-| `GET` | `/login` | Tela de login |
-| `GET` | `/home` | Página inicial com os atalhos por setor |
-| `GET` | `/dashboard` | Visão consolidada das fichas |
-| `GET` | `/nova-ficha` | Seleção do tipo de ficha |
-| `GET` | `/nova-ficha/formulario` | Formulário de adesão |
-| `GET` | `/fichas` | Fichas cadastradas pelo consultor |
-| `GET` | `/aprovar-ficha` | Fila de aprovação financeira |
-| `GET` | `/fichas-reprovadas` | Fichas reprovadas pelo financeiro |
-| `GET` | `/agendar-entrevista` | Agendamento de entrevistas |
-| `GET` | `/analisar-entrevista` | Análise das entrevistas realizadas |
-| `GET` | `/fichas-reprovadas-entrevista` | Fichas reprovadas na entrevista |
-| `GET` | `/aprovar-gerencia` | Fila de aprovação da gerência |
-| `GET` | `/fichas-reprovadas-gerencia` | Fichas reprovadas pela gerência |
-| `GET` | `/usuarios` | Gestão de usuários |
+| `/login` | Login | Público |
+| `/home` | Página inicial | Todos os cargos |
+| `/nova-ficha` | Escolha entre titular e dependente | Vendas, gerente de vendas |
+| `/nova-ficha/formulario?type=` | Formulário de adesão (`primary` ou `secondary`) | Vendas, gerente de vendas |
+| `/fichas` | Formulários | Todos, exceto entrevistas |
+| `/cancelamentos` | Cancelamentos | Vendas, gerente de vendas, auditoria |
+| `/devolucoes` | Devoluções da auditoria | Vendas, gerente de vendas, backoffice, auditoria |
+| `/dashboard` | Dashboard | Gerente de vendas |
+| `/aprovar-ficha` | Aprovação financeira | Financeiro, vendas, gerente de vendas |
+| `/fichas-reprovadas` | Reprovadas pelo financeiro | Financeiro, vendas, gerente de vendas |
+| `/agendar-entrevista` | Agendamento de entrevistas | Vendas, gerente de vendas |
+| `/analisar-entrevista` | Análise de entrevistas | Entrevistas, vendas, gerente de vendas |
+| `/entrevistas-realizadas` | Entrevistas realizadas | Vendas, gerente de vendas |
+| `/fichas-reprovadas-entrevista` | Reprovadas na entrevista | Vendas, gerente de vendas |
+| `/aprovar-gerencia` | Aprovação da gerência | Vendas, gerente de vendas |
+| `/fichas-reprovadas-gerencia` | Reprovadas pela gerência | Vendas, gerente de vendas |
+| `/configs` | Configurações | Só administração |
+
+Abrir a tela não significa poder agir nela: vendas, por exemplo, só consulta as filas de aprovação. O
+endereço antigo `/desistencias` redireciona para `/cancelamentos`.
 
 ### Autenticação
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| `POST` | `/login` | Autentica e devolve o JWT em cookie `HttpOnly` (10h de validade) |
-| `GET` | `/me` | Dados do usuário logado. Exige token |
+| `POST` | `/login` | Autentica com `username` e `password` e grava o JWT em cookie `HttpOnly`, com 10 horas de validade |
 | `POST` | `/logout` | Expira o cookie de sessão |
+| `GET` | `/me` | Dados do usuário logado |
+| `PATCH` | `/me/change-password` | Troca a própria senha (`password` e `password_confirm`) e encerra a sessão |
 
 ### Fichas de adesão
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/application-forms` | Lista todas as fichas |
-| `GET` | `/application-forms/status?status_id=` | Lista as fichas de um status específico |
-| `GET` | `/application-forms/{id}/details` | Retorno agregado: ficha, responsáveis, aprovações, entrevista, reanálises e documentos |
-| `POST` | `/application-forms/complete` | Cria ficha + responsáveis + documentos em uma transação (`multipart/form-data`) |
-| `POST` | `/application-forms/{id}/request-reanalysis` | Reanálise financeira: status 7 volta para 1. JSON com `requester_id` e `reanalysis_observation` (opcional) |
-| `POST` | `/application-forms/{id}/close-negotiation` | Encerra a negociação após reprovação financeira (status 8) |
-| `POST` | `/application-forms/{id}/finalize` | Efetiva o cadastro no backoffice: status 5 avança para 13 |
-| `POST` | `/application-forms/{id}/confirm-audit` | Confirma a auditoria do cadastro: status 13 avança para 16 |
-| `POST` | `/application-forms/{id}/confirm-pre-billing` | Confirma o Faturamento Pré e finaliza a ficha: status 16 avança para 6. JSON com `observation` (opcional, até 2000 caracteres). Administração, diretoria e faturamento pré |
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/application-forms` | Lista as fichas que o cargo enxerga | Todos os cargos |
+| `GET` | `/application-forms/status?status_id=` | Lista as fichas de um status | Todos os cargos |
+| `GET` | `/application-forms/management-pending` | Fichas no status 4, com a entrevista qualificada | Vendas, gerente de vendas |
+| `GET` | `/application-forms/{id}/details` | Todos os dados da ficha, sem os de saúde para financeiro e Faturamento Pré | Todos, exceto entrevistas |
+| `GET` | `/application-forms/{id}/responsibles` | Responsáveis pela inclusão da ficha | Todos, exceto financeiro e entrevistas |
+| `POST` | `/application-forms/complete` | Cria a ficha com responsáveis e documentos (`multipart/form-data`) | Vendas, gerente de vendas |
+| `PUT` | `/application-forms/{id}` | Edita os dados e substitui os responsáveis. Não altera status, consultor nem tipo de beneficiário | Gerente de vendas |
+| `POST` | `/application-forms/{id}/request-reanalysis` | Reanálise financeira: 7 → 1. `reanalysis_observation` opcional | Vendas |
+| `POST` | `/application-forms/{id}/close-negotiation` | Encerra após a reprovação financeira: 7 → 8 | Vendas |
+| `POST` | `/application-forms/{id}/finalize` | Conclui o cadastro: 5 → 13 | Backoffice, vendas |
+| `POST` | `/application-forms/{id}/confirm-audit` | Confirma a auditoria: 13 → 16 | Auditoria |
+| `POST` | `/application-forms/{id}/confirm-pre-billing` | Confirma o Faturamento Pré: 16 → 6. `observation` opcional, até 2000 caracteres | Faturamento Pré |
 
-### Devolução pela auditoria
-
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `POST` | `/application-forms/{id}/return-audit` | Devolve a ficha para correção: status 13 vai para 15. JSON com `general_observation` (opcional) e `items` (1 a 20) com `audit_return_reason_id`, `description` e `responsible_role_id` (perfil ativo de `roles`). Administração, diretoria e auditoria |
-| `POST` | `/application-forms/{id}/resubmit-audit` | Reenvia a ficha corrigida para a auditoria: status 15 volta para 13. JSON com `resolution_observation` (obrigatória). Administração, diretoria, gerente de vendas, backoffice, auditoria e o consultor dono da ficha |
-| `GET` | `/application-forms/{id}/audit-returns` | Histórico de devoluções da ficha, com as pendências |
-| `GET` | `/application-form-audit-returns` | Todas as devoluções com as pendências e os dados da ficha; vendas vê só as das fichas que lançou |
-
-### Motivos de devolução da auditoria
-
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/audit-return-reasons` | Lista todos os motivos, ativos e inativos. Administração |
-| `GET` | `/audit-return-reasons/active` | Lista os motivos ativos, para o select das pendências. Administração, diretoria e auditoria |
-| `GET` | `/audit-return-reasons/{id}` | Busca por ID. Administração |
-| `POST` | `/audit-return-reasons` | Cadastra um motivo (nome obrigatório e único). Administração |
-| `PUT` | `/audit-return-reasons/{id}` | Altera o nome e o `is_active`. Administração |
-| `DELETE` | `/audit-return-reasons/{id}/deactivate` | Desativa o motivo sem apagar o histórico. Administração |
-| `PATCH` | `/audit-return-reasons/{id}/reactivate` | Reativa o motivo. Administração |
-
-### Responsáveis pela inclusão
-
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/inclusion-responsibles` | Lista os responsáveis cadastrados |
-| `POST` | `/inclusion-responsibles` | Cadastra um responsável |
-
-### Documentos
-
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/application-form-documents` | Lista os metadados de todos os documentos |
-| `GET` | `/application-form-documents/{application_form_id}/download` | Baixa todos os anexos da ficha em um `.zip` |
-| `GET` | `/application-form-documents/{document_id}/file` | Abre um documento no navegador; `?download=true` força o download |
-| `GET` | `/application-form-documents/{application_form_id}/deleted` | Lista os documentos excluídos da ficha |
-| `POST` | `/application-form-documents` | Anexa documentos de um tipo a uma ficha existente (`multipart/form-data`) |
-| `PUT` | `/application-form-documents/{document_id}` | Altera o nome e o tipo do documento |
-| `POST` | `/application-form-documents/{document_id}/replace` | Substitui o arquivo; o anterior vai para os excluídos |
-| `DELETE` | `/application-form-documents/{document_id}` | Exclui o documento, com motivo obrigatório (reversível) |
-| `POST` | `/application-form-documents/{document_id}/restore` | Restaura um documento excluído |
+O `POST /application-forms/complete` recebe os campos `form` e `responsibles` (JSON em texto), os arquivos
+`anexed_docs` e `proof_of_residence`, e `proof_of_residence_validity` no formato `AAAA-MM`.
 
 ### Aprovação financeira
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/application_form_approval` | Lista os pareceres financeiros |
-| `POST` | `/application_form_approval` | Registra o parecer e move a ficha para o status 2, 5 (carências 3, 5, 6 ou 8) ou 7 |
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/application_form_approval` | Lista os pareceres | Gerente de vendas |
+| `POST` | `/application_form_approval` | Registra o parecer: 1 → 2, 5 ou 7 | Financeiro |
 
 ### Entrevistas
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/application-form-interviews` | Lista as entrevistas |
-| `POST` | `/application-form-interviews` | Agenda a entrevista |
-| `PUT` | `/application-form-interviews` | Registra a análise da entrevista e move a ficha para o status 5 (sem preexistências) ou 4 (demais pareceres) |
-| `DELETE` | `/application-form-interviews?application-form-id=` | Cancela o agendamento e devolve a ficha ao status 2 |
-| `POST` | `/application-form-interviews/{id}/request-reanalysis` | Reanálise da entrevista: status 9 volta para 2 |
-| `POST` | `/application-form-interviews/{id}/close-negotiation` | Encerra a negociação após reprovação na entrevista (status 10) |
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/application-form-interviews` | Lista as entrevistas | Gerente de vendas |
+| `GET` | `/application-form-interviews/completed` | Lista as entrevistas já analisadas | Vendas, gerente de vendas |
+| `GET` | `/qualify-interviews` | Lista as entrevistas qualificadas | Gerente de vendas |
+| `POST` | `/application-form-interviews` | Agenda a entrevista: 2 → 3 | Vendas, gerente de vendas |
+| `PUT` | `/application-form-interviews` | Grava a análise e a entrevista qualificada: 3 → 5 ou 4 | Entrevistas, gerente de vendas |
+| `DELETE` | `/application-form-interviews?application-form-id=` | Apaga o agendamento para remarcar: 3 → 2 | Entrevistas, vendas, gerente de vendas |
+| `GET` | `/application-form-interviews/{application_form_id}/document` | Gera o PDF da entrevista | Vendas, gerente de vendas, backoffice, auditoria |
+| `POST` | `/application-form-interviews/{application_form_id}/signed-document` | Recebe a entrevista assinada em PDF (`signed_document`) | Vendas, gerente de vendas |
+| `POST` | `/application-form-interviews/{application_form_id}/request-reanalysis` | Reanálise da entrevista: 9 → 2 | Vendas |
+| `POST` | `/application-form-interviews/{application_form_id}/close-negotiation` | Encerra após a reprovação na entrevista: 9 → 10 | Vendas |
 
 ### Gerência
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/application_form_management` | Lista os pareceres da gerência |
-| `POST` | `/application_form_management` | Registra o parecer e move a ficha para o status 5 ou 11 |
-| `POST` | `/application_form_management/{id}/request-reanalysis` | Reanálise com laudo médico anexado: status 11 volta para 4 (`multipart/form-data`) |
-| `POST` | `/application_form_management/{id}/close-negotiation` | Encerra a negociação após reprovação da gerência (status 12) |
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/application_form_management` | Lista os pareceres | Gerente de vendas |
+| `POST` | `/application_form_management` | Registra o parecer: 4 → 5 ou 11 | Gestão |
+| `POST` | `/application_form_management/{application_form_id}/request-reanalysis` | Reanálise: 11 → 4. `reanalysis_observation` obrigatória e laudos opcionais em `medical_report` (`multipart/form-data`) | Vendas |
+| `POST` | `/application_form_management/{application_form_id}/close-negotiation` | Encerra após a reprovação da gerência: 11 → 12 | Vendas |
 
-### Usuários, cargos e setores
+### Devolução pela auditoria
+
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `POST` | `/application-forms/{id}/return-audit` | Devolve para correção: 13 → 15. `general_observation` opcional e `items` com `audit_return_reason_id`, `description` e `responsible_role_id` | Auditoria |
+| `POST` | `/application-forms/{id}/resubmit-audit` | Reenvia para a auditoria: 15 → 13. `resolution_observation` obrigatória | Vendas, gerente de vendas, backoffice, auditoria |
+| `GET` | `/application-forms/{id}/audit-returns` | Histórico de devoluções da ficha | Vendas, gerente de vendas, backoffice, auditoria |
+| `GET` | `/application-form-audit-returns` | Lista as devoluções com as pendências | Vendas, gerente de vendas, backoffice, auditoria |
+
+### Cancelamentos
+
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `POST` | `/application-forms/{id}/withdraw` | Cancela a ficha. `withdrawal_reason_id` obrigatório e `observations` opcional | Vendas, gerente de vendas, auditoria |
+| `POST` | `/application-forms/{id}/resume` | Retoma a ficha no status em que estava. `reversal_observation` opcional | Vendas, gerente de vendas, auditoria |
+| `GET` | `/application-forms/{id}/withdrawals` | Histórico de cancelamentos da ficha | Vendas, gerente de vendas, auditoria |
+| `GET` | `/application-form-withdrawals` | Lista os cancelamentos, ativos e retomados | Vendas, gerente de vendas, auditoria |
+
+### Documentos
+
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/application-form-documents` | Lista os metadados de todos os documentos | Gerente de vendas |
+| `GET` | `/application-form-documents/{application_form_id}/download` | Baixa os anexos da ficha em um `.zip` | Todos, exceto entrevistas |
+| `GET` | `/application-form-documents/{document_id}/file` | Abre um documento no navegador; `?download=true` força o download | Todos, exceto financeiro e entrevistas |
+| `GET` | `/application-form-documents/{application_form_id}/deleted` | Lista os documentos excluídos da ficha | Vendas, gerente de vendas |
+| `POST` | `/application-form-documents` | Anexa documentos de um tipo a uma ficha (`multipart/form-data`) | Vendas, gerente de vendas |
+| `PUT` | `/application-form-documents/{document_id}` | Altera o nome, o tipo e o vínculo com a reanálise | Vendas, gerente de vendas |
+| `POST` | `/application-form-documents/{document_id}/replace` | Substitui o arquivo; o anterior vai para os excluídos | Vendas, gerente de vendas |
+| `DELETE` | `/application-form-documents/{document_id}` | Exclui de forma reversível. `deletion_reason` obrigatório | Vendas, gerente de vendas |
+| `POST` | `/application-form-documents/{document_id}/restore` | Restaura um documento excluído | Vendas, gerente de vendas |
+
+### Responsáveis pela inclusão
+
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/inclusion-responsibles` | Lista todos os responsáveis | Gerente de vendas |
+| `POST` | `/inclusion-responsibles` | Cadastra um responsável em uma ficha | Vendas |
+
+### Usuários
+
+Acesso só da administração.
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | `GET` | `/users` | Lista os usuários |
 | `GET` | `/users/{id}` | Busca por ID |
 | `GET` | `/users/{username}` | Busca por nome de usuário |
-| `POST` | `/users` | Cria um usuário (senha com hash Argon2) |
-| `PUT` | `/users/{id}` | Atualiza um usuário |
-| `DELETE` | `/users/{id}` | Remove um usuário |
-| `GET` | `/roles` | Lista os cargos |
-| `GET` | `/sectors` | Lista os setores |
+| `POST` | `/users` | Cria um usuário |
+| `PUT` | `/users/{id}` | Atualiza os dados e o `is_active`, sem alterar a senha |
+| `PATCH` | `/users/{id}/change-password` | Define uma nova senha para o usuário |
+| `DELETE` | `/users/{id}` | Remove um usuário. Quem já tem registros vinculados não pode ser removido: desative-o |
+
+### Cargos, setores e motivos
+
+`/roles`, `/sectors`, `/withdrawal-reasons` e `/audit-return-reasons` seguem o mesmo padrão, com acesso só da
+administração, salvo as exceções abaixo.
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/{recurso}` | Lista todos, ativos e inativos |
+| `GET` | `/{recurso}/{id}` | Busca por ID |
+| `POST` | `/{recurso}` | Cadastra |
+| `PUT` | `/{recurso}/{id}` | Altera |
+| `DELETE` | `/{recurso}/{id}/deactivate` | Desativa, sem apagar o histórico |
+| `PATCH` | `/{recurso}/{id}/reactivate` | Reativa |
+
+Exceções:
+
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/roles` | Usada também para indicar o responsável de cada pendência | Auditoria |
+| `GET` | `/withdrawal-reasons/active` | Motivos ativos, para registrar o cancelamento | Vendas, gerente de vendas, auditoria |
+| `GET` | `/audit-return-reasons/active` | Motivos ativos, para descrever as pendências | Auditoria |
 
 ---
 
