@@ -402,12 +402,13 @@ api_entrevista_vendas/
 ### Pré-requisitos
 
 - [Python 3.13+](https://www.python.org/downloads/)
-- [PostgreSQL 14+](https://www.postgresql.org/download/) em execução
+- [PostgreSQL 14+](https://www.postgresql.org/download/) em execução, com o `psql` disponível no terminal
 
 ### 1. Clonar o repositório
 
 ```bash
 git clone https://github.com/joao-v-marques/entrevista_vendas.git
+cd entrevista_vendas
 ```
 
 ### 2. Criar e ativar o ambiente virtual
@@ -418,7 +419,7 @@ python -m venv .venv
 
 Windows (PowerShell):
 
-```bash
+```powershell
 .venv\Scripts\Activate.ps1
 ```
 
@@ -437,24 +438,53 @@ pip install -r requirements.txt
 ### 4. Criar o banco de dados
 
 ```bash
-psql -U postgres -c "CREATE DATABASE entrevista_adesao;"
+psql -U postgres -c "CREATE DATABASE entrevista_adesao ENCODING 'UTF8' TEMPLATE template0;"
 ```
 
-Em seguida, execute o DDL das tabelas:
+Aplique **todas** as migrations em ordem numérica, da `V1` à mais recente. Os comandos abaixo param no
+primeiro erro.
+
+Windows (PowerShell):
+
+```powershell
+$env:PGCLIENTENCODING = "UTF8"
+$migrations = Get-ChildItem database\migrations\V*.sql | Sort-Object { [int]($_.Name -replace '^V(\d+)__.*', '$1') }
+foreach ($m in $migrations) { psql -U postgres -d entrevista_adesao -v ON_ERROR_STOP=1 -f $m.FullName; if ($LASTEXITCODE -ne 0) { break } }
+```
+
+Linux / macOS:
 
 ```bash
-psql -U postgres -d entrevista_adesao -f database/migrations/V1__create_tables.sql
+export PGCLIENTENCODING=UTF8
+for m in $(ls database/migrations/V*.sql | sort -V); do
+  psql -U postgres -d entrevista_adesao -v ON_ERROR_STOP=1 -f "$m" || break
+done
 ```
 
-Depois, aplique as migrations seguintes em ordem (`V2__...` até a mais recente, como a
-`V7__add_reanalysis_stage.sql`).
+As migrations criam as tabelas, os 9 cargos, os setores, os motivos iniciais, o usuário `admin` e os status
+13 a 16. Os **status 1 a 12 não são criados por elas**. Abra o banco com
+`psql -U postgres -d entrevista_adesao` e execute:
 
-O arquivo `database/migrations/V1__form_status.sql` contém os 12 primeiros status de referência
-(`id`, `name`, `description`) que devem ser carregados na tabela `form_status` antes do primeiro uso.
-O status 13 é inserido pela `V12__add_audit_form_status.sql` e o 16, junto com o cargo `pre_billing_employee`, pela
-`V19__add_pre_billing_status.sql`.
-As tabelas `roles` e `sectors` também precisam ser populadas — os cargos esperados pelo frontend são
-`administrator` e `employee`.
+```sql
+INSERT INTO form_status (id, name, description)
+OVERRIDING SYSTEM VALUE
+VALUES
+    (1,  'Aguardando aprovação financeira',      'Em análise pelo setor financeiro.'),
+    (2,  'Aguardando Agendamento de Entrevista', 'Aprovado pelo financeiro, aguardando a marcação da entrevista.'),
+    (3,  'Aguardando Aprovação da Entrevista',   'Entrevista agendada, aguardando a análise.'),
+    (4,  'Aguardando Aprovação da Gerência',     'Com preexistências ou recusa de perícia/exames, aguardando a gerência.'),
+    (5,  'Aguardando Cadastro no Backoffice',    'Liberado para a efetivação do cadastro pelo backoffice.'),
+    (6,  'Finalizado',                           'Cadastro efetivado, auditado e confirmado pelo Faturamento Pré.'),
+    (7,  'Reprovado Pelo Financeiro',            'Reprovado pelo financeiro, com opção de reanálise ou encerramento.'),
+    (8,  'Negociação Encerrada Financeiro',      'Negociação encerrada após a reprovação do financeiro.'),
+    (9,  'Reprovado na Entrevista',              'Reprovado na entrevista, com opção de reanálise ou encerramento.'),
+    (10, 'Negociação Encerrada Entrevista',      'Negociação encerrada após a reprovação na entrevista.'),
+    (11, 'Reprovado pela Gerência',              'Reprovado pela gerência, com opção de reanálise ou encerramento.'),
+    (12, 'Negociação Encerrada Gerência',        'Negociação encerrada após a reprovação da gerência.');
+```
+
+Mantenha os ids e os nomes exatamente assim: o código compara os status pelo id e a cor das etiquetas
+depende do nome.
 
 ### 5. Configurar as variáveis de ambiente
 
@@ -474,26 +504,43 @@ DB_PASSWORD=sua-senha
 | Variável | Descrição |
 | --- | --- |
 | `SECRET_KEY` | Chave usada para assinar os tokens JWT. Obrigatória |
-| `FLASK_ENV` | `development` roda o servidor de debug do Flask; qualquer outro valor sobe o Waitress na porta 5005 |
+| `FLASK_ENV` | `development` sobe o servidor de debug do Flask. Qualquer outro valor, ou a ausência da variável, sobe o Waitress |
 | `DB_HOST` | Host do PostgreSQL |
 | `DB_PORT` | Porta do PostgreSQL |
 | `DB_NAME` | Nome do banco |
 | `DB_USER` | Usuário do banco |
 | `DB_PASSWORD` | Senha do banco |
 
-### 6. Subir a aplicação
+### 6. Definir a senha do administrador
+
+A migration `V4` cria o usuário `admin` com uma senha padrão, que deve ser trocada antes do primeiro uso.
+Gere o hash da nova senha (mínimo de 8 caracteres):
+
+```bash
+python -c "from getpass import getpass; from utils.security import hash_password; print(hash_password(getpass('Nova senha: ')))"
+```
+
+E grave o resultado no banco, dentro do `psql`:
+
+```sql
+UPDATE users SET password_hash = 'cole-o-hash-aqui' WHERE username = 'admin';
+```
+
+Os demais usuários são criados pelo `admin`, em **Configurações → Usuários**.
+
+### 7. Subir a aplicação
 
 ```bash
 python app.py
 ```
 
-Em `development`, a aplicação sobe em `http://127.0.0.1:5000`. Nos demais ambientes, o Waitress
-escuta em `http://0.0.0.0:5005` com 8 threads.
+| Ambiente | Servidor | Endereço |
+| --- | --- | --- |
+| `FLASK_ENV=development` | Flask em modo debug | `http://localhost:5000/entrevista-adesao/login` |
+| Demais valores | Waitress, com 8 threads | `http://localhost:5005/entrevista-adesao/login` |
 
-Acesse: **`http://localhost:5005/entrevista-adesao/login`**
-
-> O primeiro usuário precisa ser criado direto no banco (ou via `POST /users`), já que a tela de
-> gestão de usuários exige uma sessão autenticada.
+Nos dois casos a aplicação só aceita conexões da própria máquina. Para publicá-la na rede, coloque um proxy
+reverso, como o Nginx, à frente do Waitress e permita nele corpos de requisição de pelo menos 21 MB.
 
 ---
 
