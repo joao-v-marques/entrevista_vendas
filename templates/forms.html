@@ -798,8 +798,8 @@
         </div>
     </div>
 
-    <!-- ===== MODAL: CONCLUIR CADASTRO NO BACKOFFICE / CONFIRMAR AUDITORIA ===== -->
-    <!-- Conferência antes do POST /finalize e do POST /confirm-audit. Os textos mudam conforme a etapa
+    <!-- ===== MODAL: CONCLUIR CADASTRO NO BACKOFFICE / CONFIRMAR AUDITORIA / CONFIRMAR FATURAMENTO PRÉ ===== -->
+    <!-- Conferência antes do POST /finalize, /confirm-audit e /confirm-pre-billing. Os textos mudam conforme a etapa
          e são preenchidos ao abrir; a lógica fica em formsModals/finalizeFormModal.js -->
     <div class="modal-overlay" id="finalizeFormModalOverlay" hidden>
         <div class="modal modal--finalize" role="dialog" aria-modal="true" aria-labelledby="finalizeFormModalTitle" aria-describedby="finalizeFormWarningText">
@@ -818,6 +818,12 @@
             <div class="modal-body finalize-body">
                 <!-- beneficiário e responsáveis, renderizados quando o /details chega -->
                 <div class="finalize-content" id="finalizeFormModalContent"></div>
+
+                <!-- só na confirmação do Faturamento Pré (formsModals/finalizeFormModal.js) -->
+                <div class="finalize-section" id="finalizeFormObservationSection" hidden>
+                    <label class="finalize-section-title" for="finalizeFormObservation">Observação (opcional)</label>
+                    <textarea class="textarea" id="finalizeFormObservation" rows="3" placeholder="Algo que precise ficar registrado sobre o faturamento desta ficha"></textarea>
+                </div>
 
                 <div class="finalize-warning" id="finalizeFormWarning">
                     <div class="finalize-warning-head">

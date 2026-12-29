@@ -3,8 +3,9 @@ import { formatDateToBR } from "./utils/dateUtils.js";
 import { escapeHtml, formatCPF } from "./utils/detailsView.js";
 import { openViewFormModal } from "./formsModals/viewFormModal.js";
 import { openEditFormModal } from "./formsModals/editFormModal.js";
-import { openFinalizeFormModal, openAuditFormModal } from "./formsModals/finalizeFormModal.js";
+import { openFinalizeFormModal, openAuditFormModal, openPreBillingFormModal } from "./formsModals/finalizeFormModal.js";
 import { getStatusPillClass } from "./utils/statusPill.js";
+import { PRE_BILLING_STATUS_ID } from "./utils/preBilling.js";
 import { canWithdraw, WITHDRAWABLE_STATUS_IDS, WITHDRAWN_STATUS_ID } from "./utils/formStages.js";
 import { openWithdrawModal, openResumeModal } from "./withdrawalModals/withdrawalModals.js";
 import {
@@ -25,12 +26,17 @@ const ROLES_FINALIZE = ["administrator", "director", "sales_employee", "backoffi
 // POST /application-forms/<id>/confirm-audit
 const ROLES_AUDIT = ["administrator", "director", "audit_employee"];
 
+// quem confirma o Faturamento Pré — espelha o @role_required de
+// POST /application-forms/<id>/confirm-pre-billing
+const ROLES_PRE_BILLING = ["administrator", "director", "pre_billing_employee"];
+
 // quem edita a ficha — espelha o @role_required de PUT /application-forms/<id>
 const ROLES_EDIT = ["administrator", "director", "sales_manager"];
 
 // resolvido antes da primeira renderização, já que os filtros re-renderizam as linhas
 let canFinalize = false;
 let canAudit = false;
+let canPreBill = false;
 let canEdit = false;
 let canManageWithdrawal = false;
 let canReturnForms = false;
@@ -47,6 +53,7 @@ const ICON_EDIT = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path
 const ICON_DOWNLOAD = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5v8.5M8 10l-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 12v1.3a1 1 0 001 1h9a1 1 0 001-1V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICON_FINALIZE = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICON_AUDIT = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l5.5 2v4c0 3.3-2.2 5.9-5.5 7-3.3-1.1-5.5-3.7-5.5-7v-4l5.5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8l1.8 1.8 3.2-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_PRE_BILLING = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 1.8h10v12.4l-2-1.3-1.5 1.3L8 12.9l-1.5 1.3L5 12.9l-2 1.3V1.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.7 7l1.6 1.6 3-3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICON_WITHDRAW = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 const ICON_RESUME = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8 5 3.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 const ICON_MORE = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg>`;
@@ -227,6 +234,10 @@ function getPrimaryAction(form) {
 
     if (form.form_status_id === AUDIT_STATUS_ID && canAudit) {
         return { action: "audit", label: "Confirmar auditoria", icon: ICON_AUDIT };
+    }
+
+    if (form.form_status_id === PRE_BILLING_STATUS_ID && canPreBill) {
+        return { action: "pre-billing", label: "Confirmar faturamento", title: "Confirmar Faturamento Pré", icon: ICON_PRE_BILLING };
     }
 
     if (form.form_status_id === RETURNED_STATUS_ID && canResubmitForms) {
@@ -486,6 +497,7 @@ function runFormAction(action, form, trigger) {
     if (action === "download") downloadFormDocuments(form.id, trigger);
     if (action === "finalize") openFinalizeFormModal(form, { onConfirmed: populateFormsTable });
     if (action === "audit") openAuditFormModal(form, { onConfirmed: populateFormsTable });
+    if (action === "pre-billing") openPreBillingFormModal(form, { onConfirmed: populateFormsTable });
     if (action === "return") openReturnModal(form, { onDone: populateFormsTable });
     if (action === "resubmit") openResubmitModal(form, { auditReturn: openReturnsByForm.get(form.id), onDone: populateFormsTable });
     if (action === "withdraw") openWithdrawModal(form, { onDone: populateFormsTable });
@@ -496,6 +508,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const user = await getLoggedUser();
     canFinalize = ROLES_FINALIZE.includes(user?.role_name);
     canAudit = ROLES_AUDIT.includes(user?.role_name);
+    canPreBill = ROLES_PRE_BILLING.includes(user?.role_name);
     canEdit = ROLES_EDIT.includes(user?.role_name);
     canManageWithdrawal = canWithdraw(user);
     canReturnForms = canReturn(user);

@@ -2058,6 +2058,11 @@
   gap: 0.6rem;
 }
 
+/* o display:flex acima vence o [hidden] do user agent (a observação só aparece no Faturamento Pré) */
+.finalize-section[hidden] {
+  display: none;
+}
+
 .finalize-section-title {
   display: flex;
   align-items: center;

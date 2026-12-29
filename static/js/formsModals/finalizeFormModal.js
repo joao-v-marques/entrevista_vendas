@@ -7,6 +7,7 @@ import { syncBodyScrollLock } from "../utils/modalControl.js";
 import { openViewFormModal } from "./viewFormModal.js";
 import { openReturnModal } from "../auditReturnModals/auditReturnModals.js";
 import { renderReturnRound } from "../utils/auditReturns.js";
+import { PRE_BILLING_STATUS_ID, PRE_BILLING_OBSERVATION_MAX_LENGTH } from "../utils/preBilling.js";
 
 // Modal de conferência das duas últimas etapas da ficha: concluir o cadastro no Backoffice (5 -> 13)
 // e confirmar a auditoria do cadastro (13 -> 6). O que se confere é o mesmo; só os textos e a rota mudam.
@@ -24,6 +25,10 @@ const cancelButton = document.getElementById("finalizeFormModalCancel");
 const confirmButton = document.getElementById("finalizeFormModalConfirm");
 // só na auditoria: "Encontrei pendências" troca a confirmação pela devolução da ficha
 const returnButton = document.getElementById("finalizeFormModalReturn");
+// só no Faturamento Pré: observação opcional gravada junto com a confirmação
+const observationSection = document.getElementById("finalizeFormObservationSection");
+const observationInput = document.getElementById("finalizeFormObservation");
+observationInput.maxLength = PRE_BILLING_OBSERVATION_MAX_LENGTH;
 
 // requiredStatusId é o status em que o backend aceita o POST de cada etapa
 const STEPS = {
@@ -54,6 +59,19 @@ const STEPS = {
         successMessage: "Auditoria confirmada e cadastro finalizado com sucesso",
         errorMessage: "Erro ao confirmar a auditoria do cadastro",
     },
+    // 16. Aguardando Faturamento Pré -> 6. Finalizado
+    preBilling: {
+        requiredStatusId: PRE_BILLING_STATUS_ID,
+        endpoint: "confirm-pre-billing",
+        title: "Confirmar Faturamento Pré",
+        warningHtml: `Ao confirmar, a ficha passa para <strong>Finalizado</strong> e não poderá mais ser editada.
+            Confira os dados acima antes de continuar.`,
+        ackText: "Conferi os dados e o Faturamento Pré desta ficha está concluído.",
+        confirmText: "Confirmar faturamento",
+        loadingText: "Confirmando...",
+        successMessage: "Faturamento Pré confirmado e ficha finalizada com sucesso",
+        errorMessage: "Erro ao confirmar o Faturamento Pré",
+    },
 };
 
 // cada abertura ganha um número; a resposta dos responsáveis só vale se ainda for da abertura atual
@@ -79,7 +97,7 @@ function renderFact(label, value) {
         </div>`;
 }
 
-function renderBeneficiary(form) {
+function renderBeneficiary(form, step) {
     const dependent = isDependent(form);
     const age = formatAge(form.beneficiary_birth_date);
 
@@ -89,6 +107,13 @@ function renderBeneficiary(form) {
         renderFact("Inclusão", `${textOrDash(form.inclusion_type)} em ${textOrDash(form.inclusion_date, "date")}`),
         renderFact("Consultor", textOrDash(form.consultant_name)),
     ];
+
+    if (step === STEPS.preBilling) {
+        facts.push(
+            renderFact("Vencimento", textOrDash(form.expiration_month)),
+            renderFact("E-mail de cobrança", textOrDash(form.billing_email)),
+        );
+    }
 
     // dependente precisa ser conferido junto com o titular a que está vinculado
     if (dependent) {
@@ -240,10 +265,14 @@ async function openModal(step, form, onConfirmed) {
     returnButton.hidden = !isAudit;
     returnButton.disabled = false;
 
+    observationSection.hidden = step !== STEPS.preBilling;
+    observationInput.value = "";
+    observationInput.disabled = false;
+
     renderStepTexts(step);
     idLabel.textContent = form.id;
     content.innerHTML = (previousReturns > 0 ? renderRecheck(undefined, previousReturns) : "")
-        + renderBeneficiary(form) + renderResponsibles(undefined);
+        + renderBeneficiary(form, step) + renderResponsibles(undefined);
 
     if (previousReturns > 0) loadRecheck(form.id, requestId, previousReturns);
     ackCheckbox.checked = false;
@@ -299,20 +328,30 @@ export function openAuditFormModal(form, { onConfirmed } = {}) {
     return openModal(STEPS.audit, form, onConfirmed);
 }
 
+export function openPreBillingFormModal(form, { onConfirmed } = {}) {
+    return openModal(STEPS.preBilling, form, onConfirmed);
+}
+
 confirmButton.addEventListener("click", async () => {
     if (!currentApplicationFormId || !canConfirm || !ackCheckbox.checked || isSubmitting) return;
 
     const step = currentStep;
 
+    // só o Faturamento Pré envia corpo; as outras etapas gravam apenas quem confirmou, que vem do token
+    const options = { method: "POST" };
+    if (step === STEPS.preBilling) {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify({ observation: observationInput.value.trim() });
+    }
+
     isSubmitting = true;
     ackCheckbox.disabled = true;
+    observationInput.disabled = true;
     returnButton.disabled = true;
     setSubmitLoading(confirmButton, true, step.loadingText);
 
     try {
-        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${currentApplicationFormId}/${step.endpoint}`, {
-            method: "POST",
-        });
+        const response = await fetchWithAuth(`/entrevista-adesao/application-forms/${currentApplicationFormId}/${step.endpoint}`, options);
 
         if (!response.ok) {
             const errorJSON = await response.json().catch(() => null);
@@ -335,6 +374,7 @@ confirmButton.addEventListener("click", async () => {
         setSubmitLoading(confirmButton, false);
         isSubmitting = false;
         returnButton.disabled = false;
+        observationInput.disabled = false;
 
         // 409: a ficha saiu do status da etapa depois que a lista foi carregada (outra pessoa já
         // confirmou, por exemplo). Fecha e recarrega a lista para refletir o status atual
