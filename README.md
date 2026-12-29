@@ -29,14 +29,14 @@
 O processo de adesão de um novo beneficiário a um plano de saúde passa por várias mãos: o consultor
 de vendas monta a ficha e anexa a documentação, o financeiro avalia a viabilidade, uma entrevista
 médica é agendada e analisada, a gerência dá o aval final quando há preexistência e só então o
-backoffice efetiva o cadastro, que ainda passa por uma auditoria antes de ser finalizado. Fichas com as
+backoffice efetiva o cadastro, que ainda passa por uma auditoria e pelo Faturamento Pré antes de ser finalizado. Fichas com as
 opções de carência 3, 5, 6 ou 8 vão da aprovação financeira direto para o backoffice, sem entrevista
 nem gerência.
 
 Quando esse trâmite é feito por planilhas, e-mails e mensagens soltas, ninguém sabe onde a ficha
 está parada, documentos se perdem e reprovações não deixam rastro.
 
-Esta aplicação centraliza todo esse fluxo em um único sistema, com **13 status bem definidos** que
+Esta aplicação centraliza todo esse fluxo em um único sistema, com **16 status bem definidos** que
 a ficha percorre. Cada etapa tem sua própria tela, seu próprio responsável e registra quem aprovou,
 quando aprovou e com qual observação. Fichas reprovadas não morrem: cada setor oferece a opção de
 **solicitar reanálise** (devolvendo a ficha à etapa anterior) ou **encerrar a negociação**,
@@ -99,6 +99,7 @@ flowchart TD
     S5["5 · Aguardando cadastro no backoffice"]
     S13["13 · Aguardando auditoria do cadastro"]
     S15["15 · Devolvido pela auditoria"]
+    S16["16 · Aguardando faturamento pré"]
     S6(["6 · Finalizado"])
 
     S7["7 · Reprovado pelo financeiro"]
@@ -129,7 +130,8 @@ flowchart TD
     S11 -->|encerrar| S12
 
     S5 -->|cadastro efetivado| S13
-    S13 -->|auditoria confirmada| S6
+    S13 -->|auditoria confirmada| S16
+    S16 -->|faturamento pré confirmado| S6
     S13 -->|devolvida| S15
     S15 -->|corrigida e reenviada| S13
 
@@ -145,7 +147,7 @@ flowchart TD
 
 Cada transição de status é validada no *service* antes de ser aplicada — não é possível, por
 exemplo, analisar uma entrevista de uma ficha que não esteja no status 3, nem finalizar uma ficha
-que não tenha passado pela auditoria do cadastro (status 13).
+que não tenha passado pela auditoria do cadastro (status 13) e pelo Faturamento Pré (status 16).
 
 ### Destino da ficha após a entrevista
 
@@ -230,7 +232,7 @@ api_entrevista_vendas/
 | Tabela | Papel |
 | --- | --- |
 | `users`, `roles`, `sectors` | Usuários do sistema, seus cargos e setores |
-| `form_status` | Os 15 status possíveis de uma ficha |
+| `form_status` | Os 16 status possíveis de uma ficha |
 | `application_forms` | Tabela central — dados do plano, do beneficiário, portabilidade e desconto |
 | `inclusion_responsibles` | Responsáveis pela inclusão (N por ficha) |
 | `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`, `outros`), caminho em disco, quem enviou e alterou, e a exclusão reversível (`deleted_at`, `deleted_by`, `deletion_reason`); o arquivo excluído continua em disco |
@@ -299,7 +301,8 @@ Depois, aplique as migrations seguintes em ordem (`V2__...` até a mais recente,
 
 O arquivo `database/migrations/V1__form_status.sql` contém os 12 primeiros status de referência
 (`id`, `name`, `description`) que devem ser carregados na tabela `form_status` antes do primeiro uso.
-O status 13 é inserido pela `V12__add_audit_form_status.sql`.
+O status 13 é inserido pela `V12__add_audit_form_status.sql` e o 16, junto com o cargo `pre_billing_employee`, pela
+`V19__add_pre_billing_status.sql`.
 As tabelas `roles` e `sectors` também precisam ser populadas — os cargos esperados pelo frontend são
 `administrator` e `employee`.
 
@@ -386,7 +389,8 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | `POST` | `/application-forms/{id}/request-reanalysis` | Reanálise financeira: status 7 volta para 1. JSON com `requester_id` e `reanalysis_observation` (opcional) |
 | `POST` | `/application-forms/{id}/close-negotiation` | Encerra a negociação após reprovação financeira (status 8) |
 | `POST` | `/application-forms/{id}/finalize` | Efetiva o cadastro no backoffice: status 5 avança para 13 |
-| `POST` | `/application-forms/{id}/confirm-audit` | Confirma a auditoria do cadastro: status 13 avança para 6 |
+| `POST` | `/application-forms/{id}/confirm-audit` | Confirma a auditoria do cadastro: status 13 avança para 16 |
+| `POST` | `/application-forms/{id}/confirm-pre-billing` | Confirma o Faturamento Pré e finaliza a ficha: status 16 avança para 6. JSON com `observation` (opcional, até 2000 caracteres). Administração, diretoria e faturamento pré |
 
 ### Devolução pela auditoria
 
@@ -472,6 +476,16 @@ Cargo de consulta, ajuste das fichas e entrevista, sem aprovação, Backoffice n
   devolve na auditoria, não pede reanálise e não encerra negociação
 
 O cargo vai gravado no token: ao trocar o cargo de um usuário, ele precisa sair e entrar de novo para a mudança valer.
+
+### Faturamento Pré (`pre_billing_employee`)
+
+Cargo responsável pela última etapa da ficha, criado pela `V19__add_pre_billing_status.sql`:
+
+- **Vê** só as fichas aguardando faturamento pré (status 16) e as finalizadas (status 6), na tela Formulários
+- **Confirma** o Faturamento Pré (status 16 para 6), com observação opcional
+- **Baixa e abre** os documentos da ficha, exceto laudo médico e entrevista assinada
+- **Não vê** os dados de saúde: entrevista qualificada, parecer da gerência e os anexos dessas etapas
+- **Não** edita, não devolve para correção e não cancela
 
 ### Usuários, cargos e setores
 
