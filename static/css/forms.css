@@ -1927,7 +1927,8 @@
   gap: 1.25rem;
 }
 
-.finalize-content {
+.finalize-content,
+.finalize-side {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;

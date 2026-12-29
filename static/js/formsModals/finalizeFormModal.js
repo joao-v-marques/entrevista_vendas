@@ -273,8 +273,12 @@ async function openModal(step, form, onConfirmed) {
 
     renderStepTexts(step);
     idLabel.textContent = form.id;
-    content.innerHTML = (previousReturns > 0 ? renderRecheck(undefined, previousReturns) : "")
-        + renderBeneficiary(form, step) + renderResponsibles(undefined);
+    content.innerHTML = `
+        ${previousReturns > 0 ? renderRecheck(undefined, previousReturns) : ""}
+        <div class="finalize-side">
+            ${renderBeneficiary(form, step)}
+            ${renderResponsibles(undefined)}
+        </div>`;
 
     if (previousReturns > 0) loadRecheck(form.id, requestId, previousReturns);
     ackCheckbox.checked = false;
