@@ -5,7 +5,7 @@
 import { escapeHtml } from "../utils/detailsView.js";
 import { loadForms, loadInterviews } from "./dashboardData.js";
 import {
-    FINALIZED_ID, WITHDRAWN_ID, RETURNED_ID, isActive, isFinalized, isRejected, isClosed, isWithdrawn,
+    FINALIZED_ID, WITHDRAWN_ID, RETURNED_ID, PRE_BILLING_ID, isActive, isFinalized, isRejected, isClosed, isWithdrawn,
     parseDate, bucketDates, keyOfDate, dayKey, filterByPeriod,
     percentOf, countBy, groupBy, sortedEntries, ageInDays, formatDays,
 } from "./aggregations.js";
@@ -125,6 +125,7 @@ function renderAlerts(panel, allForms, allInterviews) {
         { label: "Fila do backoffice", value: countStatus(5) },
         { label: "Aguardando auditoria", value: countStatus(13) },
         { label: "Devolvidas pela auditoria", value: countStatus(RETURNED_ID) },
+        { label: "Aguardando faturamento pré", value: countStatus(PRE_BILLING_ID) },
         { label: "Canceladas", value: countStatus(WITHDRAWN_ID) },
         { label: "Ativo mais antigo (no sistema)", value: formatDays(oldest) },
     ]);
@@ -233,9 +234,10 @@ function renderFunnel(panel, forms) {
     const stages = [
         { label: "Formulários recebidos", count: forms.length },
         { label: "Aprovados no financeiro", count: forms.filter((form) => ![1, 7, 8, WITHDRAWN_ID].includes(form.form_status_id)).length },
-        { label: "Aprovados na entrevista", count: inSet([4, 5, 13, RETURNED_ID, 6, 11, 12]) },
-        { label: "Liberados para o backoffice", count: inSet([5, 13, RETURNED_ID, 6]) },
-        { label: "Cadastrados no backoffice", count: inSet([13, RETURNED_ID, 6]) },
+        { label: "Aprovados na entrevista", count: inSet([4, 5, 13, RETURNED_ID, PRE_BILLING_ID, 6, 11, 12]) },
+        { label: "Liberados para o backoffice", count: inSet([5, 13, RETURNED_ID, PRE_BILLING_ID, 6]) },
+        { label: "Cadastrados no backoffice", count: inSet([13, RETURNED_ID, PRE_BILLING_ID, 6]) },
+        { label: "Liberados para faturamento", count: inSet([PRE_BILLING_ID, FINALIZED_ID]) },
         { label: "Cadastro finalizado", count: inSet([FINALIZED_ID]) },
     ];
 

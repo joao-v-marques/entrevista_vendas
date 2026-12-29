@@ -29,6 +29,7 @@ const QUEUE_BY_STATUS = [
     { statusId: 5, label: "Backoffice — cadastrar" },
     { statusId: 13, label: "Auditoria — conferir cadastro" },
     { statusId: 15, label: "Correção — devolvidas pela auditoria" },
+    { statusId: 16, label: "Faturamento Pré — confirmar" },
 ];
 
 export function init(panel) {
