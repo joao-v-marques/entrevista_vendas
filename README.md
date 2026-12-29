@@ -17,6 +17,7 @@
   <a href="#sobre-o-projeto">Sobre</a> ·
   <a href="#fluxo-do-processo">Fluxo</a> ·
   <a href="#funcionalidades">Funcionalidades</a> ·
+  <a href="#cargos-e-permissões">Permissões</a> ·
   <a href="#stack">Stack</a> ·
   <a href="#arquitetura">Arquitetura</a> ·
   <a href="#como-executar">Como executar</a> ·
@@ -273,6 +274,36 @@ O limite é de 20 MB somando os arquivos de um envio.
 - Dashboard com as abas Visão geral, Vendas, Pipeline, Entrevistas & Saúde e Colaboradores
 - Configurações de usuários, setores, cargos, motivos de cancelamento e motivos de devolução
 - Alteração da própria senha pelo menu do usuário e tema claro ou escuro
+
+---
+
+## Cargos e permissões
+
+O acesso é definido pelo cargo do usuário e conferido no servidor em cada rota. As telas também escondem
+o que o cargo não pode usar.
+
+| Cargo | Nome na tela | Fichas que enxerga | O que faz |
+| --- | --- | --- | --- |
+| `administrator` | Administrador | Todas | Tudo, inclusive as configurações |
+| `director` | Diretoria | Todas | Todas as etapas, inclusive a aprovação da gerência. Não acessa as configurações |
+| `sales_manager` | Gerente de Vendas | Todas | Lança, edita, agenda, faz a entrevista, gerencia documentos, cancela, retoma e reenvia para a auditoria |
+| `sales_employee` | Colaborador de Vendas | As que lançou | Lança, agenda, gerencia documentos, conclui o cadastro, pede reanálise, encerra, cancela, retoma e reenvia |
+| `finance_employee` | Colaborador Financeiro | Status 1 e as que analisou por último | Aprova ou reprova no financeiro |
+| `interview_employee` | Colaborador de Entrevistas | Status 3, na fila de análise | Analisa e reagenda entrevistas |
+| `backoffice_employee` | Colaborador de Backoffice | Status 5, 13, 15, 16 e 6 | Conclui o cadastro e reenvia para a auditoria |
+| `audit_employee` | Colaborador de Auditoria | Status 13, 15, 16, 6 e as canceladas no 13 ou 15 | Confirma a auditoria, devolve, reenvia, cancela e retoma |
+| `pre_billing_employee` | Colaborador de Faturamento Pré | Status 16 e 6 | Confirma o Faturamento Pré |
+
+Pontos de atenção:
+
+- O **gerente de vendas** não aprova no financeiro nem na gerência, não conclui o cadastro, não confirma nem
+  devolve na auditoria, não pede reanálise e não encerra negociação.
+- O **financeiro** e o **Faturamento Pré** não recebem dados de saúde: entrevista qualificada, parecer da
+  gerência, laudos médicos e entrevista assinada ficam de fora das respostas e do `.zip`.
+- Fichas finalizadas, encerradas ou canceladas não podem ser editadas.
+- O cargo é gravado no token. Ao trocar o cargo de um usuário, ele precisa sair e entrar de novo.
+- Um cargo criado pela tela de configurações não dá acesso a nada sozinho: as permissões ficam no
+  `@role_required` de cada rota.
 
 ---
 
@@ -566,32 +597,6 @@ Todas as rotas são registradas sob o prefixo **`/entrevista-adesao`**.
 | `POST` | `/application_form_management` | Registra o parecer e move a ficha para o status 5 ou 11 |
 | `POST` | `/application_form_management/{id}/request-reanalysis` | Reanálise com laudo médico anexado: status 11 volta para 4 (`multipart/form-data`) |
 | `POST` | `/application_form_management/{id}/close-negotiation` | Encerra a negociação após reprovação da gerência (status 12) |
-
-### Gerente de vendas (`sales_manager`)
-
-Cargo de consulta, ajuste das fichas e entrevista, sem aprovação, Backoffice nem auditoria, criado pela `V17__create_sales_manager_role.sql`:
-
-- **Consulta** todas as fichas, em qualquer etapa e status, com documentos, PDF da entrevista, cancelamentos, devoluções
-  da auditoria e dashboard
-- **Lança** novas fichas e **agenda** entrevistas (status 2 para 3) de qualquer ficha
-- **Faz** a entrevista qualificada (status 3 para 4 ou 5) e reagenda (status 3 volta para 2)
-- **Edita** os dados da ficha (exceto finalizada, com negociação encerrada ou cancelada) e gerencia os documentos:
-  anexa, altera, substitui, exclui e restaura, inclusive a entrevista assinada
-- **Registra e retoma** cancelamentos e **reenvia** para a auditoria as fichas devolvidas (status 15 para 13)
-- **Não** aprova nem reprova (financeiro e gerência), não conclui o cadastro no Backoffice, não confirma nem
-  devolve na auditoria, não pede reanálise e não encerra negociação
-
-O cargo vai gravado no token: ao trocar o cargo de um usuário, ele precisa sair e entrar de novo para a mudança valer.
-
-### Faturamento Pré (`pre_billing_employee`)
-
-Cargo responsável pela última etapa da ficha, criado pela `V19__add_pre_billing_status.sql`:
-
-- **Vê** só as fichas aguardando faturamento pré (status 16) e as finalizadas (status 6), na tela Formulários
-- **Confirma** o Faturamento Pré (status 16 para 6), com observação opcional
-- **Baixa e abre** os documentos da ficha, exceto laudo médico e entrevista assinada
-- **Não vê** os dados de saúde: entrevista qualificada, parecer da gerência e os anexos dessas etapas
-- **Não** edita, não devolve para correção e não cancela
 
 ### Usuários, cargos e setores
 
