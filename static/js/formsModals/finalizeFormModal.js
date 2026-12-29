@@ -16,6 +16,7 @@ import { PRE_BILLING_STATUS_ID, PRE_BILLING_OBSERVATION_MAX_LENGTH } from "../ut
 const overlay = document.getElementById("finalizeFormModalOverlay");
 const dialog = overlay.querySelector(".modal--finalize");
 const body = overlay.querySelector(".finalize-body");
+const columns = overlay.querySelector(".finalize-columns");
 const titleLabel = document.getElementById("finalizeFormModalTitle");
 const idLabel = document.getElementById("finalizeFormModalId");
 const content = document.getElementById("finalizeFormModalContent");
@@ -265,17 +266,19 @@ async function openModal(step, form, onConfirmed) {
     onConfirmedCallback = onConfirmed || null;
 
     const isAudit = step === STEPS.audit;
+    const isPreBilling = step === STEPS.preBilling;
     const previousReturns = isAudit ? Number(form.audit_returns_count) || 0 : 0;
     returnButton.hidden = !isAudit;
     returnButton.disabled = false;
 
-    observationSection.hidden = step !== STEPS.preBilling;
+    observationSection.hidden = !isPreBilling;
     observationInput.value = "";
     observationInput.disabled = false;
 
-    // a auditoria usa o layout largo, em colunas; as outras etapas seguem na coluna única
-    dialog.classList.toggle("modal--finalize-wide", isAudit);
+    // a auditoria e o Faturamento Pré usam o layout largo, em colunas; concluir cadastro segue na coluna única
+    dialog.classList.toggle("modal--finalize-wide", isAudit || isPreBilling);
     dialog.classList.toggle("has-recheck", previousReturns > 0);
+    dialog.classList.toggle("has-observation", isPreBilling);
 
     renderStepTexts(step);
     idLabel.textContent = form.id;
@@ -291,8 +294,9 @@ async function openModal(step, form, onConfirmed) {
     setConfirmable(false);
 
     overlay.hidden = false;
-    // o corpo é o mesmo elemento entre uma abertura e outra e guardaria a rolagem da ficha anterior
+    // os elementos são os mesmos entre uma abertura e outra e guardariam a rolagem da ficha anterior
     body.scrollTop = 0;
+    columns.scrollTop = 0;
     syncBodyScrollLock();
     // a ação é irreversível: o foco começa na saída segura, não no botão de confirmar
     cancelButton.focus();

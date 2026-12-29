@@ -2273,7 +2273,7 @@
   }
 }
 
-/* layout largo da conferência, em duas colunas: auditoria. As outras etapas seguem na coluna única
+/* layout largo da conferência, em duas colunas: auditoria e Faturamento Pré. Concluir cadastro segue na coluna única
    acima. O que é só da ficha devolvida (.has-recheck) fica em audit_returns.css */
 
 /* agrupa os dados e a observação só quando ela divide a grade com eles; no resto, é como se não existisse */
@@ -2334,6 +2334,39 @@
     gap: 1.5rem;
   }
 
+  /* Faturamento Pré: a observação entra embaixo dos responsáveis e ocupa a altura que sobra ao lado do beneficiário */
+  .modal--finalize-wide.has-observation {
+    max-width: 960px;
+  }
+
+  .modal--finalize-wide.has-observation .finalize-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 0.9rem 1.5rem;
+    padding: 0.9rem 1.5rem;
+  }
+
+  .modal--finalize-wide.has-observation .finalize-content,
+  .modal--finalize-wide.has-observation .finalize-side {
+    display: contents;
+  }
+
+  .modal--finalize-wide.has-observation .finalize-beneficiary {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    padding-block: 1rem;
+  }
+
+  .modal--finalize-wide.has-observation .finalize-section {
+    grid-column: 2;
+  }
+
+  .modal--finalize-wide.has-observation .finalize-section .textarea {
+    flex: 1;
+  }
+
   /* aviso e ciência numa faixa só, logo acima dos botões */
   .modal--finalize-wide .finalize-warning {
     display: grid;
@@ -2342,6 +2375,11 @@
     padding: 0.75rem 1.5rem;
     border-width: 1px 0 0;
     border-radius: 0;
+  }
+
+  /* mesmo vão da grade de cima, para a ciência alinhar com a coluna da observação */
+  .modal--finalize-wide.has-observation .finalize-warning {
+    column-gap: 1.5rem;
   }
 
   .modal--finalize-wide .finalize-warning-text {
@@ -2367,7 +2405,8 @@
     min-height: 0;
   }
 
-  .modal--finalize-wide .finalize-side {
+  .modal--finalize-wide .finalize-side,
+  .modal--finalize-wide.has-observation .finalize-columns {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
