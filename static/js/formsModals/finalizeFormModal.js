@@ -14,6 +14,7 @@ import { PRE_BILLING_STATUS_ID, PRE_BILLING_OBSERVATION_MAX_LENGTH } from "../ut
 // textos, a rota e, no Faturamento Pré, os dados de cobrança e a observação opcional.
 
 const overlay = document.getElementById("finalizeFormModalOverlay");
+const body = overlay.querySelector(".finalize-body");
 const titleLabel = document.getElementById("finalizeFormModalTitle");
 const idLabel = document.getElementById("finalizeFormModalId");
 const content = document.getElementById("finalizeFormModalContent");
@@ -285,6 +286,8 @@ async function openModal(step, form, onConfirmed) {
     setConfirmable(false);
 
     overlay.hidden = false;
+    // o corpo é o mesmo elemento entre uma abertura e outra e guardaria a rolagem da ficha anterior
+    body.scrollTop = 0;
     syncBodyScrollLock();
     // a ação é irreversível: o foco começa na saída segura, não no botão de confirmar
     cancelButton.focus();
