@@ -275,8 +275,7 @@ async function openModal(step, form, onConfirmed) {
     observationInput.value = "";
     observationInput.disabled = false;
 
-    // a auditoria e o Faturamento Pré usam o layout largo, em colunas; concluir cadastro segue na coluna única
-    dialog.classList.toggle("modal--finalize-wide", isAudit || isPreBilling);
+    // o que muda entre as etapas no layout em colunas: a última devolução e o campo de observação
     dialog.classList.toggle("has-recheck", previousReturns > 0);
     dialog.classList.toggle("has-observation", isPreBilling);
 

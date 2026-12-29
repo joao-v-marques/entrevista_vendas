@@ -1908,7 +1908,7 @@
 /* ---------- Modal: Finalizar Cadastro no Backoffice ---------- */
 /* conferência antes de uma ação sem volta: dados para bater o olho + aviso com ciência explícita */
 .modal--finalize {
-  max-width: 560px;
+  max-width: 640px;
 }
 
 .finalize-heading {
@@ -2273,61 +2273,57 @@
   }
 }
 
-/* layout largo da conferência, em duas colunas: auditoria e Faturamento Pré. Concluir cadastro segue na coluna única
-   acima. O que é só da ficha devolvida (.has-recheck) fica em audit_returns.css */
+/* em telas largas a conferência fica em duas colunas, nas três etapas: concluir cadastro, auditoria e Faturamento Pré.
+   O que é só da ficha devolvida (.has-recheck) fica em audit_returns.css */
 
 /* agrupa os dados e a observação só quando ela divide a grade com eles; no resto, é como se não existisse */
 .finalize-columns {
   display: contents;
 }
 
-.modal--finalize-wide {
-  max-width: 640px;
-}
-
 @media (min-width: 900px) {
-  #finalizeFormModalOverlay:has(.modal--finalize-wide) {
+  #finalizeFormModalOverlay {
     padding: 1rem 1.5rem;
   }
 
-  .modal--finalize-wide {
+  .modal--finalize {
     max-width: 880px;
     max-height: calc(100vh - 2rem);
   }
 
-  .modal--finalize-wide .modal-header,
-  .modal--finalize-wide .modal-footer {
+  .modal--finalize .modal-header,
+  .modal--finalize .modal-footer {
     padding-block: 0.8rem;
   }
 
-  .modal--finalize-wide .finalize-heading {
+  .modal--finalize .finalize-heading {
     flex-direction: row;
     align-items: baseline;
     gap: 10px;
   }
 
   /* as margens passam para as colunas e para a faixa de aviso, que encostam nas bordas do modal */
-  .modal--finalize-wide .finalize-body {
+  .modal--finalize .finalize-body {
     gap: 0;
     padding: 0;
   }
 
-  .modal--finalize-wide .finalize-side {
+  .modal--finalize .finalize-side {
     gap: 1rem;
     padding: 1.1rem 1.5rem;
   }
 
-  .modal--finalize-wide .finalize-beneficiary {
+  .modal--finalize .finalize-beneficiary {
     gap: 0.75rem;
   }
 
-  .modal--finalize-wide .finalize-facts {
+  .modal--finalize .finalize-facts {
     gap: 0.6rem 1.25rem;
     padding-top: 0.75rem;
   }
 
   /* beneficiário e responsáveis lado a lado */
-  .modal--finalize-wide:not(.has-recheck) .finalize-side {
+  .modal--finalize:not(.has-recheck) .finalize-side {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: start;
@@ -2335,11 +2331,11 @@
   }
 
   /* Faturamento Pré: a observação entra embaixo dos responsáveis e ocupa a altura que sobra ao lado do beneficiário */
-  .modal--finalize-wide.has-observation {
+  .modal--finalize.has-observation {
     max-width: 960px;
   }
 
-  .modal--finalize-wide.has-observation .finalize-columns {
+  .modal--finalize.has-observation .finalize-columns {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
@@ -2347,28 +2343,28 @@
     padding: 0.9rem 1.5rem;
   }
 
-  .modal--finalize-wide.has-observation .finalize-content,
-  .modal--finalize-wide.has-observation .finalize-side {
+  .modal--finalize.has-observation .finalize-content,
+  .modal--finalize.has-observation .finalize-side {
     display: contents;
   }
 
-  .modal--finalize-wide.has-observation .finalize-beneficiary {
+  .modal--finalize.has-observation .finalize-beneficiary {
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: start;
     padding-block: 1rem;
   }
 
-  .modal--finalize-wide.has-observation .finalize-section {
+  .modal--finalize.has-observation .finalize-section {
     grid-column: 2;
   }
 
-  .modal--finalize-wide.has-observation .finalize-section .textarea {
+  .modal--finalize.has-observation .finalize-section .textarea {
     flex: 1;
   }
 
   /* aviso e ciência numa faixa só, logo acima dos botões */
-  .modal--finalize-wide .finalize-warning {
+  .modal--finalize .finalize-warning {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: 0.15rem 2rem;
@@ -2378,16 +2374,16 @@
   }
 
   /* mesmo vão da grade de cima, para a ciência alinhar com a coluna da observação */
-  .modal--finalize-wide.has-observation .finalize-warning {
+  .modal--finalize.has-observation .finalize-warning {
     column-gap: 1.5rem;
   }
 
-  .modal--finalize-wide .finalize-warning-text {
+  .modal--finalize .finalize-warning-text {
     font-size: 13px;
     line-height: 1.5;
   }
 
-  .modal--finalize-wide .finalize-ack {
+  .modal--finalize .finalize-ack {
     grid-column: 2;
     grid-row: 1 / span 2;
     align-self: center;
@@ -2397,22 +2393,22 @@
 
 /* com altura suficiente, só os dados rolam: o aviso, a ciência e os botões ficam sempre à vista */
 @media (min-width: 900px) and (min-height: 560px) {
-  .modal--finalize-wide .finalize-body {
+  .modal--finalize .finalize-body {
     overflow: hidden;
   }
 
-  .modal--finalize-wide .finalize-content {
+  .modal--finalize .finalize-content {
     min-height: 0;
   }
 
-  .modal--finalize-wide .finalize-side,
-  .modal--finalize-wide.has-observation .finalize-columns {
+  .modal--finalize .finalize-side,
+  .modal--finalize.has-observation .finalize-columns {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
   }
 
-  .modal--finalize-wide .finalize-warning {
+  .modal--finalize .finalize-warning {
     flex-shrink: 0;
   }
 }

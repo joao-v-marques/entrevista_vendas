@@ -463,60 +463,60 @@
 }
 
 /* ficha devolvida antes: a última rodada de um lado e os dados da ficha do outro, para comparar sem rolar.
-   Parte do layout largo (.modal--finalize-wide, em forms.css) */
+   Completa as duas colunas do .modal--finalize, em forms.css */
 @media (min-width: 900px) {
-  .modal--finalize-wide.has-recheck {
+  .modal--finalize.has-recheck {
     max-width: 1200px;
   }
 
-  .modal--finalize-wide.has-recheck .finalize-content {
+  .modal--finalize.has-recheck .finalize-content {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 0;
   }
 
-  .modal--finalize-wide .finalize-recheck {
+  .modal--finalize .finalize-recheck {
     gap: 0.6rem;
     margin-bottom: 0;
     padding: 1.1rem 1.5rem;
   }
 
-  .modal--finalize-wide .finalize-recheck-hint {
+  .modal--finalize .finalize-recheck-hint {
     margin-top: -0.4rem;
   }
 
-  .modal--finalize-wide.has-recheck .finalize-side {
+  .modal--finalize.has-recheck .finalize-side {
     border-left: 1px solid var(--color-border-light);
   }
 
   /* cada coluna já é a moldura do seu conteúdo: sem as caixas em volta, sobra espaço para os dados */
-  .modal--finalize-wide.has-recheck .finalize-beneficiary,
-  .modal--finalize-wide .finalize-recheck .ar-round {
+  .modal--finalize.has-recheck .finalize-beneficiary,
+  .modal--finalize .finalize-recheck .ar-round {
     padding: 0;
     border: none;
     border-radius: 0;
     background: none;
   }
 
-  .modal--finalize-wide .finalize-recheck .ar-round {
+  .modal--finalize .finalize-recheck .ar-round {
     gap: 0.5rem;
     margin-top: 0.3rem;
   }
 
-  .modal--finalize-wide .finalize-recheck .ar-item {
+  .modal--finalize .finalize-recheck .ar-item {
     padding-block: 0.6rem;
   }
 
   /* na largura cheia a frase da ciência cabe numa linha e o aviso, em duas */
-  .modal--finalize-wide.has-recheck .finalize-warning {
+  .modal--finalize.has-recheck .finalize-warning {
     grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
   }
 }
 
 /* cada coluna rola por si: uma lista longa de pendências não leva embora os dados da ficha */
 @media (min-width: 900px) and (min-height: 560px) {
-  .modal--finalize-wide .finalize-recheck {
+  .modal--finalize .finalize-recheck {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
