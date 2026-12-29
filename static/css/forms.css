@@ -2273,6 +2273,106 @@
   }
 }
 
+/* layout largo da conferência, em duas colunas: auditoria. As outras etapas seguem na coluna única
+   acima. O que é só da ficha devolvida (.has-recheck) fica em audit_returns.css */
+
+.modal--finalize-wide {
+  max-width: 640px;
+}
+
+@media (min-width: 900px) {
+  #finalizeFormModalOverlay:has(.modal--finalize-wide) {
+    padding: 1rem 1.5rem;
+  }
+
+  .modal--finalize-wide {
+    max-width: 880px;
+    max-height: calc(100vh - 2rem);
+  }
+
+  .modal--finalize-wide .modal-header,
+  .modal--finalize-wide .modal-footer {
+    padding-block: 0.8rem;
+  }
+
+  .modal--finalize-wide .finalize-heading {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  /* as margens passam para as colunas e para a faixa de aviso, que encostam nas bordas do modal */
+  .modal--finalize-wide .finalize-body {
+    gap: 0;
+    padding: 0;
+  }
+
+  .modal--finalize-wide .finalize-side {
+    gap: 1rem;
+    padding: 1.1rem 1.5rem;
+  }
+
+  .modal--finalize-wide .finalize-beneficiary {
+    gap: 0.75rem;
+  }
+
+  .modal--finalize-wide .finalize-facts {
+    gap: 0.6rem 1.25rem;
+    padding-top: 0.75rem;
+  }
+
+  /* beneficiário e responsáveis lado a lado */
+  .modal--finalize-wide:not(.has-recheck) .finalize-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  /* aviso e ciência numa faixa só, logo acima dos botões */
+  .modal--finalize-wide .finalize-warning {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0.15rem 2rem;
+    padding: 0.75rem 1.5rem;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .modal--finalize-wide .finalize-warning-text {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .modal--finalize-wide .finalize-ack {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+
+/* com altura suficiente, só os dados rolam: o aviso, a ciência e os botões ficam sempre à vista */
+@media (min-width: 900px) and (min-height: 560px) {
+  .modal--finalize-wide .finalize-body {
+    overflow: hidden;
+  }
+
+  .modal--finalize-wide .finalize-content {
+    min-height: 0;
+  }
+
+  .modal--finalize-wide .finalize-side {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .modal--finalize-wide .finalize-warning {
+    flex-shrink: 0;
+  }
+}
+
 /* ---------- Modal: Editar Formulário ---------- */
 /* .modal-body e .modal-footer são display:flex, o que venceria o atributo hidden */
 #editFormModalOverlay [hidden] {

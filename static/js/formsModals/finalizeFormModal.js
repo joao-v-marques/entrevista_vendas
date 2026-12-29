@@ -273,8 +273,8 @@ async function openModal(step, form, onConfirmed) {
     observationInput.value = "";
     observationInput.disabled = false;
 
-    // a auditoria usa o layout largo, em colunas (audit_returns.css); as outras etapas seguem na coluna única
-    dialog.classList.toggle("modal--finalize-audit", isAudit);
+    // a auditoria usa o layout largo, em colunas; as outras etapas seguem na coluna única
+    dialog.classList.toggle("modal--finalize-wide", isAudit);
     dialog.classList.toggle("has-recheck", previousReturns > 0);
 
     renderStepTexts(step);
