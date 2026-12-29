@@ -9,6 +9,7 @@ const PENDING_STATUS = [
     "Aguardando Cadastro no Backoffice",
     "Aguardando Auditoria do Cadastro",
     "Devolvido pela Auditoria",
+    "Aguardando Faturamento Pré",
 ];
 
 const FINALIZED_STATUS = "Finalizado";
