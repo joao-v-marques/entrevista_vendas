@@ -2287,7 +2287,7 @@
   }
 
   .modal--finalize {
-    max-width: 880px;
+    max-width: 960px;
     max-height: calc(100vh - 2rem);
   }
 
@@ -2331,10 +2331,6 @@
   }
 
   /* Faturamento Pré: a observação entra embaixo dos responsáveis e ocupa a altura que sobra ao lado do beneficiário */
-  .modal--finalize.has-observation {
-    max-width: 960px;
-  }
-
   .modal--finalize.has-observation .finalize-columns {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
