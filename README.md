@@ -2,45 +2,211 @@
 
 <p align="center">
   Aplicação web para gestão do fluxo de adesão de beneficiários a planos de saúde —<br>
-  do cadastro da ficha pelo consultor até a efetivação do contrato pelo backoffice.
+  do lançamento da ficha pelo consultor até a finalização no Faturamento Pré.
 </p>
 
 <p align="center">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="Flask" src="https://img.shields.io/badge/Flask-3.1-000000?style=for-the-badge&logo=flask&logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-14+-4169E1?style=for-the-badge&logo=postgresql&logoColor=white">
   <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black">
   <img alt="Licença MIT" src="https://img.shields.io/badge/Licença-MIT-22c55e?style=for-the-badge">
 </p>
 
 <p align="center">
   <a href="#sobre-o-projeto">Sobre</a> ·
-  <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#fluxo-do-processo">Fluxo</a> ·
+  <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#stack">Stack</a> ·
+  <a href="#arquitetura">Arquitetura</a> ·
   <a href="#como-executar">Como executar</a> ·
-  <a href="#endpoints">Endpoints</a>
+  <a href="#endpoints">Endpoints</a> ·
+  <a href="#segurança">Segurança</a>
 </p>
 
 ---
 
 ## Sobre o projeto
 
-O processo de adesão de um novo beneficiário a um plano de saúde passa por várias mãos: o consultor
-de vendas monta a ficha e anexa a documentação, o financeiro avalia a viabilidade, uma entrevista
-médica é agendada e analisada, a gerência dá o aval final quando há preexistência e só então o
-backoffice efetiva o cadastro, que ainda passa por uma auditoria e pelo Faturamento Pré antes de ser finalizado. Fichas com as
-opções de carência 3, 5, 6 ou 8 vão da aprovação financeira direto para o backoffice, sem entrevista
-nem gerência.
+A adesão de um novo beneficiário a um plano de saúde passa por várias mãos: o consultor lança a ficha
+e anexa a documentação, o financeiro avalia a viabilidade, a entrevista qualificada levanta as
+preexistências, a gerência decide os casos com preexistência, o backoffice efetiva o cadastro, a
+auditoria confere o que foi cadastrado e o Faturamento Pré libera a finalização.
 
-Quando esse trâmite é feito por planilhas, e-mails e mensagens soltas, ninguém sabe onde a ficha
-está parada, documentos se perdem e reprovações não deixam rastro.
+Quando esse trâmite é feito por planilhas, e-mails e mensagens soltas, ninguém sabe onde a ficha está
+parada, documentos se perdem e reprovações não deixam rastro.
 
-Esta aplicação centraliza todo esse fluxo em um único sistema, com **16 status bem definidos** que
-a ficha percorre. Cada etapa tem sua própria tela, seu próprio responsável e registra quem aprovou,
-quando aprovou e com qual observação. Fichas reprovadas não morrem: cada setor oferece a opção de
-**solicitar reanálise** (devolvendo a ficha à etapa anterior) ou **encerrar a negociação**,
-mantendo o histórico completo para consulta.
+Esta aplicação centraliza o processo em um único sistema, com **16 status** e **9 cargos**. Cada etapa
+tem seu responsável e registra quem fez, quando e com qual observação. Uma ficha que sai do caminho
+principal continua rastreável, e pode ser:
+
+- **reprovada**, com opção de pedir reanálise ou encerrar a negociação;
+- **devolvida pela auditoria** para correção, com as pendências descritas uma a uma;
+- **cancelada**, com motivo, e retomada depois na mesma etapa em que parou.
+
+---
+
+## Fluxo do processo
+
+```mermaid
+flowchart TD
+    START([Consultor lança a ficha]) --> S1
+
+    S1["1 · Aguardando aprovação financeira"]
+    S2["2 · Aguardando agendamento de entrevista"]
+    S3["3 · Aguardando aprovação da entrevista"]
+    S4["4 · Aguardando aprovação da gerência"]
+    S5["5 · Aguardando cadastro no backoffice"]
+    S13["13 · Aguardando auditoria do cadastro"]
+    S16["16 · Aguardando faturamento pré"]
+    S6(["6 · Finalizado"])
+
+    S7["7 · Reprovado pelo financeiro"]
+    S11["11 · Reprovado pela gerência"]
+    S15["15 · Devolvido pela auditoria"]
+
+    S8(["8 · Negociação encerrada (financeiro)"])
+    S12(["12 · Negociação encerrada (gerência)"])
+
+    S1 -->|aprovado| S2
+    S1 -->|aprovado com carência 3, 5, 6 ou 8| S5
+    S1 -->|reprovado| S7
+    S7 -->|reanálise| S1
+    S7 -->|encerrar| S8
+
+    S2 -->|entrevista agendada| S3
+    S3 -->|reagendar| S2
+    S3 -->|sem preexistências| S5
+    S3 -->|com preexistências ou recusa de perícia/exames| S4
+
+    S4 -->|aprovado| S5
+    S4 -->|reprovado| S11
+    S11 -->|reanálise| S4
+    S11 -->|encerrar| S12
+
+    S5 -->|cadastro concluído| S13
+    S13 -->|devolvida com pendências| S15
+    S15 -->|corrigida e reenviada| S13
+    S13 -->|auditoria confirmada| S16
+    S16 -->|faturamento pré confirmado| S6
+
+    style S6 fill:#16a34a,stroke:#15803d,color:#fff
+    style S7 fill:#dc2626,stroke:#b91c1c,color:#fff
+    style S11 fill:#dc2626,stroke:#b91c1c,color:#fff
+    style S15 fill:#ea580c,stroke:#c2410c,color:#fff
+    style S8 fill:#64748b,stroke:#475569,color:#fff
+    style S12 fill:#64748b,stroke:#475569,color:#fff
+```
+
+O cancelamento (status 14) fica fora do diagrama acima porque pode partir de várias etapas; veja
+[Cancelamento e retomada](#cancelamento-e-retomada).
+
+As transições são validadas nos *services*: uma ação pedida para uma ficha que não está no status
+esperado é recusada com `409`. Só se chega ao status 6 passando pela auditoria (13) e pelo Faturamento
+Pré (16).
+
+### Status
+
+| Status | Nome | Próximo passo | Quem age |
+| --- | --- | --- | --- |
+| 1 | Aguardando aprovação financeira | 2, 5 ou 7 | Financeiro |
+| 2 | Aguardando Agendamento de Entrevista | 3 | Vendas, gerente de vendas |
+| 3 | Aguardando Aprovação da Entrevista | 4 ou 5 (reagendar volta para 2) | Entrevistas, gerente de vendas |
+| 4 | Aguardando Aprovação da Gerência | 5 ou 11 | Diretoria |
+| 5 | Aguardando Cadastro no Backoffice | 13 | Backoffice, vendas |
+| 13 | Aguardando Auditoria do Cadastro | 16 ou 15 | Auditoria |
+| 15 | Devolvido pela Auditoria | 13 | Backoffice, auditoria, vendas, gerente de vendas |
+| 16 | Aguardando Faturamento Pré | 6 | Faturamento Pré |
+| 6 | Finalizado | — | — |
+| 7 | Reprovado Pelo Financeiro | 1 (reanálise) ou 8 (encerrar) | Vendas |
+| 8 | Negociação Encerrada Financeiro | — | — |
+| 9 | Reprovado na Entrevista | 2 (reanálise) ou 10 (encerrar) | Vendas |
+| 10 | Negociação Encerrada Entrevista | — | — |
+| 11 | Reprovado pela Gerência | 4 (reanálise) ou 12 (encerrar) | Vendas |
+| 12 | Negociação Encerrada Gerência | — | — |
+| 14 | Cancelado | Volta para o status em que estava | Vendas, gerente de vendas, auditoria |
+
+Administração e diretoria podem agir em todas as etapas. O colaborador de vendas só age nas fichas que
+ele mesmo lançou.
+
+> **Status 9 e 10:** nenhuma ação do sistema leva uma ficha ao status 9 hoje. Toda entrevista analisada
+> é gravada como aprovada, e o parecer é que decide o destino da ficha. A tela e as rotas de reprovados na
+> entrevista continuam disponíveis para tratar fichas antigas que estejam nesse status.
+
+A descrição detalhada de cada status está em [form_status_docs.md](form_status_docs.md).
+
+### Atalho por opção de carência
+
+Toda ficha lançada passa pelo financeiro. Depois de aprovada, a opção de carência escolhida na seção 5
+do formulário define o caminho. As opções abaixo dispensam a entrevista e a gerência, e a ficha vai
+direto para o backoffice (status 5):
+
+| Opção | Texto no formulário |
+| --- | --- |
+| 3 | Incluir s/carências conforme regra de port. - RN 438/2018 |
+| 5 | Incluir Sem Carências, Criança nasceu pela Unimed |
+| 6 | Incluir sem carências, beneficiário inscrito dentro dos 30 dias de contratação. |
+| 8 | Incluir conforme regra de RN, titular com mais de 180 dias de plano |
+
+Vale a carência gravada no momento da aprovação: editá-la depois não muda o status da ficha.
+
+### Destino da ficha após a entrevista
+
+Há **preexistência** quando ocorre qualquer uma destas condições:
+
+- alguma pergunta do questionário de saúde marcada "Sim";
+- obesidade de qualquer grau (IMC maior ou igual a 30);
+- qualquer texto na declaração da CPT (Cobertura Parcial Temporária), inclusive os comentários do
+  beneficiário copiados para lá.
+
+| Parecer | Exige | Próximo status |
+| --- | --- | --- |
+| `sem_preexistencias` | Nenhuma preexistência | 5 · Backoffice |
+| `com_preexistencias_aceitou_cpt` | Preexistência | 4 · Gerência |
+| `com_preexistencias_recusou_cpt` | Preexistência | 4 · Gerência |
+| `recusou_pericia_exames` | — | 4 · Gerência |
+
+O servidor calcula a preexistência e recusa com `400` o parecer incoerente. Também são recusados o
+questionário com pergunta sem resposta e a doença declarada sem especificação.
+
+### Reprovação, reanálise e encerramento
+
+| Reprovado por | Reanálise | O que a reanálise pede |
+| --- | --- | --- |
+| Financeiro (7) | Volta para 1 | Observação opcional |
+| Entrevista (9) | Volta para 2, apagando a entrevista anterior | — |
+| Gerência (11) | Volta para 4 | Observação obrigatória e laudos médicos opcionais |
+
+Encerrar a negociação é definitivo: a ficha fica disponível para consulta, mas não pode mais ser editada
+nem ter seus documentos alterados.
+
+### Devolução pela auditoria
+
+A auditoria pode devolver a ficha (13 → 15) com 1 a 20 pendências. Cada uma leva o motivo, a descrição do
+que corrigir e o perfil responsável. O perfil é uma indicação, não uma trava: qualquer cargo autorizado a
+reenviar pode corrigir. O reenvio (15 → 13) exige uma observação do que foi corrigido.
+
+Uma ficha pode ser devolvida várias vezes, com uma única devolução aberta por vez, e todo o histórico
+fica guardado.
+
+### Cancelamento e retomada
+
+```mermaid
+flowchart LR
+    ANDAMENTO["Em andamento<br/>1, 2, 3, 4, 5, 13 ou 15"]
+    S14["14 · Cancelado"]
+
+    ANDAMENTO -->|cancelar, com motivo| S14
+    S14 -->|retomar, na mesma etapa em que parou| ANDAMENTO
+
+    style S14 fill:#64748b,stroke:#475569,color:#fff
+```
+
+- O motivo é obrigatório e vem da lista cadastrada nas configurações; a observação é opcional.
+- Enquanto cancelada, a ficha não pode ser editada, mas os documentos continuam liberados.
+- A auditoria só cancela e retoma fichas que estão, ou pararam, nos status 13 ou 15.
+- Nos status 13 e 15 o cadastro já existe no TOTVS e **precisa ser desfeito manualmente**.
+- A partir do Faturamento Pré (16) a ficha não pode mais ser cancelada nem devolvida.
 
 ---
 
@@ -83,90 +249,6 @@ mantendo o histórico completo para consulta.
 - Gestão de usuários, com filtros por cargo e setor
 - Cargos (`administrator`, `employee`) e setores configuráveis via banco
 - Dashboard com a visão consolidada das fichas por status
-
----
-
-## Fluxo do processo
-
-```mermaid
-flowchart TD
-    START([Consultor cria a ficha]) --> S1
-
-    S1["1 · Aguardando aprovação financeira"]
-    S2["2 · Aguardando agendamento de entrevista"]
-    S3["3 · Aguardando aprovação da entrevista"]
-    S4["4 · Aguardando aprovação da gerência"]
-    S5["5 · Aguardando cadastro no backoffice"]
-    S13["13 · Aguardando auditoria do cadastro"]
-    S15["15 · Devolvido pela auditoria"]
-    S16["16 · Aguardando faturamento pré"]
-    S6(["6 · Finalizado"])
-
-    S7["7 · Reprovado pelo financeiro"]
-    S9["9 · Reprovado na entrevista"]
-    S11["11 · Reprovado pela gerência"]
-
-    S8(["8 · Negociação encerrada"])
-    S10(["10 · Negociação encerrada"])
-    S12(["12 · Negociação encerrada"])
-
-    S1 -->|aprovado| S2
-    S1 -->|aprovado com carência 3, 5, 6 ou 8| S5
-    S1 -->|reprovado| S7
-    S7 -->|reanálise| S1
-    S7 -->|encerrar| S8
-
-    S2 -->|entrevista agendada| S3
-    S3 -->|sem preexistências| S5
-    S3 -->|com preexistências ou recusa de perícia/exames| S4
-    S3 -->|reprovada| S9
-    S3 -->|reagendar| S2
-    S9 -->|reanálise| S2
-    S9 -->|encerrar| S10
-
-    S4 -->|aprovado| S5
-    S4 -->|reprovado| S11
-    S11 -->|reanálise + laudo| S4
-    S11 -->|encerrar| S12
-
-    S5 -->|cadastro efetivado| S13
-    S13 -->|auditoria confirmada| S16
-    S16 -->|faturamento pré confirmado| S6
-    S13 -->|devolvida| S15
-    S15 -->|corrigida e reenviada| S13
-
-    style S6 fill:#16a34a,stroke:#15803d,color:#fff
-    style S8 fill:#64748b,stroke:#475569,color:#fff
-    style S10 fill:#64748b,stroke:#475569,color:#fff
-    style S12 fill:#64748b,stroke:#475569,color:#fff
-    style S7 fill:#dc2626,stroke:#b91c1c,color:#fff
-    style S9 fill:#dc2626,stroke:#b91c1c,color:#fff
-    style S11 fill:#dc2626,stroke:#b91c1c,color:#fff
-    style S15 fill:#ea580c,stroke:#c2410c,color:#fff
-```
-
-Cada transição de status é validada no *service* antes de ser aplicada — não é possível, por
-exemplo, analisar uma entrevista de uma ficha que não esteja no status 3, nem finalizar uma ficha
-que não tenha passado pela auditoria do cadastro (status 13) e pelo Faturamento Pré (status 16).
-
-### Destino da ficha após a entrevista
-
-Há **preexistência** quando ocorre qualquer uma destas condições:
-
-- alguma pergunta do questionário de saúde marcada "Sim";
-- obesidade de qualquer grau (IMC maior ou igual a 30);
-- qualquer texto na declaração da CPT, inclusive os comentários do beneficiário copiados para lá.
-
-| Parecer | Exige | Próximo status |
-| --- | --- | --- |
-| `sem_preexistencias` | Nenhuma preexistência | 5 · Backoffice |
-| `com_preexistencias_aceitou_cpt` | Preexistência | 4 · Gerência |
-| `com_preexistencias_recusou_cpt` | Preexistência | 4 · Gerência |
-| `recusou_pericia_exames` | — | 4 · Gerência |
-
-O servidor calcula a preexistência e recusa com `400` o parecer incoerente. Quando a gerência é
-dispensada, nada é gravado em `application_form_management`. Não há caminho de volta a partir do
-status 5.
 
 ---
 
