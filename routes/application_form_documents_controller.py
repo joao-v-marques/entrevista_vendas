@@ -29,14 +29,14 @@ def get_all():
 # GET que baixa, em um único .zip, todos os documentos anexados a um formulário
 @bp_application_form_documents.route("/application-form-documents/<int:application_form_id>/download", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee", "pre_billing_employee")
 def download_all(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
 
-        # o financeiro não vê os anexos da entrevista e da gerência, a mesma regra do /details da ficha
+        # o financeiro e o faturamento pré não veem os anexos da entrevista e da gerência, a mesma regra do /details da ficha
         excluded_types = ()
-        if request.user.get("role_name", "").lower() == "finance_employee":
+        if request.user.get("role_name", "").lower() in ("finance_employee", "pre_billing_employee"):
             excluded_types = ("laudo_medico", "entrevista_assinada")
 
         zip_bytes, zip_filename = ApplicationFormDocumentService.build_documents_zip(application_form_id, excluded_types)
@@ -64,15 +64,20 @@ def download_all(application_form_id):
 # permite visualizar o laudo médico da reanálise; com ?download=true força o download.
 @bp_application_form_documents.route("/application-form-documents/<int:document_id>/file", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee", "pre_billing_employee")
 def download_file(document_id):
     try:
         absolute_path, document = ApplicationFormDocumentService.get_document_file(document_id)
 
         ApplicationFormService.check_access(document.application_form_id, request.user)
 
-        # documento excluído só abre para quem gerencia os documentos e pode restaurá-lo
         role_name = request.user.get("role_name", "").lower()
+
+        # os anexos da entrevista e da gerência têm dados de saúde e ficam fora do acesso do faturamento pré
+        if role_name == "pre_billing_employee" and document.document_type in ("laudo_medico", "entrevista_assinada"):
+            raise ForbiddenError("Você não tem permissão para acessar este documento")
+
+        # documento excluído só abre para quem gerencia os documentos e pode restaurá-lo
         if document.deleted_at and role_name not in ("administrator", "director", "sales_manager", "sales_employee"):
             raise NotFoundError("Documento não encontrado")
 

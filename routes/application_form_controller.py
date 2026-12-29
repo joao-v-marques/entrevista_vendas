@@ -11,7 +11,7 @@ bp_application_form = Blueprint("bp_application_form", __name__)
 
 @bp_application_form.route("/application-forms", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee", "audit_employee", "pre_billing_employee")
 def get_all():
     try:
         user_id = request.user.get("id")
@@ -19,8 +19,9 @@ def get_all():
 
         # diretoria, gerente de vendas e administradores veem tudo, vendas só o que lançou, financeiro só o que
         # analisou por último, o backoffice as filas de cadastro (5) e de auditoria (13), as devolvidas
-        # pela auditoria (15) e os finalizados (6), a auditoria só a própria fila (13), as devolvidas (15),
-        # os finalizados (6) e as canceladas (14) que pararam no 13 ou no 15, e a entrevista não acompanha
+        # pela auditoria (15), as em faturamento pré (16) e os finalizados (6), a auditoria só a própria fila (13),
+        # as devolvidas (15), as em faturamento pré (16), os finalizados (6) e as canceladas (14) que pararam no 13
+        # ou no 15, o faturamento pré só a própria fila (16) e os finalizados (6), e a entrevista não acompanha
         # fichas (só aprova pela fila)
         if role_name in ("administrator", "director", "sales_manager"):
             application_forms = ApplicationFormService.get_all()
@@ -33,14 +34,21 @@ def get_all():
                 ApplicationFormService.get_by_status(5)
                 + ApplicationFormService.get_by_status(13)
                 + ApplicationFormService.get_by_status(15)
+                + ApplicationFormService.get_by_status(16)
                 + ApplicationFormService.get_by_status(6)
             )
         elif role_name == "audit_employee":
             application_forms = (
                 ApplicationFormService.get_by_status(13)
                 + ApplicationFormService.get_by_status(15)
+                + ApplicationFormService.get_by_status(16)
                 + ApplicationFormService.get_by_status(6)
                 + ApplicationFormService.get_by_status(14, withdrawn_from_status_ids=[13, 15])
+            )
+        elif role_name == "pre_billing_employee":
+            application_forms = (
+                ApplicationFormService.get_by_status(16)
+                + ApplicationFormService.get_by_status(6)
             )
         else:
             application_forms = []
@@ -57,7 +65,7 @@ def get_all():
 # GET de todos por status (USANDO QUERY PARAMS, VARIÁVEL É status_id)
 @bp_application_form.route("/application-forms/status", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "interview_employee", "backoffice_employee", "audit_employee", "pre_billing_employee")
 def get_by_status():
     try:
         status_id = request.args.get('status_id')
@@ -81,9 +89,11 @@ def get_by_status():
             application_forms = ApplicationFormService.get_by_status(status_id, financial_reviewer_id=user_id)
         elif role_name == "interview_employee" and status_id == "3":
             application_forms = ApplicationFormService.get_by_status(status_id)
-        elif role_name == "backoffice_employee" and status_id in ("5", "13", "15", "6"):
+        elif role_name == "backoffice_employee" and status_id in ("5", "13", "15", "16", "6"):
             application_forms = ApplicationFormService.get_by_status(status_id)
-        elif role_name == "audit_employee" and status_id in ("13", "15", "6"):
+        elif role_name == "audit_employee" and status_id in ("13", "15", "16", "6"):
+            application_forms = ApplicationFormService.get_by_status(status_id)
+        elif role_name == "pre_billing_employee" and status_id in ("16", "6"):
             application_forms = ApplicationFormService.get_by_status(status_id)
         elif role_name == "audit_employee" and status_id == "14":
             application_forms = ApplicationFormService.get_by_status(status_id, withdrawn_from_status_ids=[13, 15])
@@ -125,16 +135,16 @@ def get_pending_management_approval():
 # GET agregado com TODOS os dados de um formulário (usado pela tela de visualização)
 @bp_application_form.route("/application-forms/<int:application_form_id>/details", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "finance_employee", "sales_employee", "backoffice_employee", "audit_employee", "pre_billing_employee")
 def get_full_details(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)
 
         details = ApplicationFormService.get_full_details(application_form_id)
 
-        # o financeiro só enxerga a própria etapa: entrevista, gerência e os anexos delas ficam de fora
+        # o financeiro e o faturamento pré não veem os dados de saúde: entrevista, gerência e os anexos delas ficam de fora
         role_name = request.user.get("role_name", "").lower()
-        if role_name == "finance_employee":
+        if role_name in ("finance_employee", "pre_billing_employee"):
             details["interview"] = None
             details["qualify_interview"] = None
             details["management"] = None
@@ -164,11 +174,11 @@ def get_full_details(application_form_id):
         }), 500
 
 
-# GET só dos responsáveis pela inclusão de um formulário (usado pelo modal de finalizar cadastro e auditoria,
-# que já tem os dados da ficha vindos da listagem e não precisa do /details inteiro)
+# GET só dos responsáveis pela inclusão de um formulário (usado pelo modal de finalizar cadastro, auditoria
+# e faturamento pré, que já tem os dados da ficha vindos da listagem e não precisa do /details inteiro)
 @bp_application_form.route("/application-forms/<int:application_form_id>/responsibles", methods=['GET'])
 @token_required
-@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee")
+@role_required("administrator", "director", "sales_manager", "sales_employee", "backoffice_employee", "audit_employee", "pre_billing_employee")
 def get_responsibles(application_form_id):
     try:
         ApplicationFormService.check_access(application_form_id, request.user)

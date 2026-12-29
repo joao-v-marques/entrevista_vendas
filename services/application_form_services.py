@@ -35,7 +35,9 @@ class ApplicationFormService:
     # backoffice as aguardando cadastro (5), aguardando auditoria (13), devolvidas pela auditoria (15)
     # e finalizadas (6). A auditoria só acessa as aguardando auditoria (13), devolvidas (15) e
     # finalizadas (6): o 15 entra para os dois porque são eles que corrigem e acompanham a devolução.
-    # A auditoria também acessa as canceladas (14) que pararam no 13 ou no 15, para poder retomá-las
+    # A auditoria também acessa as canceladas (14) que pararam no 13 ou no 15, para poder retomá-las.
+    # O faturamento pré só acessa a própria fila (16) e as finalizadas (6); o backoffice e a auditoria também
+    # acessam o 16, para a ficha não sumir entre a auditoria e a finalização
     def check_access(application_form_id, user):
         try:
             role_name = (user.get("role_name") or "").lower()
@@ -51,10 +53,13 @@ class ApplicationFormService:
             if role_name == "sales_employee" and application_form.consultant_id == user.get("id"):
                 return True
 
-            if role_name == "backoffice_employee" and application_form.form_status_id in (5, 13, 15, 6):
+            if role_name == "backoffice_employee" and application_form.form_status_id in (5, 13, 15, 16, 6):
                 return True
 
-            if role_name == "audit_employee" and application_form.form_status_id in (13, 15, 6):
+            if role_name == "audit_employee" and application_form.form_status_id in (13, 15, 16, 6):
+                return True
+
+            if role_name == "pre_billing_employee" and application_form.form_status_id in (16, 6):
                 return True
 
             if role_name == "audit_employee" and application_form.form_status_id == 14:
