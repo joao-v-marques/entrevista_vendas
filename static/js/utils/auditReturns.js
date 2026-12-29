@@ -51,6 +51,7 @@ const ROLE_SHORT_LABELS = {
     interview_employee: "Entrevistas",
     backoffice_employee: "Backoffice",
     audit_employee: "Auditoria",
+    pre_billing_employee: "Faturamento Pré",
 };
 
 // um perfil criado em Configurações não está no mapa: cai na descrição dele e, por fim, no nome técnico

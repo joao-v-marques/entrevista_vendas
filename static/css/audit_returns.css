@@ -39,6 +39,7 @@
 .ar-item[data-tone="purple"] { --ar-tone: var(--purple-500); --ar-tone-soft: var(--purple-100); }
 .ar-item[data-tone="teal"]   { --ar-tone: var(--teal-500);   --ar-tone-soft: var(--teal-100); }
 .ar-item[data-tone="indigo"] { --ar-tone: var(--indigo-500); --ar-tone-soft: var(--indigo-100); }
+.ar-item[data-tone="olive"]  { --ar-tone: var(--olive-500);  --ar-tone-soft: var(--olive-100); }
 
 /* a ordem em que a auditoria listou as pendências */
 .ar-item-num {

@@ -12,6 +12,7 @@ export const ROLE_LABELS = {
     interview_employee: "Colaborador de Entrevistas",
     backoffice_employee: "Colaborador de Backoffice",
     audit_employee: "Colaborador de Auditoria",
+    pre_billing_employee: "Colaborador de Faturamento Pré",
 };
 
 export const ROLE_PILL_CLASSES = {
@@ -23,6 +24,7 @@ export const ROLE_PILL_CLASSES = {
     interview_employee: "pill--gray",
     backoffice_employee: "pill--green",
     audit_employee: "pill--indigo",
+    pre_billing_employee: "pill--olive",
 };
 
 // um cargo criado pela tela de Configurações não está nos mapas acima, então o

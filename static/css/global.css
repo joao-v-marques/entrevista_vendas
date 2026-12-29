@@ -125,6 +125,11 @@ button.is-loading {
   --indigo-500: #5457e5;
   --indigo-700: #2b3490;
 
+  /* Oliva — em faturamento pré, a última etapa antes do verde do finalizado */
+  --olive-100: #e8ecc4;
+  --olive-500: #8a9a1f;
+  --olive-700: #4d5710;
+
   /* Ameixa — ficha cancelada (pausada, pode ser retomada).
      Fica longe do vermelho dos reprovados para não ler como erro */
   --plum-50:  #fbf3f7;
@@ -261,6 +266,10 @@ button.is-loading {
 
   --indigo-100: #232a55;
   --indigo-700: #b3bdfa;
+
+  --olive-100: #2f3514;
+  --olive-500: #b4c33f;
+  --olive-700: #d5df8e;
 
   --plum-50:  #2a1722;
   --plum-100: #3d1f30;
@@ -456,6 +465,12 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--indigo-700);
 }
 .pill--indigo::before { background: var(--indigo-500); }
+
+.pill--olive {
+  background: var(--olive-100);
+  color: var(--olive-700);
+}
+.pill--olive::before { background: var(--olive-500); }
 
 /* Cancelado: borda tracejada sinaliza "pausada" — a ficha pode ser retomada */
 .pill--withdrawn {

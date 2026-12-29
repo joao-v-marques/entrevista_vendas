@@ -121,15 +121,16 @@
     interview_employee: 'COLABORADOR DE ENTREVISTAS',
     backoffice_employee: 'COLABORADOR DE BACKOFFICE',
     audit_employee: 'COLABORADOR DE AUDITORIA',
+    pre_billing_employee: 'COLABORADOR DE FATURAMENTO PRÉ',
   };
 
   // quem enxerga cada tela — espelha os @role_required das rotas de render.
   // Vale para qualquer elemento com data-page, não só os itens da navbar
   // (os atalhos da home usam os mesmos valores).
   const PAGE_ROLES = {
-    'home': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee'],
+    'home': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'interview_employee', 'backoffice_employee', 'audit_employee', 'pre_billing_employee'],
     'nova': ['administrator', 'director', 'sales_manager', 'sales_employee'],
-    'pendentes': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee'],
+    'pendentes': ['administrator', 'director', 'sales_manager', 'finance_employee', 'sales_employee', 'backoffice_employee', 'audit_employee', 'pre_billing_employee'],
     'cancelamentos': ['administrator', 'director', 'sales_manager', 'sales_employee', 'audit_employee'],
     'devolucoes': ['administrator', 'director', 'sales_manager', 'sales_employee', 'backoffice_employee', 'audit_employee'],
     'dashboard': ['administrator', 'director', 'sales_manager'],
