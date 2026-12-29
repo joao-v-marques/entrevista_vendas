@@ -317,22 +317,25 @@ Pontos de atenção:
 | Frontend | HTML, CSS e JavaScript ES6 modules — **sem framework e sem build step** |
 | Autenticação | [PyJWT](https://pyjwt.readthedocs.io/) em cookie `HttpOnly` |
 | Senhas | [Argon2](https://argon2-cffi.readthedocs.io/) (`argon2-cffi`) |
+| Geração de PDF | [ReportLab](https://docs.reportlab.com/) |
 | Servidor de produção | [Waitress](https://docs.pylonsproject.org/projects/waitress/) |
-| Notificações no cliente | [Notyf](https://github.com/caroso1222/notyf) |
+| Bibliotecas no cliente | [Chart.js](https://www.chartjs.org/) (gráficos), [Flatpickr](https://flatpickr.js.org/) (datas) e [Notyf](https://github.com/caroso1222/notyf) (avisos) |
 
-A escolha por **SQL puro em vez de ORM** foi deliberada: o domínio tem consultas agregadas pesadas
-(uma ficha reúne responsáveis, aprovação financeira, entrevista, parecer da gerência, solicitações
-de reanálise e documentos) e escrever o SQL diretamente deixa explícito o custo de cada consulta.
+As bibliotecas do cliente e as fontes são carregadas por CDN, então o navegador precisa de acesso à internet.
+
+A escolha por **SQL puro em vez de ORM** foi deliberada: o domínio tem consultas agregadas pesadas (uma
+ficha reúne responsáveis, pareceres, entrevista, reanálises, cancelamentos, devoluções e documentos) e
+escrever o SQL diretamente deixa explícito o custo de cada consulta.
 
 ---
 
 ## Arquitetura
 
-O backend segue uma separação em três camadas, com responsabilidades bem delimitadas:
+O backend é separado em três camadas:
 
 ```
-routes/     ->  Controllers: recebem a requisição, extraem os dados e traduzem exceções em HTTP
-services/   ->  Regras de negócio: validações, transições de status, orquestração de transações
+routes/     ->  Controllers: recebem a requisição, conferem o acesso e traduzem exceções em HTTP
+services/   ->  Regras de negócio: validações, transições de status e orquestração de transações
 models/     ->  Acesso a dados: SQL e mapeamento para objetos Python
 ```
 
@@ -340,25 +343,30 @@ A regra prática é que um *controller* nunca escreve SQL e um *model* nunca dec
 
 ```
 api_entrevista_vendas/
-├── app.py                      # Fábrica da aplicação, limite de upload e entrypoint
-├── configs.py                  # Registro de todos os blueprints sob o prefixo /entrevista-adesao
+├── app.py                      # Criação da aplicação, limite de upload e entrypoint
+├── configs.py                  # Registro dos blueprints sob o prefixo /entrevista-adesao
 ├── requirements.txt
+├── form_status_docs.md         # Descrição detalhada de cada status
 ├── database/
 │   ├── connect_db.py           # Conexão com o PostgreSQL
-│   └── migrations/             # DDL das tabelas e carga dos status
+│   └── migrations/             # V1 a V19, aplicadas manualmente em ordem
 ├── middlewares/
 │   ├── jwt_middleware.py       # @token_required — valida o JWT do cookie
 │   └── permissions.py          # @role_required — restringe por cargo
-├── models/                     # Uma classe Model + uma dataclass por tabela
+├── models/                     # Classes de dados e consultas SQL por tabela
 ├── routes/
-│   ├── *_controller.py         # Endpoints de API (JSON)
+│   ├── *.py                    # Endpoints de API (JSON)
 │   └── render_pages/           # Blueprints que renderizam as páginas Jinja
 ├── services/                   # Regras de negócio por domínio
+├── utils/                      # Exceções, validações, JWT, senhas, questionário e PDF da entrevista
 ├── static/
-│   ├── css/                    # Um arquivo por tela + global.css e navbar.css
+│   ├── css/                    # Um arquivo por tela, mais os estilos compartilhados
 │   ├── js/
-│   │   ├── utils/              # apiHelper, dateUtils, toast
-│   │   └── *Modals/            # Modais isolados por contexto de tela
+│   │   ├── utils/              # Módulos compartilhados entre as telas
+│   │   ├── *Modals/            # Modais separados por contexto
+│   │   ├── configsSections/    # Seções da tela de configurações
+│   │   └── dashboardTabs/      # Abas do dashboard
+│   ├── favicon/
 │   └── img/
 ├── templates/                  # Uma página Jinja por tela
 └── upload_docs/                # Documentos anexados (fora do controle de versão)
@@ -368,19 +376,24 @@ api_entrevista_vendas/
 
 | Tabela | Papel |
 | --- | --- |
-| `users`, `roles`, `sectors` | Usuários do sistema, seus cargos e setores |
+| `users`, `roles`, `sectors` | Usuários, cargos e setores |
 | `form_status` | Os 16 status possíveis de uma ficha |
-| `application_forms` | Tabela central — dados do plano, do beneficiário, portabilidade e desconto |
-| `inclusion_responsibles` | Responsáveis pela inclusão (N por ficha) |
-| `application_form_documents` | Documentos anexados, com tipo (`adesao`, `comprovante_residencia`, `laudo_medico`, `entrevista_assinada`, `outros`), caminho em disco, quem enviou e alterou, e a exclusão reversível (`deleted_at`, `deleted_by`, `deletion_reason`); o arquivo excluído continua em disco |
-| `application_form_approvals` | Parecer do financeiro |
+| `application_forms` | Tabela central: dados do plano e do beneficiário, status atual e quem concluiu o cadastro, auditou e confirmou o Faturamento Pré |
+| `inclusion_responsibles` | Responsáveis pela inclusão (um ou mais por ficha) |
+| `application_form_documents` | Documentos anexados, com tipo, caminho em disco, autoria e exclusão reversível |
+| `application_form_approvals` | Pareceres do financeiro |
 | `application_form_interviews` | Agendamento e análise da entrevista |
-| `application_form_management` | Parecer da gerência (não existe nas fichas sem preexistências, que pulam a etapa) |
-| `application_form_reanalysis_requests` | Histórico de solicitações de reanálise, com a etapa de origem (`stage`: `financial` ou `management`) |
-| `qualify_interview` | Declaração de saúde estruturada, com mais de 140 itens de resposta |
-| `audit_return_reasons` | Motivos (categorias) das pendências da devolução pela auditoria, configuráveis e desativáveis |
-| `application_form_audit_returns` | Histórico de devoluções pela auditoria (13 → 15): quem devolveu, observação geral e a resolução (quem reenviou, quando e o que foi corrigido). No máximo uma aberta por ficha |
-| `application_form_audit_return_items` | Pendências de cada devolução: motivo, descrição e perfil responsável pela correção (`responsible_role_id`, FK de `roles`); é uma indicação, não uma trava |
+| `qualify_interviews` | Entrevista qualificada: respostas do questionário, peso, altura, parecer e declaração da CPT |
+| `application_form_management` | Pareceres da gerência. Não existe nas fichas que pulam a etapa |
+| `application_form_reanalysis_requests` | Solicitações de reanálise do financeiro e da gerência, identificadas por `stage` |
+| `withdrawal_reasons` | Motivos de cancelamento, que podem ser desativados |
+| `application_form_withdrawals` | Cancelamentos e retomadas, com o status em que a ficha estava. No máximo um ativo por ficha |
+| `audit_return_reasons` | Motivos das pendências da auditoria, que podem ser desativados |
+| `application_form_audit_returns` | Devoluções da auditoria e seus reenvios. No máximo uma aberta por ficha |
+| `application_form_audit_return_items` | Pendências de cada devolução: motivo, descrição e perfil responsável |
+
+> As tabelas e rotas de cancelamento usam `withdrawal` no nome porque o status 14 se chamava "Desistência
+> do Beneficiário" até a migration `V18`.
 
 ---
 
