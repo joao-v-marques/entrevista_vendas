@@ -424,6 +424,11 @@
 }
 
 /* ---------- Integração no modal "Confirmar auditoria" ---------- */
+/* o display do .btn vence o [hidden] do user agent; o botão é só da etapa de auditoria */
+.finalize-footer-start[hidden] {
+  display: none;
+}
+
 .finalize-footer-start {
   margin-right: auto;
 }
