@@ -214,41 +214,65 @@ flowchart LR
 
 ### Vendas
 
-- Cadastro completo da ficha de adesão em formulário multi-etapas com validação no cliente
-- Suporte a beneficiário titular e dependente, portabilidade de carências, descontos e observações especiais
-- Cadastro de múltiplos responsáveis pela inclusão por ficha
-- Upload de documentos (`.pdf`, `.jpg`, `.jpeg`, `.png`) com limite total de 20 MB por envio
-- Criação **atômica**: ficha, responsáveis e documentos são gravados em uma única transação — se algo falhar, o rollback desfaz o banco e remove os arquivos já salvos em disco
-- Acompanhamento das fichas enviadas e do status atual de cada uma
-- Agendamento e reagendamento da entrevista médica
-- Gestão dos documentos na aba **Documentos**, na visualização da ficha e na análise da gerência: conferir sem sair da tela, adicionar, editar nome e tipo, substituir, excluir com motivo e restaurar. Disponível para administrador, diretoria e vendas (só nas próprias fichas), exceto em negociações encerradas
+- Lançamento da ficha em formulário por etapas, para **titular ou dependente**
+- Novo contrato, com CNPJ ou CAEPF opcional, e troca de plano para contrato existente ou novo
+- Portabilidade, desconto, opções de carência, observações especiais e um ou mais responsáveis pela inclusão
+- Comprovante de residência obrigatório, com mês de referência dentro dos últimos 3 meses
+- Criação **atômica**: ficha, responsáveis e documentos são gravados em uma única transação; se algo
+  falhar, o banco é desfeito e os arquivos já salvos são removidos
+- Tela **Formulários**, com a próxima ação de cada ficha em destaque e as demais em um menu
+- Visualização completa da ficha, com dados, pareceres, documentos e linha do tempo
+- Edição dos dados da ficha por administração, diretoria e gerente de vendas
+- Telas de **Cancelamentos** e de **Devoluções da auditoria**, com pendências abertas e histórico
+
+### Documentos
+
+- Aba **Documentos** para conferir, anexar, renomear, mudar o tipo, substituir, excluir com motivo e restaurar
+- Exclusão reversível: o registro e o arquivo continuam guardados
+- Download de todos os anexos em um único `.zip`, nomeado pelo beneficiário
+- Bloqueio de alterações em fichas com negociação encerrada
+
+| Tipo | Uso | Arquivos aceitos |
+| --- | --- | --- |
+| `adesao` | Documentos do beneficiário. Obrigatório no lançamento | PDF, JPG, JPEG, PNG |
+| `comprovante_residencia` | Comprovante de residência. Obrigatório no lançamento | PDF, JPG, JPEG, PNG (um por envio) |
+| `entrevista_assinada` | Entrevista assinada pelo beneficiário, aceita só depois da análise | PDF (um por envio) |
+| `laudo_medico` | Laudos e exames das reanálises da gerência | PDF, JPG, JPEG, PNG |
+| `outros` | Anexos que não se encaixam nos demais tipos | PDF, JPG, JPEG, PNG |
+
+O limite é de 20 MB somando os arquivos de um envio.
 
 ### Financeiro
 
 - Fila de fichas aguardando aprovação financeira
-- Aprovação ou reprovação com observação registrada e carimbo de quem revisou
-- Ficha aprovada segue para a entrevista; com as opções de carência 3, 5, 6 ou 8, segue direto para o backoffice
-- Download de todos os documentos anexados em um único `.zip`, nomeado pelo beneficiário
-- Tela dedicada a fichas reprovadas, com opção de reanálise (com observação opcional, exibida ao financeiro na nova análise) ou encerramento da negociação
+- Aprovação ou reprovação, com observação obrigatória ao reprovar
+- Tela de fichas reprovadas pelo financeiro
 
 ### Entrevistas
 
-- Fila de entrevistas agendadas com data, hora e observações do agendamento
-- Análise da entrevista com questionário de saúde e parecer, conferido no servidor contra as respostas, o IMC e a declaração da CPT
-- Ficha sem preexistências segue direto para o backoffice; as demais passam pela gerência
-- Estrutura de banco preparada para o questionário de saúde estruturado (mais de 140 itens de declaração)
+- Agendamento e reagendamento da entrevista
+- Entrevista qualificada com **159 perguntas de saúde em 27 grupos**, além de peso e altura para o cálculo do IMC
+- Pareceres liberados conforme as respostas e conferidos de novo no servidor
+- Tela **Entrevistas Realizadas**, com geração do PDF da entrevista e envio da via assinada
 
 ### Gerência
 
-- Aprovação final das fichas com preexistência ou com recusa de perícia/exames, já com todo o histórico das etapas anteriores visível
-- Observações pré-definidas que podem ser anexadas ao parecer com um clique
-- Solicitação de reanálise acompanhada de **laudo médico anexado** e observação obrigatória
+- Fila com as fichas que têm preexistência ou recusa de perícia/exames, com filtro por preexistência
+- Análise com o histórico das etapas anteriores, a entrevista qualificada e os documentos
+- Aprovação ou reprovação, sempre com observação
 
-### Administração
+### Backoffice, auditoria e Faturamento Pré
 
-- Gestão de usuários, com filtros por cargo e setor
-- Cargos (`administrator`, `employee`) e setores configuráveis via banco
-- Dashboard com a visão consolidada das fichas por status
+- Conferência dos dados da ficha antes de cada confirmação, na tela **Formulários**
+- Conclusão do cadastro pelo backoffice, com registro de quem concluiu e quando
+- Confirmação da auditoria ou devolução para correção com pendências
+- Confirmação do Faturamento Pré, com observação opcional, que finaliza a ficha
+
+### Administração e acompanhamento
+
+- Dashboard com as abas Visão geral, Vendas, Pipeline, Entrevistas & Saúde e Colaboradores
+- Configurações de usuários, setores, cargos, motivos de cancelamento e motivos de devolução
+- Alteração da própria senha pelo menu do usuário e tema claro ou escuro
 
 ---
 
