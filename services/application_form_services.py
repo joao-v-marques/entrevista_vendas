@@ -16,7 +16,9 @@ from services.application_form_documents_services import (
     PROOF_OF_RESIDENCE_DOCUMENT_TYPE,
 )
 from utils.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError
-from utils.validations import to_id, to_bool, to_number
+from utils.validations import optional_text, to_id, to_bool, to_number
+
+PRE_BILLING_OBSERVATION_MAX_LENGTH = 2000
 
 class ApplicationFormService:
     # GET de todos cadastrados no sistema, opcionalmente filtrados pelo colaborador
@@ -512,6 +514,46 @@ class ApplicationFormService:
                 raise ConflictError("Só é possível confirmar a auditoria de formulários aguardando auditoria do cadastro")
 
             ApplicationFormModel.confirm_audit_with_cursor(cursor, application_form_id, audited_by)
+
+            conn.commit()
+
+            return True
+        except AppError:
+            if conn:
+                conn.rollback()
+            raise
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            raise Exception(str(e))
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
+
+    # Confirma o Faturamento Pré e finaliza o formulário. Muda de status 16 para status 6 e grava quem confirmou,
+    # quando e a observação (opcional). É o único caminho até o status 6, e a ficha não volta a partir do 16.
+    def confirm_pre_billing(application_form_id, pre_billed_by, data):
+        conn = None
+        cursor = None
+        try:
+            data = data if isinstance(data, dict) else {}
+
+            pre_billed_by = to_id(pre_billed_by, "usuário que confirmou o Faturamento Pré")
+            observation = optional_text(data.get("observation"), "observação", PRE_BILLING_OBSERVATION_MAX_LENGTH)
+
+            conn, cursor = get_db_connection()
+
+            application_form = ApplicationFormModel.lock_for_update(cursor, application_form_id)
+
+            if not application_form:
+                raise NotFoundError("Formulário não encontrado")
+
+            if application_form["form_status_id"] != 16:
+                raise ConflictError("Só é possível confirmar o Faturamento Pré de formulários aguardando faturamento pré")
+
+            ApplicationFormModel.confirm_pre_billing_with_cursor(cursor, application_form_id, pre_billed_by, observation)
 
             conn.commit()
 

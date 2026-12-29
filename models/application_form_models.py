@@ -1,7 +1,7 @@
 from database.connect_db import get_db_connection
 
 class ApplicationForm:
-    def __init__(self, beneficiary_type, inclusion_type, inclusion_date, contract_type, plan_type, model_proposal, expiration_month, is_pa_digital, is_aeromedic, is_discount, beneficiary_name, beneficiary_birth_date, beneficiary_phone, beneficiary_email, beneficiary_marital_state, billing_email, is_portability, especial_observations, form_status_id, form_status_name, created_at=None, portability_accepted=None, portability_accepted_date=None, portability_observation=None, grace_option=None, beneficiary_cpf=None, secondary_beneficiary_primary_name=None, secondary_beneficiary_kinship=None,  discount_percentage=None, discount_observation=None, consultant_id=None, consultant_name=None, consultant_cpf=None, id=None, cnpj=None, caepf=None, is_new_contract=False, previous_plan=None, previous_plan_cancellation_date=None, interview_date=None, schedule_observation=None, interviewer_name=None, finalized_by=None, finalized_by_name=None, finalized_at=None, audited_by=None, audited_by_name=None, audited_at=None, audit_returns_count=0):
+    def __init__(self, beneficiary_type, inclusion_type, inclusion_date, contract_type, plan_type, model_proposal, expiration_month, is_pa_digital, is_aeromedic, is_discount, beneficiary_name, beneficiary_birth_date, beneficiary_phone, beneficiary_email, beneficiary_marital_state, billing_email, is_portability, especial_observations, form_status_id, form_status_name, created_at=None, portability_accepted=None, portability_accepted_date=None, portability_observation=None, grace_option=None, beneficiary_cpf=None, secondary_beneficiary_primary_name=None, secondary_beneficiary_kinship=None,  discount_percentage=None, discount_observation=None, consultant_id=None, consultant_name=None, consultant_cpf=None, id=None, cnpj=None, caepf=None, is_new_contract=False, previous_plan=None, previous_plan_cancellation_date=None, interview_date=None, schedule_observation=None, interviewer_name=None, finalized_by=None, finalized_by_name=None, finalized_at=None, audited_by=None, audited_by_name=None, audited_at=None, pre_billed_by=None, pre_billed_by_name=None, pre_billed_at=None, pre_billing_observation=None, audit_returns_count=0):
         self.beneficiary_type = beneficiary_type
         self.inclusion_type = inclusion_type
         self.inclusion_date = inclusion_date
@@ -50,6 +50,10 @@ class ApplicationForm:
         self.audited_by = audited_by
         self.audited_by_name = audited_by_name
         self.audited_at = audited_at
+        self.pre_billed_by = pre_billed_by
+        self.pre_billed_by_name = pre_billed_by_name
+        self.pre_billed_at = pre_billed_at
+        self.pre_billing_observation = pre_billing_observation
         # quantas vezes a ficha já foi devolvida pela auditoria (13 -> 15), para o front sinalizar
         # uma ficha que voltou para o 13 depois de corrigida
         self.audit_returns_count = audit_returns_count
@@ -104,6 +108,10 @@ class ApplicationForm:
             "audited_by": self.audited_by,
             "audited_by_name": self.audited_by_name,
             "audited_at": self.audited_at,
+            "pre_billed_by": self.pre_billed_by,
+            "pre_billed_by_name": self.pre_billed_by_name,
+            "pre_billed_at": self.pre_billed_at,
+            "pre_billing_observation": self.pre_billing_observation,
             "audit_returns_count": self.audit_returns_count,
         }
     
@@ -431,6 +439,21 @@ class ApplicationFormModel:
 
         return True
 
+    # UPDATE que confirma o Faturamento Pré (status 6, finalizado) e grava quem confirmou e a observação, usando
+    # um cursor externo, sem commit/close. A data vem do now() do banco, nunca do cliente.
+    @staticmethod
+    def confirm_pre_billing_with_cursor(cursor, application_form_id, pre_billed_by, pre_billing_observation):
+        sql_query = """
+            UPDATE application_forms
+            SET form_status_id = 6, pre_billed_by = %s, pre_billed_at = now(), pre_billing_observation = %s
+            WHERE id = %s
+        """
+        values = (pre_billed_by, pre_billing_observation, application_form_id)
+
+        cursor.execute(sql_query, values)
+
+        return True
+
     # SELECT ... FOR UPDATE da ficha, usando um cursor externo. Trava a linha ate o fim da transacao
     # para que duas analises simultaneas da mesma entrevista nao passem as duas pela checagem de status.
     # Traz so o status porque quem chama quer validar, nao montar tela (o get_by_id faz joins pesados).
@@ -578,6 +601,10 @@ class ApplicationFormModel:
                     af.audited_by,
                     au.name AS audited_by_name,
                     af.audited_at,
+                    af.pre_billed_by,
+                    pu.name AS pre_billed_by_name,
+                    af.pre_billed_at,
+                    af.pre_billing_observation,
                     (
                         SELECT COUNT(*)
                         FROM application_form_audit_returns ar
@@ -588,6 +615,7 @@ class ApplicationFormModel:
                 INNER JOIN form_status fs ON fs.id = af.form_status_id
                 LEFT JOIN users fu ON fu.id = af.finalized_by
                 LEFT JOIN users au ON au.id = af.audited_by
+                LEFT JOIN users pu ON pu.id = af.pre_billed_by
                 WHERE af.id = %s
             """
             values = (application_form_id,)

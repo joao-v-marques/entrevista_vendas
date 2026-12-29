@@ -390,3 +390,38 @@ def confirm_audit(application_form_id):
         return jsonify({
             "message": str(e)
         }), 500
+
+# POST para confirmar o Faturamento Pré (status 16 -> 6. Finalizado). Recebe JSON com observation (opcional)
+@bp_application_form.route("/application-forms/<int:application_form_id>/confirm-pre-billing", methods=['POST'])
+@token_required
+@role_required("administrator", "director", "pre_billing_employee")
+def confirm_pre_billing(application_form_id):
+    try:
+        data = request.get_json(silent=True) or {}
+
+        ApplicationFormService.check_access(application_form_id, request.user)
+
+        # quem confirmou vem do token, não do corpo: é o registro de quem fez a etapa
+        ApplicationFormService.confirm_pre_billing(application_form_id, request.user.get("id"), data)
+
+        return jsonify({"message": "Faturamento Pré confirmado e ficha finalizada com sucesso"}), 200
+    except ValidationError as e:
+        return jsonify({
+            "message": str(e)
+        }), 400
+    except ForbiddenError as e:
+        return jsonify({
+            "message": str(e)
+        }), 403
+    except NotFoundError as e:
+        return jsonify({
+            "message": str(e)
+        }), 404
+    except ConflictError as e:
+        return jsonify({
+            "message": str(e)
+        }), 409
+    except Exception as e:
+        return jsonify({
+            "message": str(e)
+        }), 500
